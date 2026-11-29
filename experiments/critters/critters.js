@@ -293,10 +293,12 @@ function critter(seed,opt={}){const R=rng(seed);
   if(opt.bare)return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${B.svg}</svg>`,shape:shapeName,color:col,legs:legKind};
   const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
   return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
-const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
-const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
-function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
-  let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
+// names: short and friendly, now and then a painfully ordinary human name
+const NAMES={
+  twin:['Momo','Lulu','Kiki','Coco','Toto','Bobo','Mimi','Fifi','Dodo','Nono','Pipi','Lolo','Juju','Bibi','Gigi','Titi'],
+  cozy:['Pip','Bean','Mochi','Noodle','Dumpling','Tater','Waffle','Pudding','Gumdrop','Nugget','Biscuit','Pickle','Muffin','Peanut','Button','Pebble','Sprout','Toast','Bun','Fig','Plum','Olive','Puff','Nibbles','Bubbles','Wiggles','Squish','Bloop','Sprinkle','Crumb'],
+  human:['Gary','Linda','Doug','Brenda','Kevin','Steve','Carol','Dennis','Phil','Barb','Gerald','Janet','Todd','Wendy','Ron','Sharon','Greg','Pam','Dave','Nancy','Frank','Deb','Larry','Sue','Walt','Marge','Gail','Bruce','Lorraine','Hank']};
+function critterName(seed){const R=rng(seed*31+7),k=R(),pool=k<.35?NAMES.twin:k<.7?NAMES.cozy:NAMES.human;return pool[Math.floor(R()*pool.length)]}
 // blinking: the lid drops fast, holds a beat, lifts a little slower. Every typeling keeps its own uneven rhythm, now and then a double blink.
 function blinkOnce(lids){lids.forEach(l=>{try{l.animate([{transform:'scaleY(0)',easing:'cubic-bezier(.55,0,.9,.45)'},{transform:'scaleY(1)',offset:.3,easing:'linear'},{transform:'scaleY(1)',offset:.42,easing:'cubic-bezier(.15,.6,.35,1)'},{transform:'scaleY(0)'}],{duration:230})}catch(e){}})}
 function startBlinking(){if(typeof document==='undefined'||root.__critBlink)return;root.__critBlink=1;
@@ -373,5 +375,5 @@ function startLife(){if(typeof document==='undefined'||root.__critLife)return;ro
 if(typeof document!=='undefined'){const go=()=>{startBlinking();startLife()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 // call after putting a new critter on the page so it comes alive immediately
 function wake(){if(root.__critScan)root.__critScan()}
-root.CRITTERS={wake,MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
+root.CRITTERS={wake,NAMES,MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

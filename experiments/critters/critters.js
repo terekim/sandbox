@@ -49,7 +49,7 @@ const BODIES={
 const SHAPES=[['pebble',2],['dome',1.2],['capsule',1.2],['tile',1.1],['triangle',1.2],['scallop',1.1]];
 // ---------- math shapes: generated outlines, then measured so face, arms, legs and hat land on the real shape
 // knobs (opt.shapeP): gen 'blend'|'super'|'fourier'|'mix', complexity 0..1, smooth 0..1, wild 0..1, sym true/false
-const SHAPEP={gen:'blend',complexity:.5,smooth:.5,wild:.6,sym:true};
+const SHAPEP={gen:'mix',complexity:1,smooth:.5,wild:1,sym:false};
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 const SDF={circle:(x,y,c)=>Math.hypot(x-c.x,y-c.y)-c.r,
   ellipse:(x,y,c)=>{const dx=(x-c.x)/c.rx,dy=(y-c.y)/c.ry;return(Math.hypot(dx,dy)-1)*Math.min(c.rx,c.ry)},
@@ -91,7 +91,7 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP),g=p.ge
   let u=g==='super'?superPts(R,p):g==='fourier'?fourierPts(R,p):blendPts(R,p);
   // fit into the critter's box, bottom on the ground line
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;u.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
-  const asp=(x1-x0)/(y1-y0),Hs=Math.min(H*1.05,128),Ws=Math.max(56,Math.min(124,Hs*asp));
+  const asp=(x1-x0)/(y1-y0),Hs=Math.min(H*1.05,128,b-40),Ws=Math.max(56,Math.min(124,Hs*asp));
   const pts=u.map(([x,y])=>[cx+((x-x0)/(x1-x0)-.5)*Ws,b-Hs+(y-y0)/(y1-y0)*Hs]);
   // measure: face where the upper body is widest, arms lower down, feet under the base, hat on the highest point
   let best=null;for(let i=0;i<=20;i++){const y=b-Hs+Hs*(.2+.42*i/20),s=spanAt(pts,y);if(!s)continue;const sc=s.half*(1-.45*i/20);if(!best||sc>best.sc)best={y,s,sc}}
@@ -186,12 +186,14 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
   return''}
 // ---------- one critter
 function critter(seed,opt={}){const R=rng(seed);
-  const shapeName=opt.shape||pickW(R,SHAPES);
+  const shapeName=opt.shape||'math';
   const col=opt.color||PAL.body[Math.floor(R()*PAL.body.length)],dark=PAL.dark.has(col);
   const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
   const sh=BODIES[shapeName];const H0=60+R()*55,W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));
-  const len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
+  let len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
   const b=ground-len;if(opt.shapeP)MATHP=opt.shapeP;else MATHP=SHAPEP;const B=sh(R,col,cx,b,W0,H0),Wb=B.W||W0,Hb=B.H||H0;
+  // a shape that ends in a point can't stand on two legs: drop them and sit it on the ground
+  let drop=0;if(B.foot&&B.foot.half<9&&legKind!=='none'){drop=len;legKind='none';len=0}
   const faceX=cx+(B.faceX||0);
   const L=legs(R,{cx:B.foot?B.foot.cx:cx,b,W:Wb,col,len,kind:legKind,maxSp:B.foot?Math.max(3,B.foot.half*.7):0});
   // arms: opt.arms true/false forces them, otherwise about half the critters with legs get them
@@ -210,7 +212,7 @@ function critter(seed,opt={}){const R=rng(seed);
   const legStr=L.svg;
   if(opt.bare)return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${B.svg}</svg>`,shape:shapeName,color:col,legs:legKind};
   const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
-  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper">${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
 const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;

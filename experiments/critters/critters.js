@@ -52,16 +52,18 @@ function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
 const EYES=['dot','oval','shine','bean','googly','sleepy','glance','beady','odd'];
-// googly knobs: size = white radius vs a dot eye, gap = space between whites (x white radius), pupil = pupil vs white, look = where pupils point (-1..1)
-const GOOGLY={size:1.75,gap:.3,pupil:.4,lookX:.35,lookY:.2};
+// googly knobs: size = white radius vs a dot eye, height = tall vs wide (1 = round), round = corner roundness (1 = oval, lower = squarer), gap = space between whites (x white radius), pupil = pupil vs white, look = where pupils point (-1..1)
+const GOOGLY={size:1.75,height:1,round:1,gap:.3,pupil:.4,lookX:.35,lookY:.2};
 function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),g=er*1.55;let e='';
   const pair=f=>[-1,1].map(f).join('');
   if(kind==='dot')e=pair(k=>`<circle cx="${r1(cx+k*g)}" cy="${r1(y)}" r="${r1(er)}" fill="${ink}"/>`);
   if(kind==='oval')e=pair(k=>`<ellipse cx="${r1(cx+k*g)}" cy="${r1(y)}" rx="${r1(er*.82)}" ry="${r1(er*1.35)}" fill="${ink}"/>`);
   if(kind==='shine')e=pair(k=>`<circle cx="${r1(cx+k*g*1.1)}" cy="${r1(y)}" r="${r1(er*1.15)}" fill="${ink}"/><circle cx="${r1(cx+k*g*1.1+er*.35)}" cy="${r1(y-er*.4)}" r="${r1(er*.38)}" fill="#fff"/>`);
   if(kind==='bean')e=pair(k=>`<ellipse cx="${r1(cx+k*g*1.05)}" cy="${r1(y)}" rx="${r1(er*.7)}" ry="${r1(er*1.15)}" transform="rotate(${k*-14} ${r1(cx+k*g*1.05)} ${r1(y)})" fill="${ink}"/>`);
-  if(kind==='googly'){const P=Object.assign({},GOOGLY,p),wr=er*P.size,off=wr*(1+P.gap/2),pr=wr*P.pupil,tr=Math.max(0,wr-pr-.6);
-    e=pair(k=>`<circle cx="${r1(cx+k*off)}" cy="${r1(y)}" r="${r1(wr)}" fill="#fff"/><circle cx="${r1(cx+k*off+P.lookX*tr)}" cy="${r1(y+P.lookY*tr)}" r="${r1(pr)}" fill="${PAL.ink}"/>`)}
+  if(kind==='googly'){const P=Object.assign({},GOOGLY,p),wr=er*P.size,hr=wr*P.height,off=wr*(1+P.gap/2),pw=wr*P.pupil,ph=pw*P.height,
+      box=(x,y0,w,h)=>`x="${r1(x-w)}" y="${r1(y0-h)}" width="${r1(w*2)}" height="${r1(h*2)}" rx="${r1(w*P.round)}" ry="${r1(h*P.round)}"`;
+    e=pair(k=>{const x=cx+k*off,px=x+P.lookX*Math.max(0,wr-pw-.6),py=y+P.lookY*Math.max(0,hr-ph-.6);
+      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><rect ${box(px,py,pw,ph)} fill="${PAL.ink}"/>`})}
   if(kind==='sleepy')e=pair(k=>{const x=cx+k*g*1.1,r=er*1.1;return `<path d="M${r1(x-r)} ${r1(y)}A${r1(r)} ${r1(r)} 0 0 0 ${r1(x+r)} ${r1(y)}Z" fill="${ink}"/>`});
   if(kind==='glance')e=pair(k=>`<circle cx="${r1(cx+k*g+er*.9)}" cy="${r1(y-er*.2)}" r="${r1(er)}" fill="${ink}"/>`);
   if(kind==='beady')e=pair(k=>`<circle cx="${r1(cx+k*er*1.15)}" cy="${r1(y)}" r="${r1(er*.62)}" fill="${ink}"/>`);

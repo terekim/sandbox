@@ -2,8 +2,9 @@
 // critter(seed) -> SVG string in a 200 x 200 box, feet on y = 184.
 (function(root){
 const PAL={
-  body:['#F6DE5C','#E8343A','#4F4497','#EE7BAA','#6A9E45','#F39421','#57A6DC','#F5A06B','#E6687A','#2E2E2E','#9C9C9C','#3FB3A4','#F2C62C','#B57BE0'],
-  dark:new Set(['#4F4497','#2E2E2E','#E8343A','#6A9E45']),
+  // one of each hue around the wheel so a crowd reads as many colors, not a warm blob
+  body:['#E8343A','#F39421','#F6D44A','#6A9E45','#3FB3A4','#57A6DC','#3E6FD8','#4F4497','#B57BE0','#EE7BAA','#2E2E2E'],
+  dark:new Set(['#4F4497','#2E2E2E','#E8343A','#6A9E45','#3E6FD8']),
   accent:['#F6DE5C','#E8343A','#57A6DC','#EE7BAA','#6A9E45','#FFFFFF','#141414','#F39421'],
   leg:['#A0704F','#141414'], ink:'#141414', blush:'rgba(255,120,140,.35)', face:'#F7DCE4', bg:'#FBF1E4'};
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -120,7 +121,7 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
   const crown=isFinite(yl)&&isFinite(yr)?{x:hx,y:(yl+yr)/2+1.5,angle:clampA(raw,20),W:hatW,ok:!tip&&Math.abs(raw)<=14&&tSpan.half*2>=hatW*.5}:null;
   const peak={x:top[0],y:top[1]+1,angle:clampA(slope(top[0],5)*.8,30)};
   const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
-  return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip,
+  const bp=pts.filter((q,i)=>i%2===0);return{svg:`<path class="body" data-p="${bp.map(q=>r1(q[0])+','+r1(q[1])).join(' ')}" d="${smooth(bp)}" fill="${c}"/>`,top:top[1],topX:top[0],tip,
     faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:Ws,
     arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,headX,W:Ws,H:Hs}}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -140,7 +141,8 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='googly'){const P=Object.assign({},GOOGLY,p),wr=er*P.size,hr=wr*P.height,off=wr*(1+P.gap/2),pw=wr*P.pupil,ph=pw,
       box=(x,y0,w,h)=>`x="${r1(x-w)}" y="${r1(y0-h)}" width="${r1(w*2)}" height="${r1(h*2)}" rx="${r1(w*P.round)}" ry="${r1(h*P.round)}"`;
     e=pair(k=>{const x=cx+k*off,px=x+P.lookX*Math.max(0,wr-pw-.6),py=y+P.lookY*Math.max(0,hr-ph-.6);
-      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><circle cx="${r1(px)}" cy="${r1(py)}" r="${r1(pw)}" fill="${PAL.ink}"/>`})}
+      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><circle class="pupil" data-tx="${r1(Math.max(0,wr-pw-.6))}" data-ty="${r1(Math.max(0,hr-ph-.6))}" data-lx="${P.lookX}" data-ly="${P.lookY}" cx="${r1(px)}" cy="${r1(py)}" r="${r1(pw)}" fill="${PAL.ink}"/>`+(P.lid?`<rect class="lid" ${box(x,y,wr+.5,hr+.5)} fill="${P.lid}" style="transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)"/>`:'')});
+    return `<g class="eyeset">${e}</g>`}
   if(kind==='sleepy')e=pair(k=>{const x=cx+k*g*1.1,r=er*1.1;return `<path d="M${r1(x-r)} ${r1(y)}A${r1(r)} ${r1(r)} 0 0 0 ${r1(x+r)} ${r1(y)}Z" fill="${ink}"/>`});
   if(kind==='glance')e=pair(k=>`<circle cx="${r1(cx+k*g+er*.9)}" cy="${r1(y-er*.2)}" r="${r1(er)}" fill="${ink}"/>`);
   if(kind==='beady')e=pair(k=>`<circle cx="${r1(cx+k*er*1.15)}" cy="${r1(y)}" r="${r1(er*.62)}" fill="${ink}"/>`);
@@ -181,7 +183,7 @@ function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF'
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
   const eh=o.eyeP&&o.eyeP.height?o.eyeP.height:EYE_H[0]+R()*(EYE_H[1]-EYE_H[0]);
   const wr=er*GOOGLY.size,hr=wr*eh,off=wr*(1+GOOGLY.gap/2);
-  let s=stdEyes('googly',cx,y,W,ink,{height:eh});
+  let s=stdEyes('googly',cx,y,W,ink,{height:eh,lid:o.lid});
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
   const mt=(o.mouthP&&o.mouthP.type)||MOUTH.type,m=mt==='mix'?pickW(R,MOUTH_MIX):mt;
@@ -191,13 +193,17 @@ function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const 
 // ---------- legs and arms
 // each leg hangs from its hip so it can swing on its own (classes leg l / leg r)
 const hinge=(k,x,y,d)=>`<g class="leg ${k<0?'l':'r'}" style="transform-origin:${r1(x)}px ${r1(y)}px">${d}</g>`;
+// a leg runs hip to ankle through a soft knee (a quadratic bend), then the foot points forward.
+// data-g keeps the geometry so the life loop can flex the knee.
+function limb(hx,hy,ax,ay,bend,foot,stroke,w){const dx=ax-hx,dy=ay-hy,L=Math.hypot(dx,dy)||1,nx=dy/L,ny=-dx/L,kx=(hx+ax)/2+nx*bend,ky=(hy+ay)/2+ny*bend;
+  return `<path class="limb" data-g="${r1(hx)},${r1(hy)},${r1(ax)},${r1(ay)},${r1(bend)},${r1(foot)}" d="M${P2(hx,hy)}Q${P2(kx,ky)} ${P2(ax,ay)}l${r1(foot)} 0" fill="none" stroke="${stroke}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`}
 function legs(R,o){const {cx,b,W,col,len}=o,maxSp=o.maxSp||1e9,kind=o.kind,dip=Math.max(6,W*.1);if(kind==='none')return{svg:'',style:'none'};
   if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=Math.min(maxSp,W*(.14+R()*.1)),bend=(R()-.5)*10,foot=5+R()*3;
-    return{style:'line',color:lc,width:3.6,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
+    return{style:'line',color:lc,width:3.6,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,limb(cx+k*sp,b-dip,cx+k*sp,b+len,bend,foot,lc,3.6))).join('')}}
   if(kind==='walk'){const w=Math.max(9,W*.13),sp=Math.min(maxSp,W*.16);
-    return{style:'thick',color:col,width:w,svg:hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-dip)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-dip)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}}
+    return{style:'thick',color:col,width:w,svg:hinge(-1,cx-sp,b,limb(cx-sp,b-dip,cx-sp-len*.38,b+len,0,w*.9,col,w))+hinge(1,cx+sp,b,limb(cx+sp,b-dip,cx+sp+len*.38,b+len,0,w*.9,col,w))}}
   if(kind==='stub'){const w=Math.max(8,W*.11),sp=Math.min(maxSp,W*.18);
-    return{style:'thick',color:col,width:w,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}V${r1(b+len)}h${r1(w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
+    return{style:'thick',color:col,width:w,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,limb(cx+k*sp,b-dip,cx+k*sp,b+len,0,w*.7,col,w))).join('')}}
   return{svg:'',style:'none'}}
 // arms match the legs: line legs get line arms, thick legs get thick arms in the body color.
 // knobs (opt.armP): on, style 'match'|'line'|'thick', angle (deg: 0 down, 90 straight out, 160 up), length (visible px), bend (-1..1 elbow curve)
@@ -278,16 +284,112 @@ function critter(seed,opt={}){const R=rng(seed);
   else if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
     const tt=topper(R,{cx:rest.x,top:rest.y,W:tk==='hat'?rest.W:Wb,col,kind:tk});top=tt&&Math.abs(ang)>.5?`<g transform="rotate(${r1(ang)} ${r1(rest.x)} ${r1(rest.y)})">${tt}</g>`:tt}
   else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
-  const fc=face(R,{mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
+  if(top){let ox=B.topX!=null?B.topX:cx,oy=B.top;if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){ox=B.headX;oy=B.surf(B.headX)}else if(rest){ox=rest.x;oy=rest.y}
+    top=`<g class="top" data-ox="${r1(ox)}" data-oy="${r1(isFinite(oy)?oy:B.top)}">${top}</g>`}
+  const fc=face(R,{lid:B.faceOn||col,mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const legStr=L.svg;
   if(opt.bare)return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${B.svg}</svg>`,shape:shapeName,color:col,legs:legKind};
   const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
-  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
-const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
-const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
-function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
-  let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
-root.CRITTERS={MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk,w:Wb,h:Hb,len}}
+// names come from how a typeling looks: its color, its build, its legs, what it wears. now and then a plain human name, sometimes with a description attached
+const NAMES={
+  color:{'#E8343A':['Cherry','Radish','Ketchup','Chili','Ruby'],'#F39421':['Pumpkin','Mango','Carrot','Peach','Yam'],'#F6D44A':['Butter','Lemon','Custard','Banana','Mustard'],
+    '#6A9E45':['Pickle','Pea','Kale','Basil','Celery'],'#3FB3A4':['Mint','Seafoam','Jade','Lagoon'],'#57A6DC':['Puddle','Sky','Bluebell','Splash'],'#3E6FD8':['Blueberry','Denim','Navy','Inky'],
+    '#4F4497':['Grape','Plum','Jam','Prune'],'#B57BE0':['Lilac','Lavender','Taro','Violet'],'#EE7BAA':['Gumball','Taffy','Shrimp','Ham'],'#2E2E2E':['Pepper','Licorice','Sesame','Espresso','Coal']},
+  trait:{hat:['Dapper','Swanky','Mister Hat','Topper'],antenna:['Beep','Radio','Bleep','Zap'],big:['Moose','Boulder','Chunk','Tank'],small:['Pip','Peanut','Crumb','Button','Pebble'],
+    tall:['Noodle','Stretch','Beanpole','Slim','Twig'],round:['Dumpling','Bun','Meatball','Potato','Loaf'],legs:['Stilts','Legs','Strider','Stilty'],stub:['Stumpy','Waddles','Nub','Tater'],
+    sprout:['Sprout','Seedling','Bud'],tuft:['Fluff','Scruff','Tufty']},
+  adj:{hat:'Fancy',big:'Big',small:'Tiny',tall:'Tall',round:'Round',legs:'Leggy',stub:'Short'},
+  human:['Gary','Linda','Doug','Brenda','Kevin','Steve','Carol','Dennis','Phil','Barb','Gerald','Janet','Todd','Wendy','Ron','Sharon','Greg','Pam','Dave','Nancy','Frank','Deb','Larry','Sue','Walt','Marge','Gail','Bruce','Hank']};
+function traitsOf(c){const t=[],tot=c.h+c.len,r=c.h/c.w;
+  if(c.topper==='hat')t.push('hat');if(c.topper==='antenna')t.push('antenna');
+  if(tot>136)t.push('big');else if(tot<97)t.push('small');
+  if(r>1.18)t.push('tall');else if(r<.86)t.push('round');
+  if(c.legs==='stick'&&c.len>30)t.push('legs');else if(c.legs==='stub')t.push('stub');
+  if(c.topper==='sprout')t.push('sprout');if(c.topper==='tuft')t.push('tuft');return t}
+function critterName(seed){const R=rng(seed*31+7),c=critter(seed),t=traitsOf(c),k=R(),one=a=>a[Math.floor(R()*a.length)];
+  const adj=t.filter(x=>NAMES.adj[x]),col=NAMES.color[c.color];
+  if(k<.3&&col)return one(col);
+  if(k<.62&&t.length)return one(NAMES.trait[one(t)]);
+  if(k<.88&&adj.length)return NAMES.adj[one(adj)]+' '+one(NAMES.human);
+  return k<.88&&col?one(col):one(NAMES.human)}
+// blinking: the lid drops fast, holds a beat, lifts a little slower. Every typeling keeps its own uneven rhythm, now and then a double blink.
+function blinkOnce(lids){lids.forEach(l=>{try{l.animate([{transform:'scaleY(0)',easing:'cubic-bezier(.55,0,.9,.45)'},{transform:'scaleY(1)',offset:.3,easing:'linear'},{transform:'scaleY(1)',offset:.42,easing:'cubic-bezier(.15,.6,.35,1)'},{transform:'scaleY(0)'}],{duration:230})}catch(e){}})}
+function startBlinking(){if(typeof document==='undefined'||root.__critBlink)return;root.__critBlink=1;
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  const next=new WeakMap();
+  setInterval(()=>{if(document.hidden)return;const t=performance.now();document.querySelectorAll('svg .eyeset').forEach(g=>{const n=next.get(g);
+    if(n==null){next.set(g,t+400+Math.random()*4500);return}if(t<n)return;
+    const lids=g.querySelectorAll('.lid');if(!lids.length)return;blinkOnce(lids);if(Math.random()<.16)setTimeout(()=>blinkOnce(lids),300);
+    next.set(g,t+2000+Math.random()*4200)})},110)}
+// ---------- life: idle critters breathe, shift their weight, look around and fidget ----------
+// Many small motions on their own clocks, so nothing ever visibly loops. Applies to any critter inside an .idle element (or an svg.alive).
+const LIFE=new Map();
+function lifeAdd(sv){const bob=sv.querySelector('.bob');if(!bob)return;const r=Math.random,up=sv.querySelector('.upper'),top=sv.querySelector('.top');
+  [bob,up].forEach(e=>{if(e){e.style.transformBox='view-box';e.style.transformOrigin='100px 184px'}});
+  if(top){top.style.transformBox='view-box';top.style.transformOrigin=`${top.dataset.ox}px ${top.dataset.oy}px`}
+  const pupils=[...sv.querySelectorAll('.pupil')].map(p=>({el:p,tx:+p.dataset.tx||0,ty:+p.dataset.ty||0,lx:+p.dataset.lx||0,ly:+p.dataset.ly||0}));
+  // soft body: base outline, its middle and size
+  const bd=sv.querySelector('.body');let body=null;
+  if(bd&&bd.dataset.p){const P=bd.dataset.p.split(' ').map(q=>q.split(',').map(Number));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+    const cx=(x0+x1)/2,cy=(y0+y1)/2,h=(y1-y0)/2,sz=Math.max(x1-x0,y1-y0);body={el:bd,P,cx,cy,h,sz,ang:P.map(([x,y])=>Math.atan2(y-cy,x-cx)),u:P.map(([x,y])=>{const l=Math.hypot(x-cx,y-cy)||1;return[(x-cx)/l,(y-cy)/l]}),w:P.map(([x,y])=>{const bt=Math.max(0,Math.min(1,(y-cy)/h));return 1-.85*bt*bt})}}
+  const limbs=[...sv.querySelectorAll('.limb')].map(el=>{const g=el.dataset.g.split(',').map(Number);return{el,g,len:Math.hypot(g[2]-g[0],g[3]-g[1])}});
+  const now=performance.now();
+  LIFE.set(sv,{born:now,odd:(LIFE.size&1),body,limbs,j:0,jv:0,rp1:r()*6,rp2:r()*6,rs1:.7+r()*.6,rs2:.5+r()*.5,bob,up,top,pupils,legs:[...sv.querySelectorAll('.leg')],lids:[...sv.querySelectorAll('.lid')],
+    ph:r()*20,br:2.3+r()*1.3,amp:.016+r()*.014,sw:4.6+r()*3.4,swA:.7+r()*1.1,
+    gx:0,gy:0,tgx:0,tgy:0,nextLook:now+400+r()*2600,nextFid:now+2200+r()*6500,tr:0,tv:0,last:0})}
+function lifeLook(L,now){const r=Math.random,p=L.pupils[0];if(!p)return;
+  if(r()<.3){L.tgx=0;L.tgy=0}else{const ax=-1-p.lx,bx=1-p.lx;L.tgx=ax+(bx-ax)*r();L.tgy=(r()*2-1)*.7-p.ly*.5}
+  if(Math.abs(L.tgx-L.gx)>.8&&r()<.4)blinkOnce(L.lids);
+  L.nextLook=now+(r()<.25?250+r()*350:900+r()*2600)}
+function lifeFidget(L,now){const r=Math.random,k=r();
+  try{if(k<.28){setTimeout(()=>{L.jv-=9},90);setTimeout(()=>{L.jv+=16},440);L.bob.animate([{transform:'translateY(0)'},{transform:'translateY(2px) scale(1.05,.94)',offset:.18},{transform:'translateY(-11px) scale(.95,1.06)',offset:.48},{transform:'translateY(1px) scale(1.06,.93)',offset:.8},{transform:'translateY(0)'}],{duration:560,easing:'ease-out',composite:'add'})}
+    else if(k<.52&&L.legs.length){const lg=L.legs[r()<.5?0:L.legs.length-1];lg.animate([{transform:'none'},{transform:'rotate(-12deg) translateY(-3px)',offset:.2},{transform:'none',offset:.4},{transform:'rotate(-10deg) translateY(-2px)',offset:.62},{transform:'none'}],{duration:620,easing:'ease-in-out'})}
+    else if(k<.72&&L.up){L.jv+=10;L.up.animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)',offset:.15},{transform:'rotate(5deg)',offset:.35},{transform:'rotate(-3deg)',offset:.55},{transform:'rotate(2deg)',offset:.75},{transform:'rotate(0)'}],{duration:520,easing:'ease-in-out',composite:'add'})}
+    else if(k<.88){setTimeout(()=>{L.jv+=8},900);L.bob.animate([{transform:'scale(1)'},{transform:'scale(.95,1.09)',offset:.4},{transform:'scale(.95,1.09)',offset:.6},{transform:'scale(1.04,.97)',offset:.85},{transform:'scale(1)'}],{duration:1100,easing:'ease-in-out',composite:'add'})}
+    else{const p=L.pupils[0];if(p){L.tgx=-1-p.lx+.1;L.tgy=0;setTimeout(()=>{L.tgx=1-p.lx-.1;blinkOnce(L.lids)},520);L.nextLook=now+1500}}}catch(e){}
+  L.nextFid=now+3800+r()*8000}
+let FRAME=0;
+function lifeFrame(ts){
+  if(!document.hidden){FRAME++;for(const [sv,L] of LIFE){if(!sv.isConnected){LIFE.delete(sv);continue}if(L.vis===false){L.last=0;continue}
+    const dt=L.last?Math.min(.05,(ts-L.last)/1000):.016;L.last=ts;const t=ts/1000+L.ph,TAU=Math.PI*2;
+    // newcomers start perfectly still and ease into their motion, so nothing snaps
+    const f0=Math.min(1,Math.max(0,(ts-L.born)/700)),fade=f0*f0*(3-2*f0);
+    // breathing: in slower than out, keeps its volume
+    const bp=(t%L.br)/L.br,breath=bp<.58?.5-.5*Math.cos(Math.PI*bp/.58):.5+.5*Math.cos(Math.PI*(bp-.58)/.42);
+    const sy=1+L.amp*breath*fade,sx=1-L.amp*.55*breath*fade;
+    // weight shift: two rhythms that never quite line up
+    const rot=fade*L.swA*(Math.sin(TAU*t/L.sw)*.75+Math.sin(TAU*t/(L.sw*.43)+1.3)*.25);
+    L.bob.style.transform=`scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+    if(L.up)L.up.style.transform=`rotate(${rot.toFixed(3)}deg)`;
+    // follow through: what sits on top lags behind the sway on a soft spring
+    if(L.top){const goal=-rot*1.6-breath*2*fade,acc=(goal-L.tr)*55-L.tv*7;L.tv+=acc*dt;L.tr+=L.tv*dt;L.top.style.transform=`rotate(${L.tr.toFixed(3)}deg)`}
+    // eyes: quick glances and holds
+    if(ts>L.nextLook&&fade>=1)lifeLook(L,ts);
+    const k=Math.min(1,dt*20);L.gx+=(L.tgx-L.gx)*k;L.gy+=(L.tgy-L.gy)*k;
+    L.pupils.forEach(p=>{p.el.style.transform=`translate(${(L.gx*p.tx).toFixed(2)}px,${(L.gy*p.ty).toFixed(2)}px)`});
+    // soft body: a slow ripple around the outline plus a jiggle spring kicked by fidgets; the base stays planted
+    {const acc=-260*L.j-8*L.jv;L.jv+=acc*dt;L.j+=L.jv*dt}
+    const soft=root.__critSoft!==false&&((FRAME+L.odd)&1)===0;
+    if(L.body&&soft){const B=L.body,A=B.sz*.011*fade,J=B.sz*.03*L.j,pts=[];
+      for(let i=0;i<B.P.length;i++){const a=B.ang[i],d=(A*(.6*Math.sin(2*a+t*TAU*.23*L.rs1+L.rp1)+.4*Math.sin(3*a-t*TAU*.17*L.rs2+L.rp2))+J*Math.cos(2*a))*B.w[i];
+        pts.push([B.P[i][0]+B.u[i][0]*d,B.P[i][1]+B.u[i][1]*d])}
+      B.el.setAttribute('d',smooth(pts))}
+    // knees give a little as the body settles on them
+    if(L.limbs.length&&soft){const flex=fade*(breath*1.4+Math.max(0,-L.j)*6+Math.sin(t*TAU/L.sw)*.5);
+      L.limbs.forEach(m=>{const [hx,hy,ax,ay,b0,ft]=m.g,dx=ax-hx,dy=ay-hy,l=m.len||1,nx=dy/l,ny=-dx/l,bend=b0+flex*(l/30)*1.2,kx=(hx+ax)/2+nx*bend,ky=(hy+ay)/2+ny*bend;
+        m.el.setAttribute('d',`M${P2(hx,hy)}Q${P2(kx,ky)} ${P2(ax,ay)}l${r1(ft)} 0`)})}
+    if(ts>L.nextFid&&fade>=1)lifeFidget(L,ts)}}
+  requestAnimationFrame(lifeFrame)}
+function startLife(){if(typeof document==='undefined'||root.__critLife)return;root.__critLife=1;
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  const scan=()=>{document.querySelectorAll('.idle svg, svg.alive').forEach(sv=>{if(!LIFE.has(sv)&&sv.querySelector('.bob'))lifeAdd(sv)});
+    for(const [sv,L] of LIFE){const r=sv.getBoundingClientRect();L.vis=r.width>0&&r.bottom>-40&&r.top<innerHeight+40&&r.right>-40&&r.left<innerWidth+40}};
+  root.__critScan=scan;scan();setInterval(scan,400);requestAnimationFrame(lifeFrame)}
+if(typeof document!=='undefined'){const go=()=>{startBlinking();startLife()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
+// call after putting a new critter on the page so it comes alive immediately
+function wake(){if(root.__critScan)root.__critScan()}
+root.CRITTERS={wake,NAMES,MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

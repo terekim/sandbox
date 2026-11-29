@@ -9,14 +9,14 @@
 <title>Typelings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <script src="../critters/critters.js"></script>
 <style>
 /* Typelings: a typing race of critters. Cool white world, flat UI, the critters bring the color. */
 :root{
   --bg:#F4F5F7;--card:#FFFFFF;--ink:#141414;--mute:#7C808A;--faint:#B5B9C2;--line:#E3E6EB;--ground:#E9EBEF;--lane:#DEE1E6;
   --go:#6A9E45;--goSoft:#E4F0DC;--bad:#E8343A;--badSoft:#FBE1E2;--gold:#F2C62C;--me:#57A6DC;--meSoft:#E2F0FA;
-  --f:Outfit,ui-rounded,system-ui,sans-serif;
+  --f:Nunito,ui-rounded,system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden],.off{display:none!important}
@@ -43,7 +43,6 @@ svg{overflow:visible}
 .crit svg{width:100%;height:100%;display:block}
 .bob,.upper,.leg,.shadow{transform-box:view-box}
 .bob{transform-origin:100px 184px}.upper{transform-origin:100px 184px}
-.idle .bob{animation:breathe 2.6s ease-in-out infinite}
 @keyframes breathe{50%{transform:translateY(-2px) scaleY(1.015)}}
 .eyes{animation:blink 4s infinite}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
@@ -63,9 +62,13 @@ svg{overflow:visible}
 .me-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:14px 14px 14px 18px;border-radius:22px;background:var(--card)}
 .me-card b{font-size:24px;font-weight:900;letter-spacing:-.02em;cursor:pointer}
 .me-card span{display:block;font-size:13px;color:var(--mute)}
+#meName{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.me-card>div:first-child{min-width:0}
 .shuffle{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;padding:12px 16px;border-radius:16px;background:var(--bg);flex:none}
 .shuffle svg{width:20px;height:20px}
 .shuffle:active{transform:scale(.96)}
+.puff{position:absolute;z-index:3;border-radius:50%;background:#fff;pointer-events:none}
+.stage .hero svg{will-change:transform}
 .modes{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modes .btn.primary{grid-column:1/-1;padding:22px 16px;font-size:24px}
 .foot{margin-top:auto;padding-top:18px;text-align:center;font-size:13px;color:var(--faint)}
@@ -77,6 +80,13 @@ svg{overflow:visible}
 .clock b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
 .yard{position:relative;margin-top:14px;height:240px;border-radius:24px;background:#BFE0F5;overflow:hidden}
 .yard .who{position:absolute;bottom:4%;width:84px;height:84px;transition:left .45s cubic-bezier(.2,1.2,.4,1)}
+#yardBubs{position:absolute;inset:0;z-index:40;pointer-events:none}
+.bub.race{z-index:150;pointer-events:none}
+.bub{position:absolute;left:0;transition:left .45s cubic-bezier(.2,1.2,.4,1),bottom .45s cubic-bezier(.2,1.2,.4,1);transform-origin:var(--tail,50%) 100%;box-sizing:border-box;text-align:center;background:#fff;color:var(--ink);font-size:12px;font-weight:800;padding:5px 9px;border-radius:12px;white-space:nowrap;z-index:30;box-shadow:0 2px 6px rgba(20,20,20,.12);animation:bubIn .25s cubic-bezier(.2,1.5,.4,1) both}
+.bub::after{content:"";position:absolute;left:var(--tail,50%);top:100%;margin:-1px 0 0 -6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.bub.out{animation:bubOut .2s ease-in forwards}
+@keyframes bubIn{from{transform:translateY(6px) scale(.6);opacity:0}}
+@keyframes bubOut{to{transform:translateY(-4px) scale(.9);opacity:0}}
 .yard .who.me{width:100px;height:100px;bottom:12%;z-index:20!important}
 .yard .who.in{animation:popIn .45s cubic-bezier(.2,1.5,.4,1) both}
 .yard .who.jump .bob{animation:jump .5s cubic-bezier(.2,1.4,.4,1)}
@@ -84,13 +94,15 @@ svg{overflow:visible}
 @keyframes jump{40%{transform:translateY(-16px) scale(.95,1.06)}75%{transform:scale(1.06,.94)}}
 .joined{margin-top:12px;font-size:14px;color:var(--mute);display:flex;justify-content:space-between}
 .plist{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pc{display:flex;align-items:center;gap:6px;padding:5px 7px 5px 5px;border-radius:14px;background:var(--card);min-width:0}
+.pc{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px 5px 5px;border-radius:14px;background:var(--card);min-width:0}
 .pc.me{box-shadow:inset 0 0 0 2px var(--me);cursor:pointer}
 .pc .av{width:32px;height:32px;flex:none;border-radius:10px;background:var(--bg)}
 .pc .av svg{width:100%;height:100%}
-.pc .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .nm{flex:1;min-width:0;font-size:12.5px;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.pc .nm small{margin-top:1px;white-space:nowrap}
+@media (max-width:370px){.plist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pc .nm small{display:block;font-size:10px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;font-weight:800}
-.pc .rd{flex:none;width:16px;height:16px;border-radius:50%;background:var(--line);display:grid;place-items:center}
+.pc .rd{position:absolute;left:25px;top:26px;width:15px;height:15px;border-radius:50%;background:var(--line);display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
 .pc .rd.y{background:var(--go)}
 .pc .rd svg{width:9px;height:9px}
 .pc.new{animation:pcIn .35s cubic-bezier(.2,1.4,.4,1) both}
@@ -133,11 +145,17 @@ svg{overflow:visible}
 #youTag.up b{background:var(--go)}#youTag.up i{border-top-color:var(--go)}
 #youTag.pop b{animation:tagpop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tagpop{40%{transform:scale(1.18)}}
-#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}
-#cd b{font-size:min(30vw,150px);font-weight:900;letter-spacing:-.05em;line-height:1;color:var(--ink)}
-#cd.ready b{font-size:min(12vw,56px)}
-#cd.pop b{animation:cdpop .45s cubic-bezier(.2,1.5,.35,1)}
-@keyframes cdpop{from{transform:scale(1.5);opacity:0}}
+/* countdown: an ink coin with cream text, matching the black tag and buttons, tipped back, flipping up out of the track; a pill for words */
+#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:300}
+#cd b{display:grid;place-items:center;font-size:calc(var(--cs,150px) * .58);font-weight:900;letter-spacing:-.03em;line-height:1;color:#FFFBF0;
+  min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:.725em;background:#141414;
+  box-shadow:0 10px 24px rgba(20,20,20,.22)}
+#cd.ready b{font-size:calc(var(--cs,150px) * .3);padding:0 .55em}
+#cd.go b{font-size:calc(var(--cs,150px) * .62)}
+#cd.pop b{animation:cdpop .5s cubic-bezier(.2,1.5,.35,1) both}
+#cd.go.pop b{animation:cdgo .7s cubic-bezier(.2,1.4,.35,1) both}
+@keyframes cdpop{0%{transform:scale(.5);opacity:0}35%{opacity:1}100%{transform:none}}
+@keyframes cdgo{0%{transform:scale(.5);opacity:0}30%{opacity:1}55%{transform:scale(1.08)}80%{transform:none;opacity:1}100%{transform:scale(1.15);opacity:0}}
 .fx{position:absolute;z-index:96;pointer-events:none}
 .fx svg{width:100%;height:100%;display:block}
 .cheer{position:absolute;font-size:22px;font-weight:900;color:var(--ink);pointer-events:none;animation:cheer .8s cubic-bezier(.2,1.4,.4,1) forwards;z-index:8}
@@ -170,9 +188,14 @@ svg{overflow:visible}
 .res-hero .sub{margin-top:6px;font-size:15px;color:#3B4A57;line-height:1.4}
 .res-hero .crit{width:170px;height:170px;margin:4px auto -10px}
 .res-hero .crit,.res-hero .crit svg{position:relative}
+.res-hero .podium{position:relative;z-index:1;width:118px;margin:-15px auto 0;border-radius:12px 12px 0 0;display:grid;place-items:center;font-size:26px;font-weight:900;color:#141414}
+.res-hero .podium.p1{height:58px;background:#F6D44A}.res-hero .podium.p2{height:46px;background:#D5DAE2}.res-hero .podium.p3{height:38px;background:#E3A574}
+.res-hero .crit{z-index:2}
+.rain{position:absolute;top:-14px;z-index:3;pointer-events:none}.rain svg{width:100%;height:100%;display:block}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .stats div{padding:12px 0 10px;border-radius:18px;background:var(--card);text-align:center;font-size:12px;color:var(--mute)}
 .stats b{display:block;font-size:28px;font-weight:900;color:var(--ink);letter-spacing:-.02em}
+.stats div.rec{background:#FDF3C9;color:#8A6A00}.stats div.rec b{color:#8A6A00}
 .tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 .tag{font-size:13px;font-weight:900;padding:7px 12px;border-radius:12px;background:var(--goSoft);color:#3F6B26}
 .tag.gold{background:#FDF3C9;color:#8A6A00}.tag.gray{background:var(--line);color:var(--mute)}
@@ -198,7 +221,7 @@ svg{overflow:visible}
 <!-- ===================== START ===================== -->
 <div class="page" id="start"><div class="wrap">
   <div class="mark"><div class="word" id="word"></div><div class="best" id="best"></div></div>
-  <div class="tagline">A typing race. Every key is a step.</div>
+  <div class="tagline">Little legs. Big words.</div>
   <section class="stage" id="stage"><div class="scenery" id="startScene"></div><div class="crit hero idle" id="hero" title="Tap to wave"></div></section>
   <div class="me-card"><div><span id="meEye">your typeling</span><b id="meName" title="Tap to rename"></b></div>
     <button class="shuffle" id="newCrit"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="#141414"/><circle cx="15.5" cy="15.5" r="1.3" fill="#141414"/><circle cx="12" cy="12" r="1.3" fill="#141414"/></svg>Shuffle</button></div>
@@ -214,7 +237,7 @@ svg{overflow:visible}
 <div class="page off" id="lobby"><div class="wrap">
   <div class="top"><div><div class="eyebrow" id="lobEye">Lobby</div><h1 id="lobTitle">Waiting for racers</h1></div>
     <div class="clock"><span class="eyebrow" id="lobClockEye">Starts in</span><b id="lobCount">0:00</b></div></div>
-  <section class="yard" id="yard"><div class="scenery" id="yardScene"></div></section>
+  <section class="yard" id="yard"><div class="scenery" id="yardScene"></div><div id="yardBubs"></div></section>
   <div class="joined"><span id="lobJoined">1 racer</span><span id="lobState">waiting</span></div>
   <div class="plist" id="plist"></div>
   <div class="stick"><button class="btn primary" id="readyBtn" disabled>Ready up</button>
@@ -224,7 +247,7 @@ svg{overflow:visible}
 <!-- ===================== RESULTS ===================== -->
 <div class="page off" id="results"><div class="wrap">
   <div class="top"><div class="eyebrow" id="rMode">Quick race</div></div>
-  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="crit" id="rHero"></div></section>
+  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="crit" id="rHero"></div><div class="podium" id="rPod" hidden></div></section>
   <div class="stats"><div><b id="rW">0</b>wpm</div><div><b id="rA">100%</b>accuracy</div><div><b id="rT">0s</b>time</div></div>
   <div class="tags" id="rTags"></div>
   <div class="card" id="rStand"></div>
@@ -258,14 +281,16 @@ document.title=NAME;$('#word').innerHTML=esc(NAME.toLowerCase()).replace(/^(.)/,
 
 // ---------- saved state ----------
 const KEY='typelings.v1';
-let SV={best:0,name:'',seed:0,raced:0,daily:null,dstreak:0,dlast:null,last:-1};
+let SV={best:0,name:'',seed:0,raced:0,recent:[],daily:null,dstreak:0,dlast:null,last:-1};
 try{Object.assign(SV,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 const newSeed=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return Math.floor(Math.random()*4294967295)}};
 // one typeling per player: rolled on the first visit, shuffle for another
 function ensureMe(){if(!SV.seed){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save()}if(!SV.name){SV.name=C.critterName(SV.seed);save()}}
 ensureMe();
-const svgOf=(seed,o)=>C.critter(seed>>>0,o).svg;
+// drawings are cached by seed: generating a typeling is the expensive part
+const SVGC=new Map();
+const svgOf=(seed,o)=>{if(o)return C.critter(seed>>>0,o).svg;seed=seed>>>0;let v=SVGC.get(seed);if(!v){v=C.critter(seed).svg;SVGC.set(seed,v);if(SVGC.size>400)SVGC.delete(SVGC.keys().next().value)}return v};
 const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
 
 const storyLen=st=>st.join(' ').length;
@@ -381,7 +406,33 @@ function drawStart(){ensureMe();
   $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:"today's story";
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
   $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:SV.raced?'':'Not feeling this one? Shuffle until you love it.'}
-function rollNew(){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();$('#hero').innerHTML=svgOf(SV.seed);$('#meName').textContent=SV.name;wave();tone(700+Math.random()*120,.06,.03)}
+// shuffle: the old typeling crouches and pops away, the new one springs up out of a puff of dust
+let shuf=null;
+function rollNew(){
+  if(shuf){shuf.finish();shuf=null}
+  SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();
+  const hero=$('#hero'),old=hero.querySelector('svg'),btn=$('#newCrit'),name=$('#meName'),seed=SV.seed,nm=SV.name;let done=false,anims=[];
+  const swap=()=>{if(done)return;done=true;hero.innerHTML=svgOf(seed);name.textContent=nm;C.wake&&C.wake()};
+  const land=()=>{const sv=hero.querySelector('svg');if(!sv)return;sv.style.transformOrigin='50% 92%';
+    anims.push(sv.animate([{transform:'scale(.7,.04)',opacity:0},{transform:'scale(.8,.4)',opacity:1,offset:.18},{transform:'scale(.93,1.12)',offset:.58},{transform:'scale(1.02,.98)',offset:.82},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'}));
+    dust();tone(880,.07,.03)};
+  // the button and dice react straight away
+  anims.push(btn.animate([{transform:'scale(1)'},{transform:'scale(.92)',offset:.35},{transform:'scale(1.04)',offset:.7},{transform:'scale(1)'}],{duration:180,easing:'ease-out'}));
+  const dice=btn.querySelector('svg');if(dice)anims.push(dice.animate([{transform:'rotate(0)'},{transform:'rotate(200deg) scale(.85)',offset:.5},{transform:'rotate(360deg)'}],{duration:280,easing:'cubic-bezier(.3,.7,.3,1)'}));
+  // the name rolls over to the new one
+  const n1=name.animate([{transform:'none',opacity:1},{transform:'translateY(-8px)',opacity:0}],{duration:80,easing:'ease-in'});anims.push(n1);
+  n1.onfinish=()=>{if(!done)name.textContent=nm;anims.push(name.animate([{transform:'translateY(10px)',opacity:0},{transform:'none',opacity:1}],{duration:140,easing:'cubic-bezier(.2,.8,.3,1)'}))};
+  tone(520,.05,.025);
+  if(old){old.style.transformOrigin='50% 92%';
+    const out=old.animate([{transform:'none'},{transform:'scale(1.08,.86)',offset:.35},{transform:'scale(.7,.04)',opacity:0}],{duration:110,easing:'cubic-bezier(.5,0,.75,.2)',fill:'forwards'});
+    anims.push(out);out.onfinish=()=>{swap();land()}}
+  else{swap();land()}
+  shuf={finish(){anims.forEach(a=>{try{a.finish()}catch(e){}});swap();name.textContent=nm;const sv=hero.querySelector('svg');if(sv)sv.getAnimations().forEach(a=>a.finish())}};
+  setTimeout(()=>{if(shuf&&done)shuf=null},500)}
+function dust(){const st=$('#stage'),h=$('#hero');if(!st||!h)return;const sr=st.getBoundingClientRect(),hr=h.getBoundingClientRect(),fx0=hr.left-sr.left+hr.width/2,fy=hr.top-sr.top+hr.height*.95;
+  for(let i=0;i<7;i++){const k=i<3.5?-1:1,sz=8+Math.random()*9,e=document.createElement('div');e.className='puff';e.style.cssText=`left:${(fx0-sz/2).toFixed(1)}px;top:${(fy-sz/2).toFixed(1)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;st.appendChild(e);
+    const dx=k*(hr.width*(.18+Math.random()*.3)),dy=-(2+Math.random()*9);
+    e.animate([{transform:'translate(0,0) scale(.3)',opacity:.95},{transform:`translate(${(dx*.7).toFixed(1)}px,${(dy*.7).toFixed(1)}px) scale(1)`,opacity:.9,offset:.45},{transform:`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(1.25)`,opacity:0}],{duration:340+Math.random()*120,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>e.remove()}}
 function wave(){const h=$('#hero .bob');if(h)h.animate([{transform:'none'},{transform:'translateY(-14px) scale(.96,1.05)',offset:.4},{transform:'scale(1.05,.95)',offset:.75},{transform:'none'}],{duration:480,easing:'ease-out'})}
 function rename(){const n=prompt('Name your typeling',SV.name);if(n!=null){const v=n.replace(/[^\w .'-]/g,'').slice(0,16);if(v){SV.name=v;save();$('#meName').textContent=v;if(NET.on)NET.beat()}}}
 $('#newCrit').onclick=rollNew;$('#hero').onclick=()=>{wave();tone(760,.06,.03)};$('#meName').onclick=rename;
@@ -419,6 +470,7 @@ let TK={W:300,H:200,start:90,fin:280};
 function layoutTrack(){const t=$('#track');if(!t)return;const W=t.clientWidth,H=t.clientHeight;if(!W||!H)return;
   const meW=Math.max(60,Math.min(130,H*.44,W*.28)),oW=meW*.6;
   TK={W,H,meW,oW,start:Math.max(meW*.9,W*.22),fin:W-30};
+  $('#cd').style.setProperty('--cs',Math.min(156,H*.6,W*.32).toFixed(0)+'px');
   paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.42,.54,.66,.78,.9],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
   // you run in the middle of the pack, a touch bigger than your neighbours; the tag points you out
   if(ME.el)sizeR(ME,TK.oW*1.3,TK.H*.66,95);Object.values(OTH).forEach(sizeOth);place()}
@@ -463,6 +515,12 @@ function step(L,h){if(!L.el||!L.bob)return;const dur=190-70*h,swing=12+14*h,lift
   L.bob.animate([{transform:'none'},{transform:`translateY(${-hop}px) scale(${1-sq},${1+sq*1.4})`,offset:.35},{transform:`scale(${1+sq*1.3},${1-sq*1.2})`,offset:.75},{transform:'none'}],{duration:dur+30,easing:'ease-out',composite:'add'});
   L.up&&L.up.animate([{transform:'none'},{transform:'rotate(-1.5deg)',offset:.3},{transform:'rotate(1.2deg)',offset:.7},{transform:'none'}],{duration:dur+30});
   L.bob.style.transform=`rotate(${((2+8*h)*.65).toFixed(1)}deg)`;clearTimeout(L.idle);L.idle=setTimeout(()=>{if(L.bob)L.bob.style.transform=''},420)}
+const FIN_SAY=['phew','ok','my legs','done','again?','huh','no notes','water please','i saw a bird','that was a lot','who won','nailed it','mom look','gary?','never again','fun','i need a nap','wait what'];
+function react(R){const tN=performance.now();if(!R.el||tN-(G.lastReact||0)<900||Math.random()>.6)return;G.lastReact=tN;
+  G.saidF=G.saidF||new Set();const pool=FIN_SAY.filter(x=>!G.saidF.has(x));if(!pool.length)return;const txt=pool[Math.floor(Math.random()*pool.length)];G.saidF.add(txt);
+  const w=bubW(txt),x=rx(R,R.d),c=x+R.w/2,l=Math.max(4,Math.min(TK.W-w-4,c-w/2)),top=R.gy-R.w*.93,e=document.createElement('div');
+  e.className='bub race';e.textContent=txt;e.style.cssText=`left:${l.toFixed(1)}px;bottom:${(TK.H-top+2).toFixed(1)}px;width:${w}px;--tail:${Math.max(14,Math.min(w-14,c-l)).toFixed(1)}px`;
+  $('#track').appendChild(e);setTimeout(()=>{e.classList.add('out');setTimeout(()=>e.remove(),220)},1400)}
 function stumble(L){if(!L.el)return;L.el.querySelector('.crit').animate([{transform:'none'},{transform:'translateX(-5px) rotate(-5deg)'},{transform:'translateX(4px) rotate(3deg)'},{transform:'none'}],{duration:240})}
 
 // ---------- race state ----------
@@ -471,7 +529,8 @@ const heat=()=>{const t=performance.now();hits=hits.filter(x=>t-x<1000);return M
 function newRace(mode,story,opts={}){
   G={mode,story,len:storyLen(story),lines:story,li:0,typed:'',chars:0,keys:0,typos:0,streak:0,miss:false,run:false,done:false,t:0,t0:0,
      startAt:opts.startAt,round:opts.round,practice:!!opts.practice,cdLast:null,packN:0};
-  G.ai=opts.ai.map(a=>({...a,tl:aiTimeline(a,story.join(' '))}));G.aiById={};G.ai.forEach(a=>G.aiById[a.id]=a);
+  const text=story.join(' ');
+  G.ai=opts.ai.map(a=>{const tl=aiTimeline(a,text);if(a.targetWpm){const k=((text.length/5)/a.targetWpm*60000+500)/tl.end;tl.times=tl.times.map(x=>x*k);tl.typos=tl.typos.map(x=>x*k);tl.end*=k}return{...a,tl}});G.aiById={};G.ai.forEach(a=>G.aiById[a.id]=a);
   show(null);$('#race').classList.remove('off','racing');fitRace();
   clearPack();makeR(ME,SV.seed);ME.d=0;ME.el.classList.remove('won');ME.el.classList.add('set');
   $('#hMode').textContent=mode==='daily'?`Daily${G.practice?' · practice':''}`:mode==='online'?'Online':'Quick race';
@@ -487,16 +546,16 @@ function others(){const hum=G.mode!=='online'?[]:Object.values(NET.peers).filter
 
 // ---------- AI typists ----------
 // Generated from the round number, so every real player in a round sees the same AI racers.
-const AI_NAMES=['Pebble','Noodle','Sprout','Zuzu','Biscuit','Mochi','Taco','Pickles','Juniper','Bean','Waffle','Clover','Mango','Ziggy','Olive','Peanut','Sunny','Moss','Grape','Cosmo','Dot','Fig','Kiwi','Nugget'];
-const AI_SAY=['gl','gl hf','lets gooo','ready','my thumbs are warm','one more','rematch me','zoom','hi everyone','typing with one hand lol','coffee first','i got this'];
+const AI_SAY=['has anyone seen kevin','i forgot my good shoes','we should do this more often','are we there yet','someone is humming','is that a real flag','i have a cramp already','who invited the geese','my backspace is worn out','thats my lucky bunting','i was told there was cake','do we have to type fast','my thumbs are cold','i think i left the oven on','can we start without gary','i drink water now','the grass is very green today','i am very shy','i stretched for this','please go slow','my mom is watching','kevin isnt here yet','is this the line for snacks','gl everyone except gary','i only know the home row','warming up my thumbs','first race and my last','who keeps saying synergy','i brought orange slices','do we get medals','im here for the bunting','lets keep it casual','no pressure but i trained','just happy to be here','where is the finish line','i type with my elbows','hydrated and humble','i peaked in the warm up','my keyboard is sticky','anyone else nervous','this is cardio right','i read the terms'];
+function pickSay(r,u){if(u.size>=AI_SAY.length)return'';let k;do{k=Math.floor(r()*AI_SAY.length)}while(u.has(k));u.add(k);return AI_SAY[k]}
 function aiRoster(round,o={}){
-  const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),out=[];
-  for(let i=0;i<n;i++){let nm;do{nm=AI_NAMES[Math.floor(r()*AI_NAMES.length)]}while(used.has(nm));used.add(nm);
+  const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),saidL=new Set(),out=[];
+  for(let i=0;i<n;i++){let nm,sd,tries=0;do{sd=Math.floor(r()*4294967295);nm=C.critterName(sd)}while(used.has(nm)&&++tries<40);used.add(nm);
     const tier=r(),wpm=tier<.3?28+r()*17:tier<.75?45+r()*25:70+r()*35;
     const joinAt=o.n?open+span*(i+.2+r()*.6)/n:open+r()*span,leaves=!o.n&&i>=3&&r()<.18;
-    out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:nm+(r()<.35?Math.floor(r()*90+10):''),seed:Math.floor(r()*4294967295),
+    out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:nm,seed:sd,
       wpm,err:.008+r()*.05,tseed:Math.floor(r()*1e9),joinAt,leaveAt:leaves?joinAt+4000+r()*20000:Infinity,
-      say:r()<.5?AI_SAY[Math.floor(r()*AI_SAY.length)]:'',sayAt:joinAt+(o.n?300:1500)+r()*(o.n?900:6000)})}
+      say:r()<.6?pickSay(r,saidL):'',sayAt:joinAt+(o.n?600:1500)+r()*(o.n?9000:9000)})}
   return out}
 const aiHere=(a,t)=>t>=a.joinAt&&t<a.leaveAt;
 // a person typing: uneven key gaps, slower at spaces, the odd hesitation, typos cost a fix
@@ -573,6 +632,7 @@ function loop(ts){if(!G||G.done){looping=false;return}
     if(!R){R=OTH[r.id]={d:0,depth:(G.packN++*.618+.11)%1};makeR(R,r.seed);sizeOth(R);if(!G.run)R.el.classList.add('set')}
     R.d+=(r.p-R.d)*Math.min(1,dt*8);const moving=G.run&&!r.done&&r.p<1;R.el.classList.toggle('walk',moving);
     if(moving)R.el.style.setProperty('--t',Math.max(.22,Math.min(.6,24/Math.max(20,r.wpm||40))).toFixed(2)+'s');
+    if(r.done&&!R.fin&&R.d>.97){R.fin=1;react(R)}
     const a=r.ai&&G.aiById[r.id];if(a&&a.tl.typos.some(tt=>tt<=ms&&tt>ms-dt*1000-1))stumble(R)});
   for(const id in OTH)if(!here.has(id)){OTH[id].el.remove();delete OTH[id]}
   place();
@@ -582,7 +642,7 @@ function loop(ts){if(!G||G.done){looping=false;return}
   requestAnimationFrame(loop)}
 function countdown(){const ms=G.startAt-now(),cd=$('#cd');let v;
   if(ms>3000)v='Ready?';else if(ms>0)v=String(Math.ceil(ms/1000));else if(ms>-700)v='Go!';else v='';
-  if(v===G.cdLast)return;G.cdLast=v;cd.classList.toggle('off',!v);cd.classList.toggle('go',v==='Go!');cd.classList.toggle('ready',v==='Ready?');$('#cdN').textContent=v;
+  if(v===G.cdLast)return;G.cdLast=v;cd.classList.toggle('off',!v);cd.classList.toggle('go',v==='Go!');cd.classList.toggle('ready',v==='Ready?');cd.dataset.v=v;$('#cdN').textContent=v;
   cd.classList.remove('pop');void cd.offsetWidth;if(v)cd.classList.add('pop');
   if(/^\d$/.test(v))tone(v==='1'?659:523,.14,.04);if(v==='Go!'){tone(1046,.3,.045);render()}}
 
@@ -594,19 +654,33 @@ function finish(timedOut){if(G.done)return;G.done=true;if(timedOut){G.t=RACE_MAX
   if(G.mode==='online')NET.beat();
   [523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.2,.03),i*80));
   setTimeout(showResults,900)}
+// one dry line under your place
+const RES={
+  dnf:['The clock won this one.','Time ran out. The story will never know how it ends.','The clock did not wait. Rude, honestly.'],
+  first:['Nobody saw that coming. Including you.','First. Try to stay humble about it.','You won. Everyone is being very nice about it.','First place. Please do not make it your whole personality.','Fastest on the field. For now.'],
+  pod:['So close. Close enough to be annoying.','Podium. Your typeling is pretending to be calm about it.','Almost first. Almost counts in horseshoes.','A medal finish. The medal is imaginary.'],
+  top:['Solidly in the pack. Very sustainable.','Better than most. Worse than some. Classic.','A respectable finish. Nobody will bring it up.','Front half. Your typeling will take it.'],
+  low:['You finished. That is technically the goal.','Plenty of room to improve. Plenty.','Your typeling enjoyed the scenery.','Not your day. Possibly not your week.'],
+  last:['Last. Someone had to be.','Dead last. Your typeling had a lovely time though.','Last place, first in our hearts.'],
+  debut:['First race done. The bar is wherever you left it.']};
+function resultLine(place,n,debut){const k=G.dnf?'dnf':debut?'debut':place===1?'first':place<=3?'pod':place===n?'last':place<=n/2?'top':'low';const L=RES[k];return L[Math.floor(Math.random()*L.length)]}
 function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   const st=standings(),place=st.findIndex(r=>r.me)+1,wpm=G.wpm,a=G.acc,tags=[];
-  if(!G.dnf&&wpm>SV.best){tags.push(`<span class="tag gold">${SV.best?'New best, up from '+SV.best:'First best set'}</span>`);SV.best=wpm}
+  if(!G.dnf&&wpm>0){SV.recent=[...(SV.recent||[]),wpm].slice(-8)}
+  const rec=!G.dnf&&wpm>SV.best;if(rec){tags.push(`<span class="tag gold">${SV.best?`New record · was ${SV.best} wpm`:'First record set'}</span>`);SV.best=wpm}
+  $('#rW').parentElement.classList.toggle('rec',rec);
   if(G.mode==='daily'&&!G.practice){const k=dayKey();SV.dstreak=SV.dlast===yesterKey()?SV.dstreak+1:SV.dlast===k?SV.dstreak:1;SV.dlast=k;
     SV.daily={day:k,no:dayNum(),title:dailyStory().title,wpm,acc:a,t:+G.t.toFixed(1),place};tags.push(`<span class="tag">${SV.dstreak} day streak</span>`)}
   if(G.mode==='daily'&&G.practice)tags.push('<span class="tag gray">Practice, not counted</span>');
   save();
   $('#rMode').textContent=G.mode==='daily'?'Daily story':G.mode==='online'?'Online race':'Quick race';
   $('#rPlace').textContent=G.dnf?'Time!':sfx(place)+'!';
-  $('#rSub').textContent=G.dnf?`The clock ran out on line ${G.li+1} of ${G.lines.length}.`:place===1?`${SV.name} beat everyone in ${G.t.toFixed(1)} seconds.`:`${SV.name} finished in ${G.t.toFixed(1)} seconds. ${place-1} got there first.`;
+  $('#rSub').textContent=resultLine(place,st.length,!SV.raced);
   $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');SV.raced=1;save();
   requestAnimationFrame(()=>{const h=$('.res-hero');paintScene('#resScene',h.clientWidth,h.clientHeight,{horizon:.55,track:[.8,1.02],seed:9})});
-  if(place===1&&!G.dnf)setTimeout(()=>{const b=$('#rHero .bob');b&&b.animate([{transform:'none'},{transform:'translateY(-22px) scale(.95,1.06)',offset:.4},{transform:'scale(1.06,.94)',offset:.75},{transform:'none'}],{duration:560,iterations:3,easing:'ease-out'})},150);
+  // top three: your typeling stands on a podium and confetti rains down
+  const pod=$('#rPod'),onPod=!G.dnf&&place<=3;pod.hidden=!onPod;if(onPod){pod.className='podium p'+place;pod.textContent=place;setTimeout(()=>confettiRain(place),250)}
+  if(onPod&&!G.dnf)setTimeout(()=>{const b=$('#rHero .bob');b&&b.animate([{transform:'none'},{transform:'translateY(-22px) scale(.95,1.06)',offset:.4},{transform:'scale(1.06,.94)',offset:.75},{transform:'none'}],{duration:560,iterations:3,easing:'ease-out'})},150);
   $('#rW').textContent=wpm;$('#rA').textContent=a+'%';$('#rT').textContent=G.t.toFixed(1)+'s';
   $('#rTags').innerHTML=tags.join('');drawStand();
   $('#rStory').innerHTML=`<div class="eyebrow" style="margin-bottom:8px">The story you typed</div>${G.story.map(esc).join('. ')}.`;
@@ -615,6 +689,10 @@ function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   else if(G.mode==='daily'){main.textContent='Share';main.onclick=shareDaily;back.onclick=goHome}
   else{main.textContent='Race again';main.onclick=()=>startFlow('quick');back.onclick=goHome}
   $('#race').classList.add('off');show('results')}
+function confettiRain(place){const h=$('.res-hero');if(!h)return;const W=h.clientWidth,H=h.clientHeight,n=place===1?42:26;
+  for(let i=0;i<n;i++){const sz=6+Math.random()*7,e=document.createElement('div');e.className='rain';e.style.cssText=`left:${(Math.random()*W).toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;
+    e.innerHTML=SHAPES[i%3](FLAGS[(Math.random()*FLAGS.length)|0]);h.appendChild(e);const dx=(Math.random()-.5)*60,rot=(Math.random()-.5)*900;
+    e.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx.toFixed(0)}px,${(H*.85).toFixed(0)}px) rotate(${rot.toFixed(0)}deg)`,opacity:1,offset:.85},{transform:`translate(${dx.toFixed(0)}px,${(H+10).toFixed(0)}px) rotate(${rot.toFixed(0)}deg)`,opacity:0}],{duration:1600+Math.random()*1400,delay:Math.random()*900,easing:'cubic-bezier(.3,.2,.6,1)',fill:'backwards'}).onfinish=()=>e.remove()}}
 function drawStand(){if(!G)return;const st=standings();
   $('#rStand').innerHTML='<div class="eyebrow" style="margin-bottom:4px">Finish order</div>'+st.map((r,i)=>i>=10&&!r.me?(i===10?'<div class="srow"><span class="n">…</span><span class="w" style="margin-left:0">'+(st.length-10)+' more</span></div>':''):`<div class="srow${r.me?' me':''}"><span class="n">${i+1}</span><span class="av">${svgOf(r.seed)}</span><span class="nm">${esc(r.name)}${r.ai?' <small>AI</small>':r.me?' <small>you</small>':''}</span><span class="w">${r.done?`${r.wpm} wpm · ${(+r.time).toFixed(1)}s`:r.dnf?'out of time':'still going'}</span></div>`).join('')}
 setInterval(()=>{if(G&&!$('#results').classList.contains('off'))drawStand()},1000);
@@ -628,8 +706,17 @@ function startFlow(mode){if(mode==='online')return openLobby();
   const n=dayNum(),daily=mode==='daily',story=daily?dailyStory().story:pickStory();
   simLobby(mode,story,daily?n*9973:(Math.random()*1e9)|0,daily&&!!(SV.daily&&SV.daily.day===dayKey()))}
 let SIM=null,simT=0,LREADY=false;
+// your speed: the average of your last eight finished races (a casual 38 wpm until you have some)
+function avgWpm(){const r=(SV.recent||[]).filter(x=>x>0);return r.length?Math.max(15,Math.min(160,r.reduce((a,b)=>a+b,0)/r.length)):38}
+// quick and daily fields are built around you. The fastest typeling sits right around your average with a
+// chase pack just behind it; the rest are well back. Typing at your usual pace wins about a third of the time and
+// makes the podium more often than not; beating your average by 10 percent almost always wins.
+function matchField(roster,seed){const r=rng(seed*7+3),avg=avgWpm(),m=[];let v=.95+r()*.16;m.push(v);
+  for(let i=1;i<5;i++){v-=.01+r()*.025;m.push(v)}for(let i=5;i<roster.length;i++)m.push(.55+r()*.33);
+  for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}
+  roster.forEach((a,i)=>{a.targetWpm=Math.max(10,avg*m[i]);a.wpm=a.targetWpm});return roster}
 function simLobby(mode,story,seed,practice){G=null;$('#race').classList.add('off');const t=now();
-  const roster=aiRoster(0,{seed,open:t+300,span:5200,n:19+(seed%5)}).map((a,i)=>({...a,readyAt:a.joinAt+500+(i%7)*450}));
+  const roster=matchField(aiRoster(0,{seed,open:t+300,span:5200,n:19+(seed%5)}),seed).map((a,i)=>({...a,readyAt:a.joinAt+500+(i%7)*450}));
   SIM={mode,story,seed,practice,end:t+12000,roster};enterLobby()}
 function simGo(){const S=SIM;if(!S)return;SIM=null;clearTimeout(simT);newRace(S.mode,S.story,{startAt:now()+3700,ai:S.roster,practice:S.practice})}
 function simTick(){clearTimeout(simT)}  // quick and daily never start on their own: your Ready up tap is what opens the keyboard
@@ -656,14 +743,19 @@ function lobbyTick(){clearTimeout(lobT);if($('#lobby').classList.contains('off')
   const next=roundNo(now())+1,left=roundStart(next)-now();
   if(left<=5000){newRace('online',STORIES[next%STORIES.length],{startAt:roundStart(next),round:next,ai:aiRoster(next).filter(a=>aiHere(a,roundStart(next)-1))});return}
   lobT=setTimeout(lobbyTick,250)}
-let yardEl={},SEEN=new Set();
-function clearLobby(){yardEl={};SEEN=new Set();$('#yard').querySelectorAll('.who').forEach(e=>e.remove())}
+let yardEl={},SEEN=new Set(),LSIG='';
+function clearLobby(){yardEl={};BUBS={};SPOKE=new Set();NEXTSAY=performance.now()+1200;$('#yardBubs')&&($('#yardBubs').innerHTML='');SEEN=new Set();LSIG='';$('#yard').querySelectorAll('.who').forEach(e=>e.remove())}
 function lobbyPeople(){const t=now(),me={id:'me',name:SV.name,me:true,ready:LREADY,seed:SV.seed};
-  if(SIM)return[me,...SIM.roster.filter(a=>t>=a.joinAt).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.readyAt,say:t>a.sayAt&&t<a.sayAt+5000?a.say:''}))];
+  if(SIM)return[me,...SIM.roster.filter(a=>t>=a.joinAt).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.readyAt,sayAt:a.sayAt,say:t>a.sayAt&&t<a.sayAt+3200?a.say:''}))];
   const hum=Object.values(NET.peers).filter(p=>p.ph==='lobby').map(p=>({id:p.id,name:p.name,seed:p.seed||hash(p.id),ready:!!p.rd}));
-  const ais=aiRoster(roundNo(t)+1).filter(a=>aiHere(a,t)).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.joinAt+1500+(hash(a.id)%5000),say:t>a.sayAt&&t<a.sayAt+6000?a.say:''}));
+  const ais=aiRoster(roundNo(t)+1).filter(a=>aiHere(a,t)).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.joinAt+1500+(hash(a.id)%5000),sayAt:a.sayAt,say:t>a.sayAt&&t<a.sayAt+3200?a.say:''}));
   return[me,...hum,...ais]}
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const BM=document.createElement('canvas').getContext('2d');function bubW(t){BM.font='800 12px Nunito,sans-serif';return Math.ceil(BM.measureText(t).width)+20}
+let BUBS={},SPOKE=new Set(),DECK=[],RECENT=[],NEXTSAY=0;
+function bubSpot(el,w,W){const x=parseFloat(el.style.left)||0,c=x+(parseFloat(el.style.width)||el.offsetWidth)/2;const l=Math.max(4,Math.min(W-w-4,c-w/2));return[l,c]}
+function bubPlace(B,el,W){const [l,c]=bubSpot(el,B.w,W),h=parseFloat(el.style.height)||el.offsetHeight;B.l=l;
+  B.el.style.left=l+'px';B.el.style.bottom=`calc(${el.style.bottom||getComputedStyle(el).bottom} + ${h+4}px)`;B.el.style.setProperty('--tail',Math.max(14,Math.min(B.w-14,c-l))+'px')}
 function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard'),W=yard.clientWidth||340;paintScene('#yardScene',W,yard.clientHeight,{horizon:.38,track:[.87,1.02],bunting:.09,seed:5});
   // critters gather in the yard: you in the middle, everyone else around you
   const want=new Set(ppl.map(p=>p.id));
@@ -679,16 +771,32 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
     if(ri===0){const nL=Math.ceil(n/2),left=i<nL,j=left?i:i-nL,cnt=left?nL:Math.max(1,n-nL),span=W/2-60;x=(left?0:W/2+60)+(j+.5)*span/cnt-R.sz/2}
     else x=(i+.5)*W/n-R.sz/2+jit;
     el.style.left=Math.max(-R.sz*.2,Math.min(W-R.sz*.8,x)).toFixed(1)+'px';el.style.width=el.style.height=R.sz+'px';el.style.bottom=R.bt+'%';el.style.zIndex=String(10-ri)});
+  // chatter: a line pops up once, right when it is said, if there is room. it stays put for its whole life and never comes back
+  const tN=performance.now();
+  for(const k in BUBS){const B=BUBS[k],el=yardEl[B.id];
+    if(!el||tN>B.until){delete BUBS[k];B.el.classList.add('out');setTimeout(()=>B.el.remove(),220);continue}
+    bubPlace(B,el,W)}
+  // someone new says something every few seconds for as long as you wait. quiet ones go first, lines rotate before any repeat
+  if(tN>=NEXTSAY&&Object.keys(BUBS).length<2){
+    const busy=new Set(Object.values(BUBS).map(B=>B.id)),cand=ppl.filter(p=>p.ai&&yardEl[p.id]&&!busy.has(p.id)),fresh=cand.filter(p=>!SPOKE.has(p.id)),pool=fresh.length?fresh:cand;
+    const p=pool[Math.floor(Math.random()*pool.length)];NEXTSAY=tN+400;
+    if(p){if(!DECK.length)DECK=AI_SAY.filter(x=>!RECENT.includes(x)).sort(()=>Math.random()-.5);const txt=DECK[DECK.length-1];
+      const el=yardEl[p.id],w=bubW(txt),[l]=bubSpot(el,w,W);
+      if(!Object.values(BUBS).some(B=>!(l+w+10<B.l||l-10>B.l+B.w))){DECK.pop();RECENT=[txt,...RECENT].slice(0,6);SPOKE.add(p.id);
+        const e=document.createElement('div');e.className='bub';e.textContent=txt;e.style.width=w+'px';$('#yardBubs').appendChild(e);
+        const B=BUBS[p.id+'|'+txt]={id:p.id,el:e,w,until:tN+3200};bubPlace(B,el,W);NEXTSAY=tN+1600+Math.random()*1800}}}
   shown.forEach(p=>{const el=yardEl[p.id];
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;
   const left=SIM?Infinity:roundStart(roundNo(t)+1)-t,sec=Math.max(0,Math.ceil(left/1000));
   $('#lobEye').textContent=SIM?(SIM.mode==='daily'?'Daily':'Quick race'):'Online';
-  $('#lobTitle').textContent=SIM?'Gathering racers':'Waiting for racers';
-  $('#lobCount').textContent=SIM?(LREADY?'Go!':'You'):`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;$('#lobClockEye').textContent=SIM?'Starts with':'Starts in';
+  $('#lobTitle').textContent=SIM?'Gathering racers':ppl.length<2?'Just you so far':ppl.some(p=>!p.me&&!p.ai)?'Waiting for racers':'No humans yet';
+  $('#lobCount').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;$('#lobCount').parentNode.hidden=SIM;
   $('#lobState').textContent=left<4000?'get set':LREADY?'you are ready':'waiting';
+  // only rebuild the list when someone arrives, leaves, readies up or says something
+  const sig=ppl.map(p=>p.id+(p.ready?1:0)+p.name).join('|');if(sig!==LSIG){LSIG=sig;
   $('#plist').innerHTML=ppl.map(p=>{const nw=!SEEN.has(p.id);SEEN.add(p.id);
-    return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.say?esc(p.say):p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('');
+    return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('')};
   const rb=$('#readyBtn');if(!LREADY)rb.disabled=SIM?ppl.length<2:false;placeInp();
   $('#lobNote').textContent=SIM?(SIM.mode==='daily'?"Everyone gets today's story and the same AI racers.":'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
 function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,900)}

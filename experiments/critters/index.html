@@ -43,7 +43,7 @@ h2 span{font-weight:800;font-size:13px;color:var(--mute)}
 .save button{flex:1;font-size:15px;padding:13px 10px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:#fff;font-weight:800;font-size:14px;padding:11px 18px;border-radius:999px;transition:.25s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1;transform:translateX(-50%)}
-.bob{animation:bob 2.6s ease-in-out infinite;transform-origin:100px 184px}
+.bob{transform-origin:100px 184px}
 @keyframes bob{50%{transform:translateY(-2px) scaleY(1.015)}}
 .eyes{animation:blink 4s infinite}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
@@ -53,7 +53,7 @@ h2 span{font-weight:800;font-size:13px;color:var(--mute)}
 <header><h1>Critters</h1><span class="count" id="count"></span></header>
 
 <section class="stage">
-  <div class="art" id="art"></div>
+  <div class="art idle" id="art"></div>
   <input class="name" id="name" maxlength="16" aria-label="Critter name" spellcheck="false">
   <div class="sub" id="sub">Brand new. Nobody else has this one.</div>
   <div class="btns"><button class="roll" id="roll">Roll again</button><button class="keep" id="keep">Keep it</button></div>
@@ -91,7 +91,7 @@ function show(pop){const art=$('#art');art.innerHTML=CRITTERS.critter(cur.s).svg
   $('#sub').textContent=kept?'One of yours. Tap the name to rename it.':'Brand new. Nobody else has this one.';
   shelf()}
 function shelf(){let h='';for(let i=0;i<MAX;i++){const k=SAVE.keep[i];
-    h+=k?`<button class="cell" data-i="${i}" aria-label="${k.n}"><span class="slot${k.s===cur.s?' on':''}">${CRITTERS.critter(k.s).svg}</span><b>${k.n.replace(/</g,'')}</b></button>`:`<div class="cell"><span class="slot empty"></span><b></b></div>`}
+    h+=k?`<button class="cell" data-i="${i}" aria-label="${k.n}"><span class="slot idle${k.s===cur.s?' on':''}">${CRITTERS.critter(k.s).svg}</span><b>${k.n.replace(/</g,'')}</b></button>`:`<div class="cell"><span class="slot empty"></span><b></b></div>`}
   $('#shelf').innerHTML=h;$('#shelf').querySelectorAll('button.cell').forEach(el=>{live(el);el.onclick=()=>{const k=SAVE.keep[+el.dataset.i];cur={s:k.s,n:k.n};show(true)}});
   $('#shelfCount').textContent=`${SAVE.keep.length} / ${MAX}`;$('#count').textContent=SAVE.rolls?`${SAVE.rolls} rolled`:'';
   $('#copy').disabled=!SAVE.keep.length}

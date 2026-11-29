@@ -9,7 +9,7 @@
 <title>Typelings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Outfit:wght@500;600;700;800;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Baloo+2:wght@600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&family=Quicksand:wght@500;600;700&family=Rubik:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
 <script src="../critters/critters.js"></script>
 <style>
 /* Typelings: a typing race of critters. Cool white world, flat UI, the critters bring the color. */
@@ -51,9 +51,6 @@ svg{overflow:visible}
 .mark{display:flex;align-items:baseline;justify-content:space-between}
 .word{font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1}
 .word i{font-style:normal;color:var(--me)}
-.mright{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-.fontsw{font-size:12px;font-weight:800;padding:6px 10px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line);color:var(--mute)}
-.fontsw b{color:var(--ink);font-weight:900;margin-right:4px}
 .best{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
 .tagline{margin-top:6px;font-size:15px;color:var(--mute)}
 .stage{position:relative;margin-top:16px;height:clamp(250px,66vw,330px);border-radius:28px;overflow:hidden;background:#BFE0F5}
@@ -180,9 +177,14 @@ svg{overflow:visible}
 .res-hero .sub{margin-top:6px;font-size:15px;color:#3B4A57;line-height:1.4}
 .res-hero .crit{width:170px;height:170px;margin:4px auto -10px}
 .res-hero .crit,.res-hero .crit svg{position:relative}
+.res-hero .podium{position:relative;z-index:1;width:118px;margin:-15px auto 0;border-radius:12px 12px 0 0;display:grid;place-items:center;font-size:26px;font-weight:900;color:#141414}
+.res-hero .podium.p1{height:58px;background:#F6D44A}.res-hero .podium.p2{height:46px;background:#D5DAE2}.res-hero .podium.p3{height:38px;background:#E3A574}
+.res-hero .crit{z-index:2}
+.rain{position:absolute;top:-14px;z-index:3;pointer-events:none}.rain svg{width:100%;height:100%;display:block}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .stats div{padding:12px 0 10px;border-radius:18px;background:var(--card);text-align:center;font-size:12px;color:var(--mute)}
 .stats b{display:block;font-size:28px;font-weight:900;color:var(--ink);letter-spacing:-.02em}
+.stats div.rec{background:#FDF3C9;color:#8A6A00}.stats div.rec b{color:#8A6A00}
 .tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
 .tag{font-size:13px;font-weight:900;padding:7px 12px;border-radius:12px;background:var(--goSoft);color:#3F6B26}
 .tag.gold{background:#FDF3C9;color:#8A6A00}.tag.gray{background:var(--line);color:var(--mute)}
@@ -207,7 +209,7 @@ svg{overflow:visible}
 
 <!-- ===================== START ===================== -->
 <div class="page" id="start"><div class="wrap">
-  <div class="mark"><div class="word" id="word"></div><div class="mright"><button class="fontsw" id="fontSw" aria-label="Switch typeface"></button><div class="best" id="best"></div></div></div>
+  <div class="mark"><div class="word" id="word"></div><div class="best" id="best"></div></div>
   <div class="tagline">Little legs. Big words.</div>
   <section class="stage" id="stage"><div class="scenery" id="startScene"></div><div class="crit hero idle" id="hero" title="Tap to wave"></div></section>
   <div class="me-card"><div><span id="meEye">your typeling</span><b id="meName" title="Tap to rename"></b></div>
@@ -234,7 +236,7 @@ svg{overflow:visible}
 <!-- ===================== RESULTS ===================== -->
 <div class="page off" id="results"><div class="wrap">
   <div class="top"><div class="eyebrow" id="rMode">Quick race</div></div>
-  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="crit" id="rHero"></div></section>
+  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="crit" id="rHero"></div><div class="podium" id="rPod" hidden></div></section>
   <div class="stats"><div><b id="rW">0</b>wpm</div><div><b id="rA">100%</b>accuracy</div><div><b id="rT">0s</b>time</div></div>
   <div class="tags" id="rTags"></div>
   <div class="card" id="rStand"></div>
@@ -268,7 +270,7 @@ document.title=NAME;$('#word').innerHTML=esc(NAME.toLowerCase()).replace(/^(.)/,
 
 // ---------- saved state ----------
 const KEY='typelings.v1';
-let SV={best:0,name:'',seed:0,raced:0,daily:null,dstreak:0,dlast:null,last:-1};
+let SV={best:0,name:'',seed:0,raced:0,recent:[],daily:null,dstreak:0,dlast:null,last:-1};
 try{Object.assign(SV,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
 const newSeed=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return Math.floor(Math.random()*4294967295)}};
@@ -510,7 +512,8 @@ const heat=()=>{const t=performance.now();hits=hits.filter(x=>t-x<1000);return M
 function newRace(mode,story,opts={}){
   G={mode,story,len:storyLen(story),lines:story,li:0,typed:'',chars:0,keys:0,typos:0,streak:0,miss:false,run:false,done:false,t:0,t0:0,
      startAt:opts.startAt,round:opts.round,practice:!!opts.practice,cdLast:null,packN:0};
-  G.ai=opts.ai.map(a=>({...a,tl:aiTimeline(a,story.join(' '))}));G.aiById={};G.ai.forEach(a=>G.aiById[a.id]=a);
+  const text=story.join(' ');
+  G.ai=opts.ai.map(a=>{const tl=aiTimeline(a,text);if(a.targetWpm){const k=((text.length/5)/a.targetWpm*60000+500)/tl.end;tl.times=tl.times.map(x=>x*k);tl.typos=tl.typos.map(x=>x*k);tl.end*=k}return{...a,tl}});G.aiById={};G.ai.forEach(a=>G.aiById[a.id]=a);
   show(null);$('#race').classList.remove('off','racing');fitRace();
   clearPack();makeR(ME,SV.seed);ME.d=0;ME.el.classList.remove('won');ME.el.classList.add('set');
   $('#hMode').textContent=mode==='daily'?`Daily${G.practice?' · practice':''}`:mode==='online'?'Online':'Quick race';
@@ -635,7 +638,9 @@ function finish(timedOut){if(G.done)return;G.done=true;if(timedOut){G.t=RACE_MAX
   setTimeout(showResults,900)}
 function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   const st=standings(),place=st.findIndex(r=>r.me)+1,wpm=G.wpm,a=G.acc,tags=[];
-  if(!G.dnf&&wpm>SV.best){tags.push(`<span class="tag gold">${SV.best?'New best, up from '+SV.best:'First best set'}</span>`);SV.best=wpm}
+  if(!G.dnf&&wpm>0){SV.recent=[...(SV.recent||[]),wpm].slice(-8)}
+  const rec=!G.dnf&&wpm>SV.best;if(rec){tags.push(`<span class="tag gold">${SV.best?`New record · was ${SV.best} wpm`:'First record set'}</span>`);SV.best=wpm}
+  $('#rW').parentElement.classList.toggle('rec',rec);
   if(G.mode==='daily'&&!G.practice){const k=dayKey();SV.dstreak=SV.dlast===yesterKey()?SV.dstreak+1:SV.dlast===k?SV.dstreak:1;SV.dlast=k;
     SV.daily={day:k,no:dayNum(),title:dailyStory().title,wpm,acc:a,t:+G.t.toFixed(1),place};tags.push(`<span class="tag">${SV.dstreak} day streak</span>`)}
   if(G.mode==='daily'&&G.practice)tags.push('<span class="tag gray">Practice, not counted</span>');
@@ -645,7 +650,9 @@ function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   $('#rSub').textContent=G.dnf?`The clock ran out on line ${G.li+1} of ${G.lines.length}.`:place===1?`${SV.name} beat everyone in ${G.t.toFixed(1)} seconds.`:`${SV.name} finished in ${G.t.toFixed(1)} seconds. ${place-1} got there first.`;
   $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');SV.raced=1;save();
   requestAnimationFrame(()=>{const h=$('.res-hero');paintScene('#resScene',h.clientWidth,h.clientHeight,{horizon:.55,track:[.8,1.02],seed:9})});
-  if(place===1&&!G.dnf)setTimeout(()=>{const b=$('#rHero .bob');b&&b.animate([{transform:'none'},{transform:'translateY(-22px) scale(.95,1.06)',offset:.4},{transform:'scale(1.06,.94)',offset:.75},{transform:'none'}],{duration:560,iterations:3,easing:'ease-out'})},150);
+  // top three: your typeling stands on a podium and confetti rains down
+  const pod=$('#rPod'),onPod=!G.dnf&&place<=3;pod.hidden=!onPod;if(onPod){pod.className='podium p'+place;pod.textContent=place;setTimeout(()=>confettiRain(place),250)}
+  if(onPod&&!G.dnf)setTimeout(()=>{const b=$('#rHero .bob');b&&b.animate([{transform:'none'},{transform:'translateY(-22px) scale(.95,1.06)',offset:.4},{transform:'scale(1.06,.94)',offset:.75},{transform:'none'}],{duration:560,iterations:3,easing:'ease-out'})},150);
   $('#rW').textContent=wpm;$('#rA').textContent=a+'%';$('#rT').textContent=G.t.toFixed(1)+'s';
   $('#rTags').innerHTML=tags.join('');drawStand();
   $('#rStory').innerHTML=`<div class="eyebrow" style="margin-bottom:8px">The story you typed</div>${G.story.map(esc).join('. ')}.`;
@@ -654,6 +661,10 @@ function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   else if(G.mode==='daily'){main.textContent='Share';main.onclick=shareDaily;back.onclick=goHome}
   else{main.textContent='Race again';main.onclick=()=>startFlow('quick');back.onclick=goHome}
   $('#race').classList.add('off');show('results')}
+function confettiRain(place){const h=$('.res-hero');if(!h)return;const W=h.clientWidth,H=h.clientHeight,n=place===1?42:26;
+  for(let i=0;i<n;i++){const sz=6+Math.random()*7,e=document.createElement('div');e.className='rain';e.style.cssText=`left:${(Math.random()*W).toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;
+    e.innerHTML=SHAPES[i%3](FLAGS[(Math.random()*FLAGS.length)|0]);h.appendChild(e);const dx=(Math.random()-.5)*60,rot=(Math.random()-.5)*900;
+    e.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx.toFixed(0)}px,${(H*.85).toFixed(0)}px) rotate(${rot.toFixed(0)}deg)`,opacity:1,offset:.85},{transform:`translate(${dx.toFixed(0)}px,${(H+10).toFixed(0)}px) rotate(${rot.toFixed(0)}deg)`,opacity:0}],{duration:1600+Math.random()*1400,delay:Math.random()*900,easing:'cubic-bezier(.3,.2,.6,1)',fill:'backwards'}).onfinish=()=>e.remove()}}
 function drawStand(){if(!G)return;const st=standings();
   $('#rStand').innerHTML='<div class="eyebrow" style="margin-bottom:4px">Finish order</div>'+st.map((r,i)=>i>=10&&!r.me?(i===10?'<div class="srow"><span class="n">…</span><span class="w" style="margin-left:0">'+(st.length-10)+' more</span></div>':''):`<div class="srow${r.me?' me':''}"><span class="n">${i+1}</span><span class="av">${svgOf(r.seed)}</span><span class="nm">${esc(r.name)}${r.ai?' <small>AI</small>':r.me?' <small>you</small>':''}</span><span class="w">${r.done?`${r.wpm} wpm · ${(+r.time).toFixed(1)}s`:r.dnf?'out of time':'still going'}</span></div>`).join('')}
 setInterval(()=>{if(G&&!$('#results').classList.contains('off'))drawStand()},1000);
@@ -667,8 +678,17 @@ function startFlow(mode){if(mode==='online')return openLobby();
   const n=dayNum(),daily=mode==='daily',story=daily?dailyStory().story:pickStory();
   simLobby(mode,story,daily?n*9973:(Math.random()*1e9)|0,daily&&!!(SV.daily&&SV.daily.day===dayKey()))}
 let SIM=null,simT=0,LREADY=false;
+// your speed: the average of your last eight finished races (a casual 38 wpm until you have some)
+function avgWpm(){const r=(SV.recent||[]).filter(x=>x>0);return r.length?Math.max(15,Math.min(160,r.reduce((a,b)=>a+b,0)/r.length)):38}
+// quick and daily fields are built around you. The fastest typeling sits right around your average with a
+// chase pack just behind it; the rest are well back. Typing at your usual pace wins about a third of the time and
+// makes the podium more often than not; beating your average by 10 percent almost always wins.
+function matchField(roster,seed){const r=rng(seed*7+3),avg=avgWpm(),m=[];let v=.95+r()*.16;m.push(v);
+  for(let i=1;i<5;i++){v-=.01+r()*.025;m.push(v)}for(let i=5;i<roster.length;i++)m.push(.55+r()*.33);
+  for(let i=m.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[m[i],m[j]]=[m[j],m[i]]}
+  roster.forEach((a,i)=>{a.targetWpm=Math.max(10,avg*m[i]);a.wpm=a.targetWpm});return roster}
 function simLobby(mode,story,seed,practice){G=null;$('#race').classList.add('off');const t=now();
-  const roster=aiRoster(0,{seed,open:t+300,span:5200,n:19+(seed%5)}).map((a,i)=>({...a,readyAt:a.joinAt+500+(i%7)*450}));
+  const roster=matchField(aiRoster(0,{seed,open:t+300,span:5200,n:19+(seed%5)}),seed).map((a,i)=>({...a,readyAt:a.joinAt+500+(i%7)*450}));
   SIM={mode,story,seed,practice,end:t+12000,roster};enterLobby()}
 function simGo(){const S=SIM;if(!S)return;SIM=null;clearTimeout(simT);newRace(S.mode,S.story,{startAt:now()+3700,ai:S.roster,practice:S.practice})}
 function simTick(){clearTimeout(simT)}  // quick and daily never start on their own: your Ready up tap is what opens the keyboard
@@ -745,12 +765,6 @@ addEventListener('keydown',e=>{
   if(!$('#lobby').classList.contains('off')&&e.key==='Enter'&&!$('#readyBtn').disabled){e.preventDefault();$('#readyBtn').click();return}
   if(!$('#start').classList.contains('off')&&e.key==='Enter'){e.preventDefault();$('#bQuick').click()}
   else if(!$('#results').classList.contains('off')&&e.key==='Enter'){e.preventDefault();$('#rMain').click()}});
-// typeface switcher: Nunito by default, tap Aa to try its rounded cousins
-const FONTS=['Nunito','M PLUS Rounded 1c','Baloo 2','Zen Maru Gothic','Quicksand','Rubik','Outfit'];
-function applyFont(){const f=FONTS.includes(SV.font)?SV.font:'Nunito';document.documentElement.style.setProperty('--f',`'${f}',ui-rounded,system-ui,sans-serif`);
-  $('#fontSw').innerHTML=`<b>Aa</b>${f}`;setTimeout(()=>{fitSig='';if(!$('#race').classList.contains('off'))layoutTrack()},60)}
-$('#fontSw').onclick=()=>{const i=FONTS.indexOf(FONTS.includes(SV.font)?SV.font:'Nunito');SV.font=FONTS[(i+1)%FONTS.length];save();applyFont();tone(620,.05,.025)};
-applyFont();
 drawStart();show('start');
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});
 $('#race').addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});

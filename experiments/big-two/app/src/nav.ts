@@ -10,9 +10,7 @@ export function goHome() {
 // Finish with this public table and sit at the next one that's filling up.
 export async function nextGame() {
   try {
-    const code = await quickRoom();
-    if (router.canGoBack()) router.back(); // close the sheet
-    router.replace(`/room/${code}`);
+    router.replace(`/room/${await quickRoom()}`);
   } catch {
     toast("Couldn't reach the lobby");
     goHome();

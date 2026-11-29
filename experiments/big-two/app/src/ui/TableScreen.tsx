@@ -1,4 +1,3 @@
-import { router, usePathname } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
@@ -11,6 +10,7 @@ import { Btn } from "./Btn";
 import { slotOf } from "../nav";
 import { CardBack, CardFace, SUIT } from "./CardView";
 import { Hand } from "./Hand";
+import { FinishedSheet, ResultSheet, RulesSheet } from "./Sheets";
 
 type Props = { onLeave: () => void };
 
@@ -23,7 +23,8 @@ export function TableScreen({ onLeave }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<"rank" | "suit">("rank");
   const [emoji, setEmoji] = useState(false);
-  const path = usePathname();
+  const [rules, setRules] = useState(false);
+  const [watching, setWatching] = useState(0); // the round in which you chose to watch the rest
 
   // drop picked cards you no longer hold
   useEffect(() => {
@@ -41,15 +42,6 @@ export function TableScreen({ onLeave }: Props) {
   const why = cards.length ? legal(cards, s.hand, lead, s.firstPlay ? s.firstCard : -1) : "";
   const combo = cards.length && !why ? classify(cards) : null;
   const myPlace = s.phase === "playing" ? s.order.indexOf(s.you) : -1;
-
-  // The native sheet on top of the table: "you finished" while the others play on, then the results.
-  // Swiping it away keeps it away for that round.
-  const wantSheet = (s.phase === "over" && g.dismissed.result !== s.round) || (myPlace >= 0 && g.dismissed.finished !== s.round);
-  const sheetUp = path === "/sheet/game";
-  useEffect(() => {
-    if (wantSheet && !path.startsWith("/sheet")) router.push("/sheet/game");
-    else if (!wantSheet && sheetUp) router.back();
-  }, [wantSheet, sheetUp]);
 
   const toggle = (c: number, on: boolean) => {
     if (s.phase !== "playing") return;
@@ -79,7 +71,7 @@ export function TableScreen({ onLeave }: Props) {
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + 8 }}>
       <View style={styles.top}>
         <Text style={styles.title}>{title}</Text>
-        <IconBtn label="?" onPress={() => router.push("/sheet/rules")} />
+        <IconBtn label="?" onPress={() => setRules(true)} />
         <IconBtn label="✕" onPress={askLeave} />
       </View>
 
@@ -108,6 +100,10 @@ export function TableScreen({ onLeave }: Props) {
         <Btn label={combo ? (combo.size === 5 ? describe(combo) : `Play ${describe(combo).toLowerCase()}`) : "Play"} onPress={play} disabled={!mine || !cards.length || !!why} style={{ flex: 1 }} small />
         <IconBtn label="☺" onPress={() => setEmoji(v => !v)} />
       </View>
+
+      <FinishedSheet s={s} open={myPlace >= 0 && watching !== s.round} onWatch={() => setWatching(s.round)} />
+      <ResultSheet s={s} />
+      <RulesSheet open={rules} onClose={() => setRules(false)} />
 
     </View>
   );

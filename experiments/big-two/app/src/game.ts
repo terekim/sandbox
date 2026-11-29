@@ -31,12 +31,7 @@ const store = {
   toast: "",
   reactions: [] as Reaction[],
   status: "idle" as "idle" | "connecting" | "open" | "lost",
-  dismissed: { finished: 0, result: 0 }, // the round in which you swiped each sheet away
 };
-export function dismissSheet(kind: "finished" | "result", round: number) {
-  store.dismissed = { ...store.dismissed, [kind]: round }; emit();
-}
-export const currentView = () => store.view;
 let conn: Conn | null = null;
 const listeners = new Set<() => void>();
 let snapshot = { ...store };
@@ -141,7 +136,7 @@ export function join(room: string) {
 export function leave() {
   if (conn) { conn.send({ t: "leave" }); conn.close(); }
   conn = null;
-  store.view = null; store.reactions = []; store.status = "idle"; store.dismissed = { finished: 0, result: 0 };
+  store.view = null; store.reactions = []; store.status = "idle";
   emit();
 }
 

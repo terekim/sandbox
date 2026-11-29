@@ -1,40 +1,47 @@
-import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { buzz, now, type View as GameView } from "../game";
 import { goHome, nextGame } from "../nav";
 import { C, F, PLACES, fmt } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
 import { CardFace, SUIT } from "./CardView";
-import { SheetBody, SheetText, SheetTitle } from "./Sheet";
+import { Sheet, SheetText, SheetTitle } from "./Sheet";
 
 // You went out while the others play on: start a new game or stay and watch.
-export function FinishedContent({ s }: { s: GameView }) {
+export function FinishedSheet({ s, open, onWatch }: { s: GameView; open: boolean; onWatch: () => void }) {
   const place = s.order.indexOf(s.you);
   const pub = s.mode === "public";
-  useEffect(() => { buzz.win(); }, []);
+  useEffect(() => { if (open) buzz.win(); }, [open]);
   return (
-    <SheetBody>
+    <Sheet open={open} onClose={onWatch}>
       <SheetTitle>{place === 0 ? "You went out first" : `You placed ${PLACES[place]}`}</SheetTitle>
       <SheetText>{pub ? "Your place is locked in. Jump into a new game now, or stay and watch who ends up last."
                       : "Your place is locked in. The others play on until one of them is left holding cards."}</SheetText>
       {pub && <Btn label="Next game" onPress={nextGame} />}
-      <Btn kind={pub ? "line" : "gold"} label={pub ? "Watch to the end" : "Watch the rest"} onPress={() => router.back()} />
-    </SheetBody>
+      <Btn kind={pub ? "line" : "gold"} label={pub ? "Watch to the end" : "Watch the rest"} onPress={onWatch} />
+    </Sheet>
   );
 }
 
 // The round is over: places or penalties, and what comes next.
-export function ResultContent({ s }: { s: GameView }) {
-  const r = s.result!;
+export function ResultSheet({ s }: { s: GameView }) {
+  const r = s.result;
+  const open = s.phase === "over" && !!r;
   const pub = s.mode === "public";
   const [, tick] = useState(0);
   useEffect(() => {
-    if (pub) return;
+    if (!open || pub) return;
     const t = setInterval(() => tick(x => x + 1), 250);
     return () => clearInterval(t);
-  }, [pub]);
+  }, [open, pub]);
+  if (!open || !r) return null;
+  return <ResultBody s={s} />;
+}
+
+function ResultBody({ s }: { s: GameView }) {
+  const r = s.result!;
+  const pub = s.mode === "public";
   const last = r.rule === "last" && r.order;
   const order = last ? r.order! : s.seats.map((_, i) => i).sort((a, b) => r.change[b] - r.change[a]);
   const mine = order.indexOf(s.you);
@@ -45,7 +52,7 @@ export function ResultContent({ s }: { s: GameView }) {
     : mine === lastPlace ? "You came last" : mine === 0 ? "You won" : `${nameOf(order[lastPlace])} came last`;
   const nextIn = Math.max(0, Math.ceil((s.nextAt - now()) / 1000));
   return (
-    <SheetBody>
+    <Sheet open>
       <SheetTitle>{title}</SheetTitle>
       <View style={{ gap: 10, marginVertical: 4 }}>
         {order.map((i, k) => (
@@ -75,17 +82,18 @@ export function ResultContent({ s }: { s: GameView }) {
           <Btn kind="line" label="Leave table" onPress={goHome} />
         </>
       )}
-    </SheetBody>
+    </Sheet>
   );
 }
 
 const S = (i: number) => SUIT[i];
 
-export function RulesContent() {
+export function RulesSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { height } = useWindowDimensions();
   return (
-    <ScrollView style={{ backgroundColor: C.sheet }} contentContainerStyle={{ paddingBottom: 12 }}>
-      <SheetBody>
-        <SheetTitle>How to play</SheetTitle>
+    <Sheet open={open} onClose={onClose}>
+      <SheetTitle>How to play</SheetTitle>
+      <ScrollView style={{ maxHeight: height * 0.6 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false}>
         <SheetText>Four players, 13 cards each. Whoever has the 3{S(0)} starts, and the first play must include it.</SheetText>
         <SheetText>Beat what's on the table with the same number of cards: a single, a pair, a triple, or a five card hand. Or pass. When everyone else passes, you lead anything.</SheetText>
         <SheetText>Cards run 3 4 5 6 7 8 9 10 J Q K A 2. Ties go by suit: {S(0)} {S(1)} {S(2)} {S(3)}, spades highest.</SheetText>
@@ -93,9 +101,9 @@ export function RulesContent() {
         <SheetText>Play to the last (public games): keep going until one person is left holding cards. 1st +3, 2nd +1, 3rd −1, last −3. Leave partway and you place last.</SheetText>
         <SheetText>First out wins (pick it in a friends room): the round ends when someone goes out, and everyone else pays a point per card, doubled from 10, tripled if they never played.</SheetText>
         <SheetText>Fewer players (friends rooms): three get 17 cards each, and the last card goes to whoever has the 3{S(0)}. Two get 13 each and the rest stay face down, so the lowest card dealt starts. Places score 2, 0, −2 for three and 1, −1 for two.</SheetText>
-        <Btn label="Got it" onPress={() => router.back()} />
-      </SheetBody>
-    </ScrollView>
+      </ScrollView>
+      <Btn label="Got it" onPress={onClose} />
+    </Sheet>
   );
 }
 

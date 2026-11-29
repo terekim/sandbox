@@ -315,9 +315,11 @@ function band(pts,y0,y1,sag){const P=grow(densify(pts,2.5),2),B=densify(clipY(cl
 function accFace(R,k,g,col,span,pts){const {cx,y,er,wr,hr,off,my}=g,ink=PAL.ink;
   // arms of glasses run from the frame to the edge of the head and stop there
   const temples=(yy,x0,x1,c,w)=>{const sp=span(yy);if(!sp)return'';return (sp.lo<x0-1?`<path d="M${P2(x0,yy)}L${P2(sp.lo+1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')+(sp.hi>x1+1?`<path d="M${P2(x1,yy)}L${P2(sp.hi-1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')};
-  if(k==='shades'){const wl=wr+2.8,t=y-hr-2,bt=y+hr*.8+2.5,mid=t+(bt-t)*.32,L=cx-off-wl,Rr=cx+off+wl;
-    const lens=ex=>`M${P2(ex-wl,t)}H${r1(ex+wl)}V${r1(mid)}C${P2(ex+wl,bt+1)} ${P2(ex-wl,bt+1)} ${P2(ex-wl,mid)}Z`;
-    return temples(t+2.2,L,Rr,ink,2.6)+`<path d="${lens(cx-off)}${lens(cx+off)}" fill="#1D1D1F"/><path d="M${P2(L-1,t-1.6)}H${r1(Rr+1)}V${r1(t+2.6)}H${r1(L-1)}Z" fill="${ink}"/>`+[-1,1].map(s=>`<path d="M${P2(cx+s*off-wl*.55,mid+1)}l${r1(wl*.5)} ${r1(-(mid-t)*.7)}" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".45"/>`).join('')}
+  if(k==='shades'){// the classic: a flat top bar and two deep bowl lenses that meet at the bridge, wider and lower than the eyes
+    const wl=wr*1.35+2,t=y-hr-3,D=(y+hr+3.5-t)/.75,L=cx-off-wl,Rr=cx+off+wl;
+    const lens=ex=>`M${P2(ex-wl,t)}H${r1(ex+wl)}C${P2(ex+wl,t+D)} ${P2(ex-wl,t+D)} ${P2(ex-wl,t)}Z`;
+    return temples(t+1.6,L,Rr,ink,3)+`<path d="${lens(cx-off)}${lens(cx+off)}" fill="#141414"/><path d="M${P2(L-1.2,t-2)}H${r1(Rr+1.2)}V${r1(t+2.6)}H${r1(L-1.2)}Z" fill="#141414"/>`
+      +[-1,1].map(s=>{const ex=cx+s*off;return `<path d="M${P2(ex-wl*.62,t+D*.32)}L${P2(ex-wl*.3,t+D*.1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>`}).join('')}
   if(k==='specs'){const fc=['#141414','#8A5A2E','#E8343A','#3E6FD8'][Math.floor(R()*4)],rx=wr+2.4,ry=hr+2.4,sh=2.4;
     return temples(y-hr*.35,cx-off-sh-rx,cx+off+sh+rx,fc,2.2)+[-1,1].map(s=>{const ex=cx+s*(off+sh);return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(255,255,255,.22)" stroke="${fc}" stroke-width="2.6"/><path d="M${P2(ex-rx*.55,y-ry*.25)}a${r1(rx*.6)} ${r1(ry*.6)} 0 0 1 ${r1(rx*.45)} ${r1(-ry*.45)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>`}).join('')+`<path d="M${P2(cx-3.5,y-ry*.45)}Q${P2(cx,y-ry*.78)} ${P2(cx+3.5,y-ry*.45)}" fill="none" stroke="${fc}" stroke-width="2.4" stroke-linecap="round"/>`}
   if(k==='monocle'){const ex=cx+off,rx=wr+2.6,ry=hr+2.6;
@@ -338,8 +340,10 @@ function accBody(R,k,g,col,span,b,seed,pts){const {cx,y,er,my}=g,acc=PAL.accent.
   if(k==='scarf'){if(!pts)return null;const sy=my+er*2.2;if(sy>b-12)return null;const B=band(pts,sy-4.5,sy+4.5,3);if(!B)return null;const c=pick(),d=dk(c,-.2),fill=c==='#FFFFFF'?'#F1F1F1':c,tx=B.mx+B.hw*.42,u=(tx-B.mx)/B.hw,ty=sy+3*(1-u*u)+3,tl=Math.min(18,b-ty-2);
     let stripe='';for(let x=B.lo+5;x<B.hi-3;x+=7){const v=(x-B.mx)/B.hw,dy=3*Math.max(0,1-v*v);stripe+=`M${P2(x,sy-4+dy)}l2 9`}
     return `<path d="${poly(B.P)}" fill="${fill}"/><path d="${stripe}" stroke="${d}" stroke-width="2" opacity=".6"/><path d="M${P2(tx-4,ty-2)}h9l2 ${r1(tl)}h-9Z" fill="${fill}"/><path d="M${P2(tx-2,ty+tl-2)}v3M${P2(tx+1,ty+tl-2)}v3M${P2(tx+4,ty+tl-2)}v3" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>`}
-  if(k==='medal'){const my2=my+er*4,sp=span(my2);if(!sp||my2>b-8)return null;const r=er*1.5,top=my+er*.9,ts=span(top);if(!ts)return null;
-    return `<path d="M${P2(Math.max(ts.lo+3,cx-ts.half*.7),top)}L${P2(cx-1.5,my2-r)}M${P2(Math.min(ts.hi-3,cx+ts.half*.7),top)}L${P2(cx+1.5,my2-r)}" stroke="#3E6FD8" stroke-width="4" stroke-linecap="round"/><circle cx="${r1(cx)}" cy="${r1(my2)}" r="${r1(r)}" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.5"/><path d="M${P2(cx,my2-r*.45)}l${r1(r*.15)} ${r1(r*.3)}h${r1(r*.32)}l${r1(-r*.26)} ${r1(r*.2)}l${r1(r*.1)} ${r1(r*.34)}l${r1(-r*.31)} ${r1(-r*.2)}l${r1(-r*.31)} ${r1(r*.2)}l${r1(r*.1)} ${r1(-r*.34)}l${r1(-r*.26)} ${r1(-r*.2)}h${r1(r*.32)}Z" fill="${GOLDD}"/>`}
+  if(k==='medal'){const my2=my+er*5,sp=span(my2);if(!sp||my2>b-9)return null;const r=er*2,ty=my-er*.2,ts=span(ty);if(!ts||ts.half<er*3)return null;
+    // the ribbon comes out from behind the neck at the edge of the body on both sides and meets at the medal
+    const lx=ts.lo+.8,rx=ts.hi-.8,rib=(x0,x1)=>`<path d="M${P2(x0,ty)}L${P2(x1,my2-r*.6)}" stroke="#3E6FD8" stroke-width="5" stroke-linecap="butt"/><path d="M${P2(x0,ty)}L${P2(x1,my2-r*.6)}" stroke="#FFFFFF" stroke-width="1.4" opacity=".85"/>`;
+    return rib(lx,cx-2)+rib(rx,cx+2)+`<circle cx="${r1(cx)}" cy="${r1(my2)}" r="${r1(r)}" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.5"/><path d="M${P2(cx,my2-r*.45)}l${r1(r*.15)} ${r1(r*.3)}h${r1(r*.32)}l${r1(-r*.26)} ${r1(r*.2)}l${r1(r*.1)} ${r1(r*.34)}l${r1(-r*.31)} ${r1(-r*.2)}l${r1(-r*.31)} ${r1(r*.2)}l${r1(r*.1)} ${r1(-r*.34)}l${r1(-r*.26)} ${r1(-r*.2)}h${r1(r*.32)}Z" fill="${GOLDD}"/>`}
   return''}
 // ---------- one critter
 function critter(seed,opt={}){const R=rng(seed);

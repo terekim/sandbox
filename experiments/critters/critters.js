@@ -99,14 +99,14 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP),g=p.ge
   // where a hat rests: brim contact points on the outline either side, tilted to match
   const colTop=x=>{let m=Infinity;for(let i=0;i<pts.length;i++){const q=pts[i],r=pts[(i+1)%pts.length];if((q[0]-x)*(r[0]-x)<=0&&q[0]!==r[0])m=Math.min(m,q[1]+(x-q[0])/(r[0]-q[0])*(r[1]-q[1]))}return m};
   const tSpan=spanAt(pts,top[1]+Hs*.12)||{mid:top[0],half:Ws*.2},hatW=Math.max(60,Math.min(95,Ws));
-  const hx=top[0]*.55+tSpan.mid*.45,reach=Math.max(6,Math.min(hatW*.42*.8*.65,tSpan.half*.9)),yl=colTop(hx-reach),yr=colTop(hx+reach);
+  const headX=best?best.s.mid:tSpan.mid,hx=headX*.7+top[0]*.3,reach=Math.max(6,Math.min(hatW*.42*.8*.65,tSpan.half*.9)),yl=colTop(hx-reach),yr=colTop(hx+reach);
   const slope=(x,d)=>Math.atan2(colTop(x+d)-colTop(x-d),2*d)*180/Math.PI,clampA=(v,m)=>Math.max(-m,Math.min(m,isFinite(v)?v:0));
   const crown=isFinite(yl)&&isFinite(yr)?{x:hx,y:(yl+yr)/2+1.5,angle:clampA(Math.atan2(yr-yl,2*reach)*180/Math.PI,20),W:hatW}:null;
   const peak={x:top[0],y:top[1]+1,angle:clampA(slope(top[0],5)*.8,30)};
   const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
   return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip:nearTop.half<Ws*.14,
     faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:best?Math.min(Ws,best.s.half*2*1.05):Ws,
-    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,W:Ws,H:Hs}};
+    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,headX,W:Ws,H:Hs}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
@@ -179,6 +179,16 @@ function arms(R,o){let {cx,y,half,kind,st,col,p}=o;if(!st||st.style==='none')ret
   if(kind==='wave')return one(-1,line?'down':'out')+one(1,'up');
   if(kind==='out')return one(-1,'out')+one(1,'out');
   return one(-1,'down')+one(1,'down')}
+// accessories planted on the head: every stalk starts on the outline right under it and leans with the surface
+function perch(R,kind,surf,x0,W,col){const at=x=>{const y=surf(x);return isFinite(y)?y:surf(x0)};
+  const tilt=x=>{const d=4,a=Math.atan2(at(x+d)-at(x-d),2*d)*180/Math.PI;return isFinite(a)?Math.max(-35,Math.min(35,a)):0};
+  if(kind==='sprout'){const y=at(x0)+2,t=topper(R,{cx:x0,top:y,W,col,kind});return `<g transform="rotate(${r1(tilt(x0)*.6)} ${r1(x0)} ${r1(y)})">${t}</g>`}
+  if(kind==='antenna'){const acc=PAL.accent.filter(a=>a!==col),bc=acc[Math.floor(R()*acc.length)],sp=Math.max(5,W*.09);
+    return [-1,1].map(k=>{const x=x0+k*sp,y=at(x)+2,a=(tilt(x)*.6+k*16)*Math.PI/180,L=17,ex=x+Math.sin(a)*L,ey=y-Math.cos(a)*L;
+      return `<path d="M${P2(x,y)}L${P2(ex,ey)}" stroke="${PAL.ink}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r1(ex)}" cy="${r1(ey)}" r="4" fill="${bc}"/>`}).join('')}
+  if(kind==='tuft'){const c=shade(col,-.25);return [-1,0,1].map(i=>{const x=x0+i*6,y=at(x)+1.5;
+    return `<path transform="rotate(${r1(tilt(x)*.6)} ${r1(x)} ${r1(y)})" d="M${P2(x,y)}${i===0?'v-13':`q${i*2} -10 ${i*8} -12`}" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`}).join('')}
+  return''}
 // ---------- toppers
 function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=>a!==col);
   if(kind==='sprout'){const fc=acc[Math.floor(R()*acc.length)];let s=`<path d="M${r1(cx)} ${r1(top+2)}V${r1(top-20)}" stroke="#4E9A4A" stroke-width="3" stroke-linecap="round"/><path d="M${r1(cx)} ${r1(top-8)}q8 -2 10 -9q-8 0 -10 9" fill="#4E9A4A"/>`;
@@ -218,7 +228,11 @@ function critter(seed,opt={}){const R=rng(seed);
     const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),hr=er*GOOGLY.size*GOOGLY.height,eyeHalf=er*GOOGLY.size*2;
     const ang=rest.angle,t=Math.abs(Math.tan(ang*Math.PI/180)),brimLow=rest.y+t*(Math.abs(faceX-rest.x)+eyeHalf)+5;
     const need=brimLow+hr+2-faceY;if(need>0){const mv=Math.min(need,Hb*.2);faceY+=mv;if(need-mv>5){faceY=B.faceY;tk='none'}else if(need>mv)rest.y-=need-mv}}
-  if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
+  if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){// no room above the eyes: go without
+    const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),eyeTop=faceY-er*GOOGLY.size*GOOGLY.height;
+    const lo=Math.max(...[-8,0,8].map(d=>{const y=B.surf(B.headX+d);return isFinite(y)?y:-1e9}));
+    if(lo>eyeTop-5){tk='none';top=''}else top=perch(R,tk,B.surf,B.headX,Wb,col)}
+  else if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
     const tt=topper(R,{cx:rest.x,top:rest.y,W:tk==='hat'?rest.W:Wb,col,kind:tk});top=tt&&Math.abs(ang)>.5?`<g transform="rotate(${r1(ang)} ${r1(rest.x)} ${r1(rest.y)})">${tt}</g>`:tt}
   else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
   const fc=face(R,{cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});

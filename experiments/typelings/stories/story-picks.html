@@ -1,0 +1,123 @@
+<title>Typeling Story Picks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* layout: a sticky score bar over one column of story cards, grouped by the day, month or season they belong to */
+:root{
+  --bg:#F2F5F7;--card:#FFFFFF;--ink:#141414;--mute:#6B7884;--line:#DFE5EA;--chip:#E8EDF1;
+  --sky:#57A6DC;--sky-soft:#DCEFFB;--grass:#5E9A3E;--grass-soft:#E3F1D8;--clay:#D9603F;--clay-soft:#FBE3DA;
+  --font:Nunito,ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121518;--card:#1C2126;--ink:#F1F4F6;--mute:#93A0AB;--line:#2C333A;--chip:#262D33;
+  --sky:#6DB6E8;--sky-soft:#1D3546;--grass:#86C266;--grass-soft:#22341A;--clay:#EC7A5B;--clay-soft:#3D241C;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121518;--card:#1C2126;--ink:#F1F4F6;--mute:#93A0AB;--line:#2C333A;--chip:#262D33;
+  --sky:#6DB6E8;--sky-soft:#1D3546;--grass:#86C266;--grass-soft:#22341A;--clay:#EC7A5B;--clay-soft:#3D241C;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:720px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{padding-block:22px 6px}
+h1{font-weight:900;font-size:28px;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--mute);font-weight:700;line-height:1.45;max-width:60ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px 10px;border-bottom:1px solid var(--line)}
+.prog{display:flex;align-items:center;gap:12px;font-weight:800}
+.prog .track{flex:1;height:10px;border-radius:99px;background:var(--chip);overflow:hidden;display:flex}
+.prog .track i{display:block;height:100%}
+.prog .track .l{background:var(--grass)}.prog .track .o{background:var(--sky)}.prog .track .c{background:var(--clay)}
+.prog b{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font:800 13px var(--font);border:0;border-radius:99px;padding:7px 12px;background:var(--chip);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.chips button span{opacity:.6;margin-left:4px;font-variant-numeric:tabular-nums}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+main{padding-block:8px 60px}
+.slot{margin-top:22px}
+.slot h2{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:0 0 8px 4px}
+.list{display:grid;gap:10px}
+.story{background:var(--card);border-radius:18px;padding:16px 16px 12px;display:grid;gap:10px;border:2px solid transparent;transition:border-color .15s}
+.story[data-s="3"]{border-color:var(--grass)}.story[data-s="2"]{border-color:var(--sky)}.story[data-s="1"]{border-color:var(--clay);opacity:.72}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--chip);color:var(--mute)}
+.tag.new{background:var(--sky-soft);color:var(--sky)}
+.id{font-size:12px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+ol.lines{list-style:none;margin:0;padding:0;display:grid;gap:3px;font-size:17px;font-weight:800;line-height:1.35}
+ol.lines li:last-child{color:var(--grass);font-weight:900}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.score button{font:900 14px var(--font);border:0;border-radius:12px;padding:10px 6px;cursor:pointer;background:var(--chip);color:var(--ink)}
+.score button kbd{font:800 11px var(--font);opacity:.45;margin-left:5px}
+.score .c[aria-pressed="true"]{background:var(--clay);color:#fff}
+.score .o[aria-pressed="true"]{background:var(--sky);color:#fff}
+.score .l[aria-pressed="true"]{background:var(--grass);color:#fff}
+.score button:not([aria-pressed="true"]):hover{background:var(--line)}
+.empty{margin-top:40px;text-align:center;color:var(--mute);font-weight:700;line-height:1.5}
+.empty b{display:block;color:var(--ink);font-size:18px;font-weight:900;margin-bottom:4px}
+.note{font-size:13px;font-weight:700;color:var(--mute);margin-top:8px;min-height:1em}
+@media (prefers-reduced-motion:reduce){.story{transition:none}}
+</style>
+
+<header class="top wrap">
+  <h1>Story Picks</h1>
+  <p class="lede">Score each daily story. Love and Okay make the cut, Cut gets dropped. New ones are marked; the rest are already in the game. Keys 1, 2, 3 score the story you last touched.</p>
+</header>
+<div class="bar"><div class="wrap">
+  <div class="prog"><div class="track" aria-hidden="true"><i class="l" id="pl"></i><i class="o" id="po"></i><i class="c" id="pc"></i></div><b id="count">Loading…</b></div>
+  <div class="chips" id="groups" role="group" aria-label="Which stories"></div>
+  <div class="chips" id="states" role="group" aria-label="Filter by score"></div>
+  <div class="note" id="note"></div>
+</div></div>
+<main class="wrap" id="main">
+  <div class="empty" id="empty"><b>Stories load here</b>Each card is one six line story. Tap Cut, Okay or Love.</div>
+</main>
+
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const GROUPS=[['all','All'],['weekday','Weekdays'],['month','Months'],['season','Seasons'],['holiday','Holidays'],['quick','Quick race']];
+const STATES=[['todo','To score'],['all','All'],['3','Love'],['2','Okay'],['1','Cut']];
+const LABEL={1:'Cut',2:'Okay',3:'Love'};
+let stories=[],scores={},group='all',state='todo',db=null,stay=new Set(),last=null,ready=false;
+function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function chips(){
+  const inG=s=>group==='all'||s.group===group;
+  const cnt=k=>stories.filter(s=>inG(s)&&(k==='all'||(k==='todo'?!scores[s.id]:String(scores[s.id]||'')===k))).length;
+  $('#groups').innerHTML=GROUPS.map(([k,t])=>`<button data-g="${k}" aria-pressed="${k===group}">${t}<span>${stories.filter(s=>k==='all'||s.group===k).length}</span></button>`).join('');
+  $('#states').innerHTML=STATES.map(([k,t])=>`<button data-s="${k}" aria-pressed="${k===state}">${t}<span>${cnt(k)}</span></button>`).join('')}
+function progress(){const n=stories.length||1,c=v=>stories.filter(s=>scores[s.id]===v).length,l=c(3),o=c(2),x=c(1);
+  $('#pl').style.width=l/n*100+'%';$('#po').style.width=o/n*100+'%';$('#pc').style.width=x/n*100+'%';
+  $('#count').textContent=stories.length?`${l+o+x} of ${stories.length} scored`:(ready?'No stories yet':'Loading…')}
+function visible(s){if(group!=='all'&&s.group!==group)return false;if(stay.has(s.id))return true;const v=scores[s.id];
+  return state==='all'||(state==='todo'?!v:String(v||'')===state)}
+function card(s){const v=scores[s.id]||0;
+  return `<article class="story" data-id="${esc(s.id)}" data-s="${v}" tabindex="-1"><div class="meta"><span class="tag${s.live?'':' new'}">${s.live?'In the game':'New'}</span><span class="id">${esc(s.slot)}</span></div>
+  <ol class="lines">${s.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
+  <div class="score">${[[1,'c'],[2,'o'],[3,'l']].map(([k,c])=>`<button class="${c}" data-v="${k}" aria-pressed="${v===k}">${LABEL[k]}<kbd>${k}</kbd></button>`).join('')}</div></article>`}
+function render(){chips();progress();
+  const vis=stories.filter(visible),main=$('#main');
+  if(!vis.length){main.innerHTML=`<div class="empty"><b>${stories.length?'Nothing here':'Stories load here'}</b>${stories.length?(state==='todo'?'Everything in this group is scored. Pick another group or filter.':'No stories match this filter.'):'Each card is one six line story. Tap Cut, Okay or Love.'}</div>`;return}
+  const bySlot=[];vis.forEach(s=>{let g=bySlot.find(b=>b.slot===s.slot);if(!g)bySlot.push(g={slot:s.slot,items:[]});g.items.push(s)});
+  main.innerHTML=bySlot.map(g=>`<section class="slot"><h2>${esc(g.slot)}</h2><div class="list">${g.items.map(card).join('')}</div></section>`).join('')}
+// scoring: a card you just scored stays on screen until you change the filter, so the list does not jump under your finger
+async function score(id,v){if(!db)return;const cur=scores[id];const nv=cur===v?0:v;last=id;stay.add(id);
+  const prev=scores[id];if(nv)scores[id]=nv;else delete scores[id];
+  const el=document.querySelector(`.story[data-id="${CSS.escape(id)}"]`);if(el){el.dataset.s=nv;el.querySelectorAll('.score button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===nv))}
+  chips();progress();
+  try{if(nv)await db.doc('scores/'+id).set({score:nv,at:Date.now()});else await db.doc('scores/'+id).delete();$('#note').textContent=''}
+  catch(e){if(prev)scores[id]=prev;else delete scores[id];render();$('#note').textContent=e&&e.code==='permission_denied'?'You can view these scores but not change them.':'That score did not save. Try again.'}}
+$('#groups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;group=b.dataset.g;stay.clear();render();scrollTo({top:0})});
+$('#states').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state=b.dataset.s;stay.clear();render();scrollTo({top:0})});
+$('#main').addEventListener('click',e=>{const b=e.target.closest('.score button');const c=e.target.closest('.story');if(c)last=c.dataset.id;if(b&&c)score(c.dataset.id,+b.dataset.v)});
+addEventListener('keydown',e=>{if(!last||!/^[123]$/.test(e.key)||e.metaKey||e.ctrlKey)return;score(last,+e.key)});
+render();
+(async()=>{db=window.claude?await claude.use('db'):null;
+  if(!db){ready=true;$('#count').textContent='Open this page in Claude to score';return}
+  const t=setTimeout(()=>{$('#note').textContent='The stories are taking a while to load. They may be out of date.'},10000);
+  db.collection('stories').orderBy('order').onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(t);$('#note').textContent=''}ready=true;
+      stories=sn.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Array.isArray(s.lines));render()},
+    e=>{clearTimeout(t);ready=true;$('#note').textContent='Stories could not load right now.';progress()});
+  db.collection('scores').onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=d.data()&&d.data().score;if(v)m[d.id]=v});scores=m;render()},()=>{})})();
+})();
+</script>

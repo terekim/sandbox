@@ -24,7 +24,7 @@ export default function Home() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.wrap}>
       <View style={styles.fan}>
         {[44, 49, 50, 51].map((c, i) => (
-          <Animated.View key={c} entering={FadeInDown.delay(i * 70).springify()} style={{ position: "absolute", left: 76, top: 18, transform: [{ rotate: `${(i - 1.5) * 14}deg` }], transformOrigin: "50% 120%" }}>
+          <Animated.View key={c} entering={FadeInDown.delay(i * 60).duration(260)} style={{ position: "absolute", left: 76, top: 18, transform: [{ rotate: `${(i - 1.5) * 14}deg` }], transformOrigin: "50% 120%" }}>
             <CardFace c={c} w={64} />
           </Animated.View>
         ))}

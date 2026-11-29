@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { REACTIONS, classify, describe, legal, suit } from "../../../engine.js";
 import { buzz, leave, now, send, useGame, type View as GameView } from "../game";
@@ -135,7 +135,7 @@ function Opponent({ pos, s }: { pos: number; s: GameView }) {
       {turn && s.deadline ? <TurnBar deadline={s.deadline} /> : <View style={{ height: 3 }} />}
       <Text numberOfLines={1} style={styles.oppName}>{p.name}{p.bot ? " 🤖" : ""}</Text>
       {out >= 0 ? (
-        <Animated.View entering={ZoomIn.springify()} style={styles.place}><Text style={styles.placeText}>{PLACES[out]}</Text></Animated.View>
+        <Animated.View entering={FadeIn.duration(200)} style={styles.place}><Text style={styles.placeText}>{PLACES[out]}</Text></Animated.View>
       ) : (
         <View style={styles.backs}>
           {Array.from({ length: Math.min(p.count, 6) }, (_, i) => <View key={i} style={{ marginLeft: i ? -8 : 0 }}><CardBack w={13} /></View>)}
@@ -143,7 +143,7 @@ function Opponent({ pos, s }: { pos: number; s: GameView }) {
         </View>
       )}
       {s.mode !== "public" && <Text style={styles.score}>{fmt(p.score)}</Text>}
-      {p.passed && <Animated.View entering={ZoomIn.duration(160)} style={styles.passTag}><Text style={styles.passText}>Pass</Text></Animated.View>}
+      {p.passed && <Animated.View entering={FadeIn.duration(140)} style={styles.passTag}><Text style={styles.passText}>Pass</Text></Animated.View>}
     </View>
   );
 }
@@ -203,13 +203,13 @@ function Pile({ s, width }: { s: GameView; width: number }) {
 
 function Flying({ c, w, i, fx, fy, n }: { c: number; w: number; i: number; fx: number; fy: number; n: number }) {
   const t = useSharedValue(0);
-  useEffect(() => { t.value = withSpring(1, { damping: 15, stiffness: 170, mass: 0.7 }); }, []);
+  useEffect(() => { t.value = withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) }); }, []);
   const tilt = (i - (n - 1) / 2) * 5;
   const style = useAnimatedStyle(() => ({
-    opacity: 0.2 + 0.8 * Math.min(1, t.value * 1.5),
+    opacity: 0.3 + 0.7 * Math.min(1, t.value * 2),
     transform: [
       { translateX: fx * (1 - t.value) }, { translateY: fy * (1 - t.value) },
-      { rotate: `${tilt * t.value + (1 - t.value) * 18}deg` }, { scale: 0.7 + 0.3 * t.value },
+      { rotate: `${tilt * t.value + (1 - t.value) * 6}deg` }, { scale: 0.85 + 0.15 * t.value },
     ],
   }));
   return <Animated.View style={[{ marginHorizontal: -w * 0.16 }, style]}><CardFace c={c} w={w} /></Animated.View>;
@@ -221,7 +221,7 @@ function Floating({ pos, e, width }: { pos: number; e: string; width: number }) 
   useEffect(() => { y.value = withTiming(-26, { duration: 1700 }); }, []);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   return (
-    <Animated.View entering={ZoomIn.springify()} exiting={FadeOut} style={[{ position: "absolute", zIndex: 5 }, spot as object, style]} pointerEvents="none">
+    <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut} style={[{ position: "absolute", zIndex: 5 }, spot as object, style]} pointerEvents="none">
       <Text style={{ fontSize: 34 }}>{e}</Text>
     </Animated.View>
   );

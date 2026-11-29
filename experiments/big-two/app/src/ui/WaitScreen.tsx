@@ -40,7 +40,7 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
       )}
       <View style={{ gap: 10 }}>
         {s.seats.map((p, i) => p ? (
-          <Animated.View key={i + p.name} entering={FadeInDown.springify()} style={[styles.seat, styles.taken]}>
+          <Animated.View key={i + p.name} entering={FadeInDown.duration(220)} style={[styles.seat, styles.taken]}>
             <Avatar name={p.name} size={36} />
             <Text style={styles.seatName}>{p.name}</Text>
             {i === s.you && <Text style={styles.you}>You</Text>}

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { CardFace } from "./CardView";
 
 export const handLayout = (width: number) => {
@@ -68,8 +68,8 @@ export function Hand({ cards, selected, onToggle, width, enabled }: Props) {
 function HandCard({ c, cw, left, up, dim }: { c: number; cw: number; left: number; up: boolean; dim: boolean }) {
   const x = useSharedValue(left);
   const y = useSharedValue(0);
-  useEffect(() => { x.value = withTiming(left, { duration: 240 }); }, [left]);
-  useEffect(() => { y.value = withSpring(up ? -22 : 0, { damping: 14, stiffness: 260, mass: 0.6 }); }, [up]);
+  useEffect(() => { x.value = withTiming(left, { duration: 220, easing: Easing.out(Easing.cubic) }); }, [left]);
+  useEffect(() => { y.value = withTiming(up ? -18 : 0, { duration: 140, easing: Easing.out(Easing.cubic) }); }, [up]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }] }));
   return (
     <Animated.View style={[{ position: "absolute", bottom: 4, left: 0 }, style]} pointerEvents="none">

@@ -1,4 +1,6 @@
 <title>Critter Keystep</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
 <script src="critters.js"></script>
@@ -25,7 +27,7 @@ h1{font-weight:900;font-size:26px;letter-spacing:-.02em;margin:0}
 .upper{transform-origin:100px 184px}
 .eyes{animation:blink 4s infinite}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
-.text{margin-top:14px;background:var(--card);border-radius:20px;padding:18px 20px;font-weight:800;font-size:24px;line-height:1.5;letter-spacing:.01em;cursor:text;min-height:96px}
+.text{white-space:pre-wrap;overflow-wrap:break-word;margin-top:14px;background:var(--card);border-radius:20px;padding:18px 20px;font-weight:800;font-size:24px;line-height:1.5;letter-spacing:.01em;cursor:text;min-height:96px}
 .text .d{color:var(--done)}
 .text .c{border-radius:4px;background:var(--ink);color:#fff;padding:0 1px}
 .text .x{background:var(--bad)}
@@ -66,7 +68,7 @@ function critter(){const c=CRITTERS.critter(seed>>>0);$('racer').innerHTML=c.svg
 function newLine(){line=LINES[Math.floor(Math.random()*LINES.length)];pos=0;bad=false;hits=[];t0=0;x=0;place();render();$('done').hidden=true;stats();focus()}
 function trackLen(){return $('track').clientWidth-150-30}
 function place(){$('racer').style.transform=`translateX(${(x*trackLen()).toFixed(1)}px)`}
-function render(){$('text').innerHTML=[...line].map((ch,i)=>{const c=ch===' '?'&nbsp;':ch;return i<pos?`<span class="d">${c}</span>`:i===pos?`<span class="c${bad?' x':''}">${c}</span>`:`<span class="t">${c}</span>`}).join('')}
+function render(){$('text').innerHTML=[...line].map((ch,i)=>{const c=ch;return i<pos?`<span class="d">${c}</span>`:i===pos?`<span class="c${bad?' x':''}">${c}</span>`:`<span class="t">${c}</span>`}).join('')}
 // how hard we are going: keys per second over the last second, 0 = gentle scoot, 1 = full run
 function heat(){const now=performance.now();hits=hits.filter(t=>now-t<1000);return Math.max(0,Math.min(1,(hits.length-3)/7))}
 // oomph: how big each step is. 1 = subtle, 2 = default, 3 = cartoon

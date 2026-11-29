@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Big Two Type Square</title>
+<meta name="description" content="Square ended typefaces for Big Two, with the round figure and the square Block mark." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Fraunces:opsz,wght@9..144,800&family=Dela+Gothic+One&family=Black+Han+Sans&family=Archivo:wght@800;900&family=Space+Grotesk:wght@700&family=Unbounded:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  :root { --page: #f2efe8; --text: #1d1c1a; --muted: #6d6a63; --line: #dcd7cc; --green: #1b5449; --green-hi: #2c7466; --green-lo: #123d35;
+          --red: #c8302a; --cream: #fbf6ea; --ink: #fbf3e2; --ui: "Bricolage Grotesque", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-family: "Fraunces", serif; font-weight: 800; font-size: 34px; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.45; max-width: 700px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .v { background: #fff; border: 1.5px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .v.pick { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .v h2 { font: 800 16px var(--ui); margin: 0; }
+  .v p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .felt { background: radial-gradient(circle at 50% 38%, var(--green-hi), var(--green) 62%, var(--green-lo)); border-radius: 16px; padding: 18px 16px; color: var(--ink); display: flex; flex-direction: column; gap: 14px; }
+  .lock { display: flex; align-items: center; gap: 12px; }
+  .tile { width: 46px; height: 46px; border-radius: 9px; background: var(--red); display: grid; place-items: center; flex: none; }
+  .tile svg { width: 78%; aspect-ratio: 1; display: block; }
+  .name { font-size: 32px; line-height: 1; white-space: nowrap; }
+  .row { display: flex; align-items: center; gap: 16px; }
+  .code { font-size: 40px; letter-spacing: .1em; line-height: 1; }
+  .stamp { background: var(--cream); color: var(--red); border: 2px solid var(--red); border-radius: 3px; padding: 3px 8px; font-size: 14px; letter-spacing: .08em; transform: rotate(-5deg); }
+  .line { font-size: 15px; color: rgba(251,243,226,.7); }
+  .tag { font-size: 11px; font-weight: 800; color: rgba(251,243,226,.5); letter-spacing: .08em; text-transform: uppercase; margin-bottom: -8px; }
+  .note { margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); font-size: 15px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Square ended type</h1>
+  <p class="lede">Typefaces with flat ends. Each card shows the logo twice: with the round figure (a deliberate contrast) and with the square Block mark (everything flat). Then a room code, the Pass stamp and game text.</p>
+  <div class="grid" id="grid"></div>
+  <div class="note" id="note"></div>
+</main>
+<script>
+const MARKS = {
+  figure: { d: "M13 37 H87 M50 11 V44 M50 42 C45 63 33 79 18 89 M50 42 C55 63 67 79 82 89", w: 13, cap: "round" },
+  block: { d: "M9 37 H91 M50 7 V44 M50 43 L15 92 M50 43 L85 92", w: 14, cap: "butt" },
+};
+const mark = k => `<svg viewBox="0 0 100 100" fill="none" stroke="#fbf6ea" stroke-width="${MARKS[k].w}" stroke-linecap="${MARKS[k].cap}" stroke-linejoin="${k === "block" ? "miter" : "round"}"><path d="${MARKS[k].d}"/></svg>`;
+const FONTS = [
+  { k: "bricolage", name: "Bricolage Grotesque", why: "Already the app's text face. One family for everything, with quirky ink traps that feel hand made.", css: "font-family:'Bricolage Grotesque';font-weight:800", size: 1 },
+  { k: "dela", name: "Dela Gothic One", why: "A heavy Japanese display gothic, the look of shop signs. Loud; logo and codes only.", css: "font-family:'Dela Gothic One';font-weight:400", size: .86 },
+  { k: "hansans", name: "Black Han Sans", why: "Korean heavy signage face. Compact and punchy; one weight.", css: "font-family:'Black Han Sans';font-weight:400", size: 1 },
+  { k: "archivo", name: "Archivo Black", why: "A sturdy grotesque, like a painted price board. Plain in a good way.", css: "font-family:Archivo;font-weight:900", size: .92 },
+  { k: "space", name: "Space Grotesk", why: "Geometric with odd little details. Techy more than diner.", css: "font-family:'Space Grotesk';font-weight:700", size: 1 },
+  { k: "unbounded", name: "Unbounded", why: "Wide and bold, very game like. Big presence, eats width.", css: "font-family:Unbounded;font-weight:800", size: .74 },
+];
+document.getElementById("grid").innerHTML = FONTS.map(f => `<div class="v ${f.k === "bricolage" ? "pick" : ""}">
+  <h2>${f.name}</h2><p>${f.why}</p>
+  <div class="felt">
+    <div class="tag">with the figure</div>
+    <div class="lock"><span class="tile">${mark("figure")}</span><span class="name" style="${f.css};font-size:${32 * f.size}px">BIG TWO</span></div>
+    <div class="tag">with Block</div>
+    <div class="lock"><span class="tile">${mark("block")}</span><span class="name" style="${f.css};font-size:${32 * f.size}px">BIG TWO</span></div>
+    <div class="row"><span class="code" style="${f.css};font-size:${40 * f.size}px">KXTP</span><span class="stamp" style="${f.css}">PASS</span></div>
+    <div class="line" style="${f.css}">Next round in 8 · You came 2nd</div>
+  </div>
+</div>`).join("");
+document.getElementById("note").innerHTML = `<b>My pick: Bricolage Grotesque, with the round figure.</b> It's already what every button and line in the app is set in, so the logo, codes and game text become one family and nothing new ships. Its ink traps and slightly wobbly shapes give it the hand made warmth a diner wants, and the round figure next to it reads as a friendly contrast, not a clash. <b>Dela Gothic One</b> is the bold alternative if you want the logo to shout like a shop sign; I'd use it for the logo and room codes only and keep Bricolage for the rest.`;
+</script>
+</body>
+</html>

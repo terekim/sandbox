@@ -9,14 +9,14 @@
 <title>Typelings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Outfit:wght@500;600;700;800;900&family=M+PLUS+Rounded+1c:wght@500;700;800;900&family=Baloo+2:wght@600;700;800&family=Zen+Maru+Gothic:wght@500;700;900&family=Quicksand:wght@500;600;700&family=Rubik:wght@500;600;700;800&display=swap">
 <script src="../critters/critters.js"></script>
 <style>
 /* Typelings: a typing race of critters. Cool white world, flat UI, the critters bring the color. */
 :root{
   --bg:#F4F5F7;--card:#FFFFFF;--ink:#141414;--mute:#7C808A;--faint:#B5B9C2;--line:#E3E6EB;--ground:#E9EBEF;--lane:#DEE1E6;
   --go:#6A9E45;--goSoft:#E4F0DC;--bad:#E8343A;--badSoft:#FBE1E2;--gold:#F2C62C;--me:#57A6DC;--meSoft:#E2F0FA;
-  --f:Outfit,ui-rounded,system-ui,sans-serif;
+  --f:Nunito,ui-rounded,system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden],.off{display:none!important}
@@ -745,11 +745,11 @@ addEventListener('keydown',e=>{
   if(!$('#lobby').classList.contains('off')&&e.key==='Enter'&&!$('#readyBtn').disabled){e.preventDefault();$('#readyBtn').click();return}
   if(!$('#start').classList.contains('off')&&e.key==='Enter'){e.preventDefault();$('#bQuick').click()}
   else if(!$('#results').classList.contains('off')&&e.key==='Enter'){e.preventDefault();$('#rMain').click()}});
-// typeface toggle, to compare Outfit and Nunito
-const FONTS={outfit:'Outfit',nunito:'Nunito'};
-function applyFont(){const f=SV.font==='nunito'?'nunito':'outfit';document.documentElement.style.setProperty('--f',`${FONTS[f]},ui-rounded,system-ui,sans-serif`);
-  $('#fontSw').innerHTML=`<b>Aa</b>${FONTS[f]}`;setTimeout(()=>{fitSig='';if(!$('#race').classList.contains('off'))layoutTrack()},60)}
-$('#fontSw').onclick=()=>{SV.font=SV.font==='nunito'?'outfit':'nunito';save();applyFont();tone(620,.05,.025)};
+// typeface switcher: Nunito by default, tap Aa to try its rounded cousins
+const FONTS=['Nunito','M PLUS Rounded 1c','Baloo 2','Zen Maru Gothic','Quicksand','Rubik','Outfit'];
+function applyFont(){const f=FONTS.includes(SV.font)?SV.font:'Nunito';document.documentElement.style.setProperty('--f',`'${f}',ui-rounded,system-ui,sans-serif`);
+  $('#fontSw').innerHTML=`<b>Aa</b>${f}`;setTimeout(()=>{fitSig='';if(!$('#race').classList.contains('off'))layoutTrack()},60)}
+$('#fontSw').onclick=()=>{const i=FONTS.indexOf(FONTS.includes(SV.font)?SV.font:'Nunito');SV.font=FONTS[(i+1)%FONTS.length];save();applyFont();tone(620,.05,.025)};
 applyFont();
 drawStart();show('start');
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});

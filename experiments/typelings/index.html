@@ -525,7 +525,7 @@ function begin(){$('#race').classList.add('racing');G.run=true;G.t0=G.startAt;[M
 const CHEERS=['Nice!','Zoom!','Yes!','Speedy!','Clean!'];
 function lineDone(){const l=$('#ln');l.classList.remove('roll');void l.offsetWidth;l.classList.add('roll');
   const c=document.createElement('div');c.className='cheer';c.textContent=G.streak>=15?'On fire!':CHEERS[Math.random()*CHEERS.length|0];
-  const L=ME;c.style.left=Math.max(10,Math.min(TK.W-110,rx(L,L.d)+L.w*.6))+'px';c.style.top=Math.max(4,L.gy-L.w*1.05)+'px';$('#track').appendChild(c);setTimeout(()=>c.remove(),850);
+  const L=ME;c.style.left=Math.max(10,Math.min(TK.W-120,rx(L,L.d)+L.w*1.05))+'px';c.style.top=Math.max(4,L.gy-L.w*.75)+'px';$('#track').appendChild(c);setTimeout(()=>c.remove(),850);
   [784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.09,.03),i*55))}
 const inp=$('#inp'),SENT='_';inp.value=SENT;
 inp.addEventListener('input',()=>{const v=inp.value;if(v.length<SENT.length)press('del');else for(const ch of v.slice(SENT.length))press(ch.toLowerCase());inp.value=SENT;inp.setSelectionRange(1,1)});

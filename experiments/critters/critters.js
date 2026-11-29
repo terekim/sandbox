@@ -90,8 +90,9 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
   if(kind==='lashes')return [-1,1].map(k=>[0,1,2].map(i=>`<path d="M${r1(cx+k*W*.36)} ${r1(top+W*.32+i*7)}l${r1(k*14)} ${r1(-4+i*4)}" stroke="${shade(col,-.3)}" stroke-width="2.6" stroke-linecap="round"/>`).join('')).join('');
   return''}
 // ---------- one critter
+// (the leaf body is parked: it is defined but not in the random pool until it gets a better shape)
 function critter(seed,opt={}){const R=rng(seed);
-  const shapeName=opt.shape||pickW(R,[['blob',3],['cloud',1.2],['drop',1.2],['arch',1.2],['ghost',.8],['pear',1.2],['pill',1],['tile',.8],['onion',1.1]]  // leaf is parked until it gets a better shape);
+  const shapeName=opt.shape||pickW(R,[['blob',3],['cloud',1.2],['drop',1.2],['arch',1.2],['ghost',.8],['pear',1.2],['pill',1],['tile',.8],['onion',1.1]]);
   const col=opt.color||PAL.body[Math.floor(R()*PAL.body.length)],dark=PAL.dark.has(col);
   const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
   const sh=BODIES[shapeName];const H0=60+R()*55;let W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));if(shapeName==='leaf'||shapeName==='drop')W0=Math.max(W0,H0*.78);

@@ -78,7 +78,8 @@ svg{overflow:visible}
 .clock b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
 .yard{position:relative;margin-top:14px;height:240px;border-radius:24px;background:#BFE0F5;overflow:hidden}
 .yard .who{position:absolute;bottom:4%;width:84px;height:84px;transition:left .45s cubic-bezier(.2,1.2,.4,1)}
-.yard .bub{position:absolute;left:0;bottom:100%;margin-bottom:6px;transform-origin:var(--tail,50%) 100%;box-sizing:border-box;text-align:center;background:#fff;color:var(--ink);font-size:12px;font-weight:800;padding:5px 9px;border-radius:12px;white-space:nowrap;z-index:30;box-shadow:0 2px 6px rgba(20,20,20,.12);animation:bubIn .25s cubic-bezier(.2,1.5,.4,1) both}
+#yardBubs{position:absolute;inset:0;z-index:40;pointer-events:none}
+.yard .bub{position:absolute;left:0;transition:left .45s cubic-bezier(.2,1.2,.4,1),bottom .45s cubic-bezier(.2,1.2,.4,1);transform-origin:var(--tail,50%) 100%;box-sizing:border-box;text-align:center;background:#fff;color:var(--ink);font-size:12px;font-weight:800;padding:5px 9px;border-radius:12px;white-space:nowrap;z-index:30;box-shadow:0 2px 6px rgba(20,20,20,.12);animation:bubIn .25s cubic-bezier(.2,1.5,.4,1) both}
 .yard .bub::after{content:"";position:absolute;left:var(--tail,50%);top:100%;margin:-1px 0 0 -6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
 .yard .bub.out{animation:bubOut .2s ease-in forwards}
 @keyframes bubIn{from{transform:translateY(6px) scale(.6);opacity:0}}
@@ -231,7 +232,7 @@ svg{overflow:visible}
 <div class="page off" id="lobby"><div class="wrap">
   <div class="top"><div><div class="eyebrow" id="lobEye">Lobby</div><h1 id="lobTitle">Waiting for racers</h1></div>
     <div class="clock"><span class="eyebrow" id="lobClockEye">Starts in</span><b id="lobCount">0:00</b></div></div>
-  <section class="yard" id="yard"><div class="scenery" id="yardScene"></div></section>
+  <section class="yard" id="yard"><div class="scenery" id="yardScene"></div><div id="yardBubs"></div></section>
   <div class="joined"><span id="lobJoined">1 racer</span><span id="lobState">waiting</span></div>
   <div class="plist" id="plist"></div>
   <div class="stick"><button class="btn primary" id="readyBtn" disabled>Ready up</button>
@@ -536,14 +537,15 @@ function others(){const hum=G.mode!=='online'?[]:Object.values(NET.peers).filter
 // Generated from the round number, so every real player in a round sees the same AI racers.
 const AI_NAMES=[...C.NAMES.twin,...C.NAMES.cozy,...C.NAMES.human];
 const AI_SAY=['i stretched for this','please go slow','my mom is watching','kevin isnt here yet','is this the line for snacks','gl everyone except gary','i only know the home row','warming up my thumbs','first race and my last','who keeps saying synergy','i brought orange slices','do we get medals','im here for the bunting','lets keep it casual','no pressure but i trained','just happy to be here','where is the finish line','i type with my elbows','hydrated and humble','i peaked in the warm up','my keyboard is sticky','anyone else nervous','this is cardio right','i read the terms'];
+function pickSay(r,u){if(u.size>=AI_SAY.length)return'';let k;do{k=Math.floor(r()*AI_SAY.length)}while(u.has(k));u.add(k);return AI_SAY[k]}
 function aiRoster(round,o={}){
-  const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),out=[];
+  const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),saidL=new Set(),out=[];
   for(let i=0;i<n;i++){let nm;do{nm=AI_NAMES[Math.floor(r()*AI_NAMES.length)]}while(used.has(nm));used.add(nm);
     const tier=r(),wpm=tier<.3?28+r()*17:tier<.75?45+r()*25:70+r()*35;
     const joinAt=o.n?open+span*(i+.2+r()*.6)/n:open+r()*span,leaves=!o.n&&i>=3&&r()<.18;
     out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:(r(),nm),seed:Math.floor(r()*4294967295),
       wpm,err:.008+r()*.05,tseed:Math.floor(r()*1e9),joinAt,leaveAt:leaves?joinAt+4000+r()*20000:Infinity,
-      say:r()<.6?AI_SAY[Math.floor(r()*AI_SAY.length)]:'',sayAt:joinAt+(o.n?600:1500)+r()*(o.n?9000:9000)})}
+      say:r()<.6?pickSay(r,saidL):'',sayAt:joinAt+(o.n?600:1500)+r()*(o.n?9000:9000)})}
   return out}
 const aiHere=(a,t)=>t>=a.joinAt&&t<a.leaveAt;
 // a person typing: uneven key gaps, slower at spaces, the odd hesitation, typos cost a fix
@@ -721,7 +723,7 @@ function lobbyTick(){clearTimeout(lobT);if($('#lobby').classList.contains('off')
   if(left<=5000){newRace('online',STORIES[next%STORIES.length],{startAt:roundStart(next),round:next,ai:aiRoster(next).filter(a=>aiHere(a,roundStart(next)-1))});return}
   lobT=setTimeout(lobbyTick,250)}
 let yardEl={},SEEN=new Set(),LSIG='';
-function clearLobby(){yardEl={};SEEN=new Set();LSIG='';$('#yard').querySelectorAll('.who').forEach(e=>e.remove())}
+function clearLobby(){yardEl={};BUBS={};SAID=new Set();$('#yardBubs')&&($('#yardBubs').innerHTML='');SEEN=new Set();LSIG='';$('#yard').querySelectorAll('.who').forEach(e=>e.remove())}
 function lobbyPeople(){const t=now(),me={id:'me',name:SV.name,me:true,ready:LREADY,seed:SV.seed};
   if(SIM)return[me,...SIM.roster.filter(a=>t>=a.joinAt).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.readyAt,sayAt:a.sayAt,say:t>a.sayAt&&t<a.sayAt+3200?a.say:''}))];
   const hum=Object.values(NET.peers).filter(p=>p.ph==='lobby').map(p=>({id:p.id,name:p.name,seed:p.seed||hash(p.id),ready:!!p.rd}));
@@ -729,6 +731,10 @@ function lobbyPeople(){const t=now(),me={id:'me',name:SV.name,me:true,ready:LREA
   return[me,...hum,...ais]}
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 const BM=document.createElement('canvas').getContext('2d');function bubW(t){BM.font='800 12px Nunito,sans-serif';return Math.ceil(BM.measureText(t).width)+20}
+let BUBS={},SAID=new Set();
+function bubSpot(el,w,W){const x=parseFloat(el.style.left)||0,c=x+(parseFloat(el.style.width)||el.offsetWidth)/2;const l=Math.max(4,Math.min(W-w-4,c-w/2));return[l,c]}
+function bubPlace(B,el,W){const [l,c]=bubSpot(el,B.w,W),h=parseFloat(el.style.height)||el.offsetHeight;B.l=l;
+  B.el.style.left=l+'px';B.el.style.bottom=`calc(${el.style.bottom||getComputedStyle(el).bottom} + ${h+4}px)`;B.el.style.setProperty('--tail',Math.max(14,Math.min(B.w-14,c-l))+'px')}
 function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard'),W=yard.clientWidth||340;paintScene('#yardScene',W,yard.clientHeight,{horizon:.38,track:[.87,1.02],bunting:.09,seed:5});
   // critters gather in the yard: you in the middle, everyone else around you
   const want=new Set(ppl.map(p=>p.id));
@@ -744,18 +750,17 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
     if(ri===0){const nL=Math.ceil(n/2),left=i<nL,j=left?i:i-nL,cnt=left?nL:Math.max(1,n-nL),span=W/2-60;x=(left?0:W/2+60)+(j+.5)*span/cnt-R.sz/2}
     else x=(i+.5)*W/n-R.sz/2+jit;
     el.style.left=Math.max(-R.sz*.2,Math.min(W-R.sz*.8,x)).toFixed(1)+'px';el.style.width=el.style.height=R.sz+'px';el.style.bottom=R.bt+'%';el.style.zIndex=String(10-ri)});
-  // chatter: the two most recent lines pop up as speech bubbles over their typelings
-  // chatter: up to two speech bubbles at once, never overlapping (fading ones count too), always inside the field
-  const yr=yard.getBoundingClientRect(),spans=[...yard.querySelectorAll('.bub.out')].map(e=>{const r=e.getBoundingClientRect();return[r.left-yr.left,r.right-yr.left]});
-  const span=p=>{const el=yardEl[p.id],c=(parseFloat(el.style.left)||0)+el.offsetWidth/2,w=bubW(p.say),l=Math.max(4,Math.min(W-w-4,c-w/2));return[l,l+w,c]};
-  const talking=new Map(),w0=p=>bubW(p.say);
-
-  ppl.filter(p=>p.say&&yardEl[p.id]).sort((a,b)=>(b.sayAt||0)-(a.sayAt||0)).forEach(p=>{if(talking.size>=2)return;const [l,r,c]=span(p);
-    if(spans.every(([a,b])=>r+8<a||l-8>b)){talking.set(p.id,[l,c]);spans.push([l,r])}});
-  shown.forEach(p=>{const el=yardEl[p.id];if(!el)return;let bb=el.querySelector('.bub:not(.out)');
-    if(talking.has(p.id)){if(!bb||bb.dataset.t!==p.say){if(bb){bb.classList.add('out');setTimeout(()=>bb.remove(),200)}bb=document.createElement('div');bb.className='bub';bb.dataset.t=p.say;bb.textContent=p.say;el.appendChild(bb)}
-      const [l,c]=talking.get(p.id),ex=parseFloat(el.style.left)||0;bb.style.left=(l-ex)+'px';bb.style.width=w0(p)+'px';bb.style.setProperty('--tail',Math.max(14,Math.min(w0(p)-14,c-l))+'px')}
-    else if(bb){bb.classList.add('out');setTimeout(()=>bb.remove(),200)}});
+  // chatter: a line pops up once, right when it is said, if there is room. it stays put for its whole life and never comes back
+  const tN=performance.now();
+  for(const k in BUBS){const B=BUBS[k],el=yardEl[B.id];
+    if(!el||tN>B.until){delete BUBS[k];B.el.classList.add('out');setTimeout(()=>B.el.remove(),220);continue}
+    bubPlace(B,el,W)}
+  ppl.forEach(p=>{if(!p.say||!yardEl[p.id])return;const k=p.id+'|'+p.say;if(SAID.has(k))return;SAID.add(k);
+    if(t-p.sayAt>500||Object.keys(BUBS).length>=2)return;
+    const el=yardEl[p.id],w=bubW(p.say),[l]=bubSpot(el,w,W);
+    if(Object.values(BUBS).some(B=>!(l+w+10<B.l||l-10>B.l+B.w)))return;
+    const e=document.createElement('div');e.className='bub';e.textContent=p.say;e.style.width=w+'px';$('#yardBubs').appendChild(e);
+    const B=BUBS[k]={id:p.id,el:e,w,until:tN+3000};bubPlace(B,el,W)});
   shown.forEach(p=>{const el=yardEl[p.id];
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;

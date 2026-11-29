@@ -1,0 +1,86 @@
+<title>Googly Eye Tuner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+<script src="critters.js"></script>
+<style>
+/* one deliberate look: the critters' cream world. hero critter on top, knobs, then a wall of critters */
+:root{--bg:#FBF1E4;--card:#FFF8EE;--ink:#141414;--mute:#8A7F72;--line:#EADCC8;--track:#E6D6BF;
+  --font:Nunito,ui-rounded,system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font)}
+main{max-width:880px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-weight:900;font-size:26px;letter-spacing:-.02em;margin:0}
+.hint{font-weight:700;font-size:13px;color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:14px}
+@media (max-width:640px){.top{grid-template-columns:1fr}}
+.hero{background:var(--card);border-radius:24px;display:grid;place-items:center;aspect-ratio:1;max-width:100%}
+.hero svg{width:88%;height:88%;overflow:visible}
+.knobs{background:var(--card);border-radius:24px;padding:18px 18px 14px;display:flex;flex-direction:column;gap:14px}
+.knob{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}
+.knob label{font-weight:900;font-size:15px}
+.knob output{font-weight:800;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.knob small{grid-column:1/-1;font-weight:700;font-size:12px;color:var(--mute);margin-top:-2px}
+input[type=range]{grid-column:1/-1;width:100%;appearance:none;-webkit-appearance:none;height:28px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:var(--track)}
+input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--ink);margin-top:-8px;border:4px solid #fff;box-shadow:0 0 0 1px var(--line)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:4px solid #fff}
+input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #57A6DC}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+button{font:900 14px var(--font);border:0;border-radius:14px;padding:11px 14px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button.dark{background:var(--ink);color:#fff;box-shadow:none}
+button:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
+.code{font:700 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);word-break:break-all;user-select:all}
+.wall{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px}
+@media (max-width:640px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.wall div{aspect-ratio:1;max-width:100%;background:var(--card);border-radius:18px;display:grid;place-items:center}
+.wall svg{width:96%;height:96%;overflow:visible}
+.eyes{animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.eyes{animation:none}}
+</style>
+
+<main>
+  <header><h1>Googly eye tuner</h1><span class="hint">Drag the knobs. Every critter updates live.</span></header>
+  <section class="top">
+    <div class="hero" id="hero"></div>
+    <div class="knobs" id="knobs"></div>
+  </section>
+  <section class="wall" id="wall"></section>
+</main>
+
+<script>
+(()=>{
+const K=[
+  {id:'size',  name:'Eye size',    min:1.2, max:2.6, step:.05, help:'How big the white is'},
+  {id:'height',name:'Height',     min:.7,  max:1.8, step:.05, help:'1 is round. Higher is taller'},
+  {id:'round', name:'Roundness',  min:.2,  max:1,   step:.05, help:'1 is a smooth oval. Lower gives squarer corners'},
+  {id:'gap',   name:'Spacing',     min:-.2, max:1.2, step:.05, help:'Space between the eyes. 0 means touching'},
+  {id:'pupil', name:'Pupil size',  min:.2,  max:.8,  step:.02, help:'Pupil compared to the white'},
+  {id:'lookX', name:'Look sideways',min:-1, max:1,   step:.05, help:'Left to right'},
+  {id:'lookY', name:'Look up or down',min:-1,max:1,  step:.05, help:'Up to down'}
+];
+const D=Object.assign({},CRITTERS.GOOGLY),P=Object.assign({},D);
+
+let base=Math.floor(Math.random()*1e6);
+const $=s=>document.getElementById(s);
+$('knobs').innerHTML=K.map(k=>`<div class="knob"><label for="k_${k.id}">${k.name}</label><output id="o_${k.id}"></output>
+  <input type="range" id="k_${k.id}" min="${k.min}" max="${k.max}" step="${k.step}" value="${P[k.id]}"><small>${k.help}</small></div>`).join('')+
+  `<div class="row"><button class="dark" id="shuffle">Shuffle critters</button><button id="reset">Reset</button><button id="copy">Copy values</button></div>
+   <div class="code" id="code"></div>`;
+const seeds=()=>Array.from({length:13},(_,i)=>(base+i*7919)>>>0);
+function draw(){const s=seeds(),o={eyes:'googly',eyeP:P};
+  $('hero').innerHTML=CRITTERS.critter(s[0],o).svg;
+  $('wall').innerHTML=s.slice(1).map(x=>`<div>${CRITTERS.critter(x,o).svg}</div>`).join('');
+  document.querySelectorAll('.eyes').forEach(e=>e.style.animationDelay=(-Math.random()*4)+'s');
+  K.forEach(k=>{$('o_'+k.id).textContent=(+P[k.id]).toFixed(2)});
+  $('code').textContent=JSON.stringify(Object.fromEntries(K.map(k=>[k.id,+(+P[k.id]).toFixed(2)])));}
+K.forEach(k=>$('k_'+k.id).addEventListener('input',e=>{P[k.id]=+e.target.value;draw()}));
+$('shuffle').onclick=()=>{base=Math.floor(Math.random()*1e6);draw()};
+$('reset').onclick=()=>{Object.assign(P,D);K.forEach(k=>$('k_'+k.id).value=P[k.id]);draw()};
+$('copy').onclick=()=>{const t=$('code').textContent;try{navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied'},()=>{});}catch(e){}
+  const r=document.createRange();r.selectNodeContents($('code'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);setTimeout(()=>$('copy').textContent='Copy values',1400)};
+draw();
+})();
+</script>

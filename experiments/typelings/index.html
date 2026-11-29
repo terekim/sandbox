@@ -146,16 +146,16 @@ svg{overflow:visible}
 #youTag.pop b{animation:tagpop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tagpop{40%{transform:scale(1.18)}}
 /* countdown: an ink coin with cream text, matching the black tag and buttons, tipped back, flipping up out of the track; a pill for words */
-#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:300;perspective:520px}
+#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:300}
 #cd b{display:grid;place-items:center;font-size:calc(var(--cs,150px) * .58);font-weight:900;letter-spacing:-.03em;line-height:1;color:#FFFBF0;
   min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:.725em;background:#141414;
-  box-shadow:0 8px 0 #000,0 18px 24px rgba(20,20,20,.32);transform:rotateX(12deg);transform-origin:50% 100%}
+  box-shadow:0 10px 24px rgba(20,20,20,.22)}
 #cd.ready b{font-size:calc(var(--cs,150px) * .3);padding:0 .55em}
 #cd.go b{font-size:calc(var(--cs,150px) * .62)}
 #cd.pop b{animation:cdpop .5s cubic-bezier(.2,1.5,.35,1) both}
 #cd.go.pop b{animation:cdgo .7s cubic-bezier(.2,1.4,.35,1) both}
-@keyframes cdpop{0%{transform:rotateX(82deg) translateY(24px) scale(.6);opacity:0}35%{opacity:1}100%{transform:rotateX(12deg) scale(1)}}
-@keyframes cdgo{0%{transform:rotateX(82deg) translateY(24px) scale(.55);opacity:0}30%{opacity:1}55%{transform:rotateX(8deg) scale(1.08)}80%{transform:rotateX(12deg) scale(1);opacity:1}100%{transform:rotateX(12deg) scale(1.15);opacity:0}}
+@keyframes cdpop{0%{transform:scale(.5);opacity:0}35%{opacity:1}100%{transform:none}}
+@keyframes cdgo{0%{transform:scale(.5);opacity:0}30%{opacity:1}55%{transform:scale(1.08)}80%{transform:none;opacity:1}100%{transform:scale(1.15);opacity:0}}
 .fx{position:absolute;z-index:96;pointer-events:none}
 .fx svg{width:100%;height:100%;display:block}
 .cheer{position:absolute;font-size:22px;font-weight:900;color:var(--ink);pointer-events:none;animation:cheer .8s cubic-bezier(.2,1.4,.4,1) forwards;z-index:8}

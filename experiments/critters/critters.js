@@ -52,19 +52,22 @@ function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
 const EYES=['dot','oval','shine','bean','googly','sleepy','glance','beady','odd'];
-function stdEyes(kind,cx,y,W,ink){const er=Math.max(3.4,Math.min(5.6,W*.046)),g=er*1.55;let e='';
+// googly knobs: size = white radius vs a dot eye, gap = space between whites (x white radius), pupil = pupil vs white, look = where pupils point (-1..1)
+const GOOGLY={size:1.75,gap:.3,pupil:.4,lookX:.35,lookY:.2};
+function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),g=er*1.55;let e='';
   const pair=f=>[-1,1].map(f).join('');
   if(kind==='dot')e=pair(k=>`<circle cx="${r1(cx+k*g)}" cy="${r1(y)}" r="${r1(er)}" fill="${ink}"/>`);
   if(kind==='oval')e=pair(k=>`<ellipse cx="${r1(cx+k*g)}" cy="${r1(y)}" rx="${r1(er*.82)}" ry="${r1(er*1.35)}" fill="${ink}"/>`);
   if(kind==='shine')e=pair(k=>`<circle cx="${r1(cx+k*g*1.1)}" cy="${r1(y)}" r="${r1(er*1.15)}" fill="${ink}"/><circle cx="${r1(cx+k*g*1.1+er*.35)}" cy="${r1(y-er*.4)}" r="${r1(er*.38)}" fill="#fff"/>`);
   if(kind==='bean')e=pair(k=>`<ellipse cx="${r1(cx+k*g*1.05)}" cy="${r1(y)}" rx="${r1(er*.7)}" ry="${r1(er*1.15)}" transform="rotate(${k*-14} ${r1(cx+k*g*1.05)} ${r1(y)})" fill="${ink}"/>`);
-  if(kind==='googly'){const wr=er*1.75;e=pair(k=>`<circle cx="${r1(cx+k*wr*.98)}" cy="${r1(y)}" r="${r1(wr)}" fill="#fff"/><circle cx="${r1(cx+k*wr*.98+wr*.3)}" cy="${r1(y+wr*.15)}" r="${r1(wr*.5)}" fill="${PAL.ink}"/>`)}
+  if(kind==='googly'){const P=Object.assign({},GOOGLY,p),wr=er*P.size,off=wr*(1+P.gap/2),pr=wr*P.pupil,tr=Math.max(0,wr-pr-.6);
+    e=pair(k=>`<circle cx="${r1(cx+k*off)}" cy="${r1(y)}" r="${r1(wr)}" fill="#fff"/><circle cx="${r1(cx+k*off+P.lookX*tr)}" cy="${r1(y+P.lookY*tr)}" r="${r1(pr)}" fill="${PAL.ink}"/>`)}
   if(kind==='sleepy')e=pair(k=>{const x=cx+k*g*1.1,r=er*1.1;return `<path d="M${r1(x-r)} ${r1(y)}A${r1(r)} ${r1(r)} 0 0 0 ${r1(x+r)} ${r1(y)}Z" fill="${ink}"/>`});
   if(kind==='glance')e=pair(k=>`<circle cx="${r1(cx+k*g+er*.9)}" cy="${r1(y-er*.2)}" r="${r1(er)}" fill="${ink}"/>`);
   if(kind==='beady')e=pair(k=>`<circle cx="${r1(cx+k*er*1.15)}" cy="${r1(y)}" r="${r1(er*.62)}" fill="${ink}"/>`);
   if(kind==='odd')e=`<circle cx="${r1(cx-g*.95)}" cy="${r1(y)}" r="${r1(er*.8)}" fill="${ink}"/><circle cx="${r1(cx+g*1.15)}" cy="${r1(y-er*.15)}" r="${r1(er*1.3)}" fill="${ink}"/>`;
   return `<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${e}</g>`}
-function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF':PAL.ink);const {cx,y,W,dark}=o,narrow=W<72,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.2,Math.min(5.5,W*.045)),gap=W*(.11+R()*.08);let s='',eyes='';
+function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF':PAL.ink,o.eyeP);const {cx,y,W,dark}=o,narrow=W<72,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.2,Math.min(5.5,W*.045)),gap=W*(.11+R()*.08);let s='',eyes='';
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
   if(kind==='disk'){const dr=W*.2;s+=`<circle cx="${r1(cx)}" cy="${r1(y)}" r="${r1(dr)}" fill="${PAL.face}"/>`;
     eyes=`<circle cx="${r1(cx-dr*.32)}" cy="${r1(y-dr*.18)}" r="2.2" fill="${PAL.ink}"/><circle cx="${r1(cx+dr*.32)}" cy="${r1(y-dr*.18)}" r="2.2" fill="${PAL.ink}"/>`;
@@ -127,7 +130,7 @@ function critter(seed,opt={}){const R=rng(seed);
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
   const tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
   const top=topper(R,{cx:B.topX!=null&&B.tip?B.topX:cx,top:B.top,W:W0,col,kind:tk});
-  const fc=face(R,{cx:faceX,y:B.faceY,W:B.narrowFace?Math.min(W0,70):W0,dark:B.faceOn?false:dark,eyes:opt.eyes});
+  const fc=face(R,{cx:faceX,y:B.faceY,W:B.narrowFace?Math.min(W0,70):W0,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+(tk==='lashes'?'':'')+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const shadow=`<ellipse cx="100" cy="${ground+3}" rx="${r1(W0*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
@@ -136,5 +139,5 @@ const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu'
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
   let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
-root.CRITTERS={EYES,critter,PAL,rng,critterName};
+root.CRITTERS={EYES,GOOGLY,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

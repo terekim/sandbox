@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#F4F5F7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Pitterpat</title>
+<title>Typelings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
 <script src="../critters/critters.js"></script>
 <style>
-/* Pitterpat: a typing race of critters. Cool white world, flat UI, the critters bring the color. */
+/* Typelings: a typing race of critters. Cool white world, flat UI, the critters bring the color. */
 :root{
   --bg:#F4F5F7;--card:#FFFFFF;--ink:#141414;--mute:#7C808A;--faint:#B5B9C2;--line:#E3E6EB;--ground:#E9EBEF;--lane:#DEE1E6;
   --go:#6A9E45;--goSoft:#E4F0DC;--bad:#E8343A;--badSoft:#FBE1E2;--gold:#F2C62C;--me:#57A6DC;--meSoft:#E2F0FA;
@@ -239,7 +239,7 @@ svg{overflow:visible}
 <input id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Type the story here">
 
 <script type="module">
-const NAME='Pitterpat';   // working name: change it here
+const NAME='Typelings';
 const C=window.CRITTERS;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -248,7 +248,7 @@ const now=()=>Date.now();
 document.title=NAME;$('#word').innerHTML=esc(NAME.toLowerCase()).replace(/^(.)/,'<i>$1</i>');
 
 // ---------- saved state ----------
-const KEY='pitterpat.v1',CKEY='critters.v1';
+const KEY='typelings.v1',CKEY='critters.v1';
 let SV={best:0,name:'',seed:0,daily:null,dstreak:0,dlast:null,last:-1};
 try{Object.assign(SV,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
@@ -529,8 +529,8 @@ function goHome(){G=null;SIM=null;clearTimeout(simT);inp.blur();clearLobby();$('
 setInterval(()=>{if(!$('#lobby').classList.contains('off'))drawLobby()},150);
 const NET={id:Math.random().toString(36).slice(2,10),peers:{},room:null,bc:null,on:false,timer:0,
   async join(){if(this.on)return;this.on=true;
-    try{this.bc=new BroadcastChannel('pitterpat-online');this.bc.onmessage=e=>this.got(e.data)}catch(e){}
-    if(!/[?&]local/.test(location.search)){try{const {joinRoom}=await import('../type-a-saurus/vendor/trystero-nostr.js');this.room=joinRoom({appId:'pitterpat-terekim-sandbox'},'lobby-v1');
+    try{this.bc=new BroadcastChannel('typelings-online');this.bc.onmessage=e=>this.got(e.data)}catch(e){}
+    if(!/[?&]local/.test(location.search)){try{const {joinRoom}=await import('../type-a-saurus/vendor/trystero-nostr.js');this.room=joinRoom({appId:'typelings-terekim-sandbox'},'lobby-v1');
       this.act=this.room.makeAction('hb');this.act.onMessage=d=>this.got(d);this.room.onPeerJoin=()=>this.beat()}catch(e){}}
     this.timer=setInterval(()=>{this.beat();this.prune()},1500);this.beat()},
   leave(){this.on=false;clearInterval(this.timer);try{this.room&&this.room.leave()}catch(e){}try{this.bc&&this.bc.close()}catch(e){}this.room=null;this.bc=null;this.peers={}},

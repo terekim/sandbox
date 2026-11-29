@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Big Two Wordmark</title>
+<meta name="description" content="Lettering for BIG TWO that belongs with the figure mark." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Fraunces:opsz,wght@9..144,800&family=Big+Shoulders+Display:wght@900&family=Nunito:wght@800;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root { --page: #f2efe8; --text: #1d1c1a; --muted: #6d6a63; --line: #dcd7cc; --green: #1b5449; --green-hi: #2c7466; --green-lo: #123d35;
+          --red: #c8302a; --yellow: #f2b43a; --cream: #fbf6ea; --ink: #fbf3e2; --ui: "Bricolage Grotesque", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-family: "Fraunces", serif; font-weight: 800; font-size: 34px; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.45; max-width: 660px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .v { background: #fff; border: 1.5px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .v.pick { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .v h2 { font: 800 16px var(--ui); margin: 0; }
+  .v p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .felt { background: radial-gradient(circle at 50% 38%, var(--green-hi), var(--green) 62%, var(--green-lo)); border-radius: 16px; padding: 22px 18px; color: var(--ink); display: flex; flex-direction: column; gap: 18px; }
+  .lock { display: flex; align-items: center; gap: .42em; }
+  .tile { width: 1.24em; height: 1.24em; border-radius: .2em; background: var(--red); display: grid; place-items: center; flex: none; }
+  .tile svg { width: 78%; aspect-ratio: 1; display: block; }
+  .word { line-height: 1; white-space: nowrap; }
+  .word svg { height: .72em; display: block; }
+  .bar { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .bar .room { color: rgba(251,243,226,.62); font: 800 15px var(--ui); }
+  .row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .code { font-size: 50px; letter-spacing: .14em; line-height: 1; }
+  .stamp { background: var(--cream); color: var(--red); border: 2px solid var(--red); border-radius: 4px; padding: 3px 8px; font-size: 15px; letter-spacing: .08em; transform: rotate(-5deg); }
+  .note { margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); font-size: 15px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>A wordmark that belongs with the figure</h1>
+  <p class="lede">The figure is drawn with even strokes and round ends. Each option shows the logo, the size it sits at on the table, a room code and the Pass stamp.</p>
+  <div class="grid" id="grid"></div>
+  <div class="note"><b>My pick: drawn with the figure's pen.</b> Same stroke weight, same round ends, so the mark and the name look like one drawing, and nobody else has these letters. Nunito carries the same rounded feel for the things that need a typeface: room codes and the Pass stamp. Fredoka is the friendliest but drifts toward a kids' game; the current condensed lettering is the clash you spotted.</div>
+</main>
+<script>
+// the figure, on a 100 grid
+const FIGURE = "M13 37 H87 M50 11 V44 M50 42 C45 63 33 79 18 89 M50 42 C55 63 67 79 82 89";
+const figure = `<svg viewBox="0 0 100 100" fill="none" stroke="#fbf6ea" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"><path d="${FIGURE}"/></svg>`;
+
+// BIG TWO drawn with the same pen: cap height 100, stroke 20 (the figure's weight at lockup size),
+// round ends and joins; stroke centers sit 10 inside the edges
+const LETTERS = [
+  ["B", 72, "M10 10 V90 M10 10 H38 C63 10 63 50 38 50 H10 M10 50 H42 C69 50 69 90 42 90 H10"],
+  ["I", 20, "M10 10 V90"],
+  ["G", 100, "M78.3 21.7 A40 40 0 1 0 89.4 56.9 H58"],
+  [" ", 18, ""],
+  ["T", 80, "M10 10 H70 M40 10 V90"],
+  ["W", 104, "M10 10 L29 90 L52 30 L75 90 L94 10"],
+  ["O", 100, "M50 10 A40 40 0 1 1 49.9 10 Z"],
+];
+function drawn(color) {
+  let x = 0, paths = "";
+  LETTERS.forEach(([ch, w, d], i) => {
+    if (d) paths += `<path transform="translate(${x} 0)" d="${d}"/>`;
+    x += w + (i < LETTERS.length - 1 ? 16 : 0);
+  });
+  return `<svg viewBox="-2 -2 ${x + 4} 104" fill="none" stroke="${color}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+}
+
+const OPTIONS = [
+  { k: "shoulders", name: "Current: Big Shoulders", why: "Condensed, square ends. The clash: it's a different hand from the figure.",
+    word: (size) => `<span class="word" style="font:900 ${size * 1.04}px 'Big Shoulders Display';letter-spacing:.05em">BIG TWO</span>`, small: "font-family:'Big Shoulders Display';font-weight:900" },
+  { k: "nunito", name: "Nunito Black", why: "Rounded ends like the figure, solid and readable. A typeface, so not ours alone.",
+    word: (size) => `<span class="word" style="font:900 ${size * 0.86}px Nunito;letter-spacing:.06em">BIG TWO</span>`, small: "font-family:Nunito;font-weight:900" },
+  { k: "fredoka", name: "Fredoka", why: "Soft and round. The friendliest, but it drifts toward a kids' game.",
+    word: (size) => `<span class="word" style="font:700 ${size * 0.86}px Fredoka;letter-spacing:.05em">BIG TWO</span>`, small: "font-family:Fredoka;font-weight:700" },
+  { k: "drawn", name: "Drawn with the figure's pen", why: "Our own letters: the figure's stroke weight and round ends. Paired with Nunito for codes and the stamp.",
+    word: (size) => `<span class="word" style="font-size:${size}px">${drawn("#fbf3e2")}</span>`, small: "font-family:Nunito;font-weight:900" },
+];
+
+document.getElementById("grid").innerHTML = OPTIONS.map(o => `<div class="v ${o.k === "drawn" ? "pick" : ""}">
+  <h2>${o.name}</h2><p>${o.why}</p>
+  <div class="felt">
+    <div class="lock" style="font-size:44px"><span class="tile">${figure}</span>${o.word(44)}</div>
+    <div class="bar"><span class="lock" style="font-size:18px"><span class="tile">${figure}</span>${o.word(18)}</span><span class="room">· Room KXTP</span></div>
+    <div class="row"><span class="code" style="${o.small}">KXTP</span><span class="stamp" style="${o.small}">PASS</span></div>
+  </div>
+</div>`).join("");
+</script>
+</body>
+</html>

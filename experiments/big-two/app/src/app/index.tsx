@@ -42,7 +42,7 @@ export default function Home() {
           </Animated.View>
         ))}
       </View>
-      <View style={{ alignItems: "center", marginBottom: 2 }}><Sign size={36} /></View>
+      <View style={{ alignItems: "center", marginBottom: 2 }}><Sign size={50} /></View>
       <Text style={styles.sub}>Get rid of your cards first.</Text>
       <TextInput value={name} onChangeText={setNameText} onBlur={saveName} placeholder="Your name" placeholderTextColor={C.muted} maxLength={14} style={styles.field} autoCorrect={false} />
       <Btn label="Play online" disabled={!online || busy} onPress={() => go(quickRoom, "Couldn't reach the lobby")} />

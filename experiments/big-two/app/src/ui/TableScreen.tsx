@@ -71,7 +71,7 @@ export function TableScreen({ onLeave }: Props) {
   return (
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + 8 }}>
       <View style={styles.top}>
-        <View style={styles.brand}><Sign size={15} word={false} /><Text style={styles.title}>{title}</Text></View>
+        <View style={styles.brand}><Sign size={22} word={false} /><Text style={styles.title}>{title}</Text></View>
         <IconBtn label="?" onPress={() => setRules(true)} />
         <IconBtn label="✕" onPress={askLeave} />
       </View>

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
 import { Table } from "../../engine.js";
 
 // Where the rooms live. Empty means online play isn't switched on yet.
@@ -70,7 +71,14 @@ export const buzz = {
 // ---- messages from the table ----
 let reactKey = 0;
 function onMessage(msg: any) {
-  if (msg.t === "full") { toast("That table is full"); leave(); return; }
+  if (msg.t === "full") {
+    // a public table filled first: quietly find the next one; a friend's room really is full
+    const room = conn?.room || "";
+    leave();
+    if (/^P[A-Z0-9]{7}$/.test(room)) quickRoom().then(c => router.replace(`/room/${c}`)).catch(() => { toast("Couldn't reach the lobby"); router.replace("/"); });
+    else { toast("That table is full"); router.replace("/"); }
+    return;
+  }
   if (msg.t === "nope") { buzz.nope(); toast(msg.why); return; }
   if (msg.t === "react") {
     const r = { key: ++reactKey, seat: msg.seat, e: msg.e };
@@ -116,13 +124,20 @@ export function join(room: string) {
     ws = new WebSocket(url);
     ws.onopen = () => { tries = 0; ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 20000); };
     ws.onmessage = e => { try { onMessage(JSON.parse(String(e.data))); } catch {} };
-    ws.onclose = e => {
+    // retry on close or on error, once per attempt (a failed reconnect can fire only "error"),
+    // for about a minute: long enough to ride out a server update
+    let again = false;
+    const retry = (code?: number) => {
+      if (again) return;
+      again = true;
       clearInterval(ping);
-      if (closed || e.code === 4000 || e.code === 4001) return;
-      if (++tries > 6) { store.status = "lost"; toast("Lost the connection"); emit(); return; }
-      toast("Reconnecting…");
-      setTimeout(open, Math.min(4000, 400 * tries));
+      if (closed || code === 4000 || code === 4001) return;
+      if (++tries > 20) { store.status = "lost"; toast("Lost the connection"); emit(); return; }
+      if (tries === 1 || tries % 5 === 0) toast("Reconnecting…");
+      setTimeout(open, Math.min(5000, 300 * tries));
     };
+    ws.onerror = () => retry();
+    ws.onclose = e => retry(e.code);
   };
   open();
   conn = {
@@ -155,4 +170,5 @@ async function api(path: string) {
   return r.json() as Promise<{ code: string }>;
 }
 export const newRoom = () => api("/new").then(r => r.code);
+export const onlineCount = () => (fetch(SERVER + "/online", { cache: "no-store" } as RequestInit).then(r => r.json()) as Promise<{ online: number }>).then(r => r.online);
 export const quickRoom = () => api("/quick").then(r => r.code);

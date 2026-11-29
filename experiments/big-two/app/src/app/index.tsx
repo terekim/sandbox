@@ -1,8 +1,8 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
-import { SERVER, me, newRoom, practice, quickRoom, setName, toast } from "../game";
+import { SERVER, me, newRoom, onlineCount, practice, quickRoom, setName, toast } from "../game";
 import { C, F } from "../theme";
 import { Btn } from "../ui/Btn";
 import { CardFace } from "../ui/CardView";
@@ -13,6 +13,15 @@ export default function Home() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const online = !!SERVER;
+  // how many people are playing, under the buttons
+  const [playing, setPlaying] = useState(0);
+  useEffect(() => {
+    if (!online) return;
+    const check = () => onlineCount().then(setPlaying).catch(() => {});
+    check();
+    const t = setInterval(check, 20000);
+    return () => clearInterval(t);
+  }, [online]);
   const saveName = () => setName(name || "Player");
 
   const go = async (get: () => Promise<string>, fail: string) => {
@@ -43,7 +52,7 @@ export default function Home() {
           onPress={() => { saveName(); router.push(`/room/${code}`); }} />
       </View>
       <Btn kind="ghost" label="Practice with bots" onPress={() => { saveName(); practice(); router.push("/practice"); }} />
-      <Text style={styles.note}>{online ? "" : "Online rooms aren't switched on yet. Practice works."}</Text>
+      <Text style={styles.note}>{!online ? "Online rooms aren't switched on yet. Practice works." : playing > 0 ? `${playing} playing now` : ""}</Text>
     </KeyboardAvoidingView>
     </Screen>
   );

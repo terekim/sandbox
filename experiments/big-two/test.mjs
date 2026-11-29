@@ -217,6 +217,50 @@ function fakeClock() {
   check("public tables are always four", new Table({ mode: "public", seats: 2 }).size === 4);
 }
 
+
+// saving and restoring a table, as a restarted server would
+{
+  const clock = fakeClock();
+  const t = new Table({ code: "SAVE", mode: "public", send: () => {}, ...clock });
+  t.join("a", "Ann"); t.join("b", "Ben"); t.handle("a", { t: "start" });
+  clock.runUntil(() => t.lead && t.hands.some(h => h.length < 13));
+  const snap = t.save();
+  t.cancel();
+  const r = Table.restore(JSON.parse(JSON.stringify(snap)), { send: () => {}, ...clock });
+  check("a restored table has the same hands, turn and lead", JSON.stringify(r.hands) === JSON.stringify(t.hands) && r.turn === t.turn && r.lead && r.lead.combo);
+  clock.runUntil(() => r.phase === "over");
+  check("a restored table plays on to the end", r.phase === "over" && r.result.order.length === 4);
+}
+
+// the public lobby wait: short alone, pushed back a little by each newcomer, never past the cap
+{
+  const clock = fakeClock();
+  const t = new Table({ code: "WAIT", mode: "public", send: () => {}, ...clock });
+  t.join("a", "A");
+  check("alone, the deal comes in 12 seconds", t.startsAt === 12000);
+  const u = new Table({ code: "WAIT2", mode: "public", send: () => {}, now: () => 10000, setTimer: () => 1, clearTimer: () => {} });
+  u.firstAt = 0; u.startsAt = 12000; u.seats[0] = { id: "a", name: "A", bot: false, score: 0 };
+  u.join("b", "B");
+  check("a newcomer pushes the deal to 8 seconds away", u.startsAt === 18000);
+  const v = new Table({ code: "WAIT3", mode: "public", send: () => {}, now: () => 27000, setTimer: () => 1, clearTimer: () => {} });
+  v.firstAt = 0; v.startsAt = 26000; v.seats[0] = { id: "a", name: "A", bot: false, score: 0 }; v.seats[1] = { id: "b", name: "B", bot: false, score: 0 };
+  v.join("c", "C");
+  check("but never past 30 seconds from the first", v.startsAt === 30000);
+}
+
+// names strangers see
+{
+  const { rude } = await import("./engine.js");
+  check("rude names are caught, with number swaps", rude("sh1t lord") && rude("F.U.C.K") && rude("b1tch"));
+  check("ordinary names pass", ["Hancock", "Dickson", "Grapes", "Cumberland", "Analyn", "Scott", "Terence"].every(n => !rude(n)));
+  const t = new Table({ code: "PN", mode: "public", send: () => {} });
+  t.join("x", "shitface");
+  const f = new Table({ code: "FN", send: () => {} });
+  f.join("y", "shitface");
+  check("public tables rename rude names, friend rooms don't", t.seats[0].name === "Player" && f.seats[0].name === "shitface");
+  t.cancel();
+}
+
 // bot sanity: never makes an illegal move over many random spots
 {
   let bad = 0;

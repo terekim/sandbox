@@ -40,7 +40,7 @@ button:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
 <script>
 (()=>{
 const C=window.CRITTERS,$=s=>document.querySelector(s);
-const LABEL={party:'Party hat',crown:'Crown',beanie:'Beanie',cap:'Cap',cowboy:'Cowboy hat',bow:'Bow',propeller:'Propeller',halo:'Halo',
+const LABEL={party:'Party hat',crown:'Crown',tophat:'Top hat',beanie:'Beanie',cap:'Cap',cowboy:'Cowboy hat',bow:'Bow',propeller:'Propeller',halo:'Halo',
   shades:'Shades',specs:'Specs',monocle:'Monocle',stache:'Mustache',bandaid:'Bandaid',sweatband:'Sweatband',bowtie:'Bow tie',bib:'Race bib',scarf:'Scarf',medal:'Medal'};
 const GROUPS=[['Head',k=>C.ACCS[k].at==='head'],['Face',k=>C.ACCS[k].at==='face'],['Body',k=>C.ACCS[k].at==='body']];
 let pick='mix',base=Math.floor(Math.random()*1e9);

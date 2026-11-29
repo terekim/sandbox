@@ -61,10 +61,10 @@ function ResultBody({ s }: { s: GameView }) {
             <Avatar name={s.seats[i]?.name || "?"} size={34} />
             <View style={styles.who}>
               <Text numberOfLines={1} style={styles.name}>{nameOf(i)}</Text>
-              {last && k === lastPlace ? <View style={styles.lastTag}><Text style={styles.lastText}>Last place</Text></View> : null}
+              {last && k === lastPlace ? <View style={styles.lastTag}><Text numberOfLines={1} style={styles.lastText}>Last place</Text></View> : null}
             </View>
             <View style={{ flexDirection: "row" }}>
-              {r.hands[i].slice(0, 6).map((c, j) => <View key={c} style={{ marginLeft: j ? -12 : 0 }}><CardFace c={c} w={22} mini /></View>)}
+              {r.hands[i].slice(0, 4).map((c, j) => <View key={c} style={{ marginLeft: j ? -12 : 0 }}><CardFace c={c} w={22} mini /></View>)}
             </View>
             <Text style={[styles.ch, r.change[i] > 0 && { color: C.gold }]}>{fmt(r.change[i])}</Text>
             {!pub && <Text style={styles.tot}>{fmt(s.seats[i]?.score || 0)}</Text>}
@@ -109,12 +109,12 @@ export function RulesSheet({ open, onClose }: { open: boolean; onClose: () => vo
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 10 },
-  pl: { width: 32, fontFamily: F.uiHeavy, fontSize: 14, color: C.muted },
+  pl: { width: 34, fontFamily: F.sign, fontSize: 16, color: C.muted },
   who: { flex: 1, alignItems: "flex-start", gap: 3, minWidth: 0 },
   name: { fontFamily: F.uiHeavy, fontSize: 16, color: C.ink, flexShrink: 1 },
-  lastTag: { backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  lastText: { fontFamily: F.uiHeavy, fontSize: 12, color: C.red },
-  ch: { width: 40, textAlign: "right", fontFamily: F.uiHeavy, fontSize: 16, color: C.ink },
+  lastTag: { backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, flexShrink: 0 },
+  lastText: { fontFamily: F.sign, fontSize: 12, color: C.red },
+  ch: { width: 40, textAlign: "right", fontFamily: F.sign, fontSize: 18, color: C.ink },
   tot: { width: 36, textAlign: "right", fontFamily: F.uiBold, fontSize: 13, color: C.muted },
   next: { textAlign: "center", fontFamily: F.uiBold, fontSize: 15, color: C.muted },
 });

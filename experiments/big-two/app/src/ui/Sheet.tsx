@@ -26,6 +26,6 @@ export const SheetText = ({ children }: { children: ReactNode }) => <Text style=
 const styles = StyleSheet.create({
   dim: { backgroundColor: "rgba(4,18,14,0.72)" },
   panel: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: C.sheet, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 22, paddingHorizontal: 20, gap: 12 },
-  title: { fontFamily: F.faceHeavy, fontSize: 30, color: C.ink },
+  title: { fontFamily: F.sign, fontSize: 30, lineHeight: 36, letterSpacing: 0.3, color: C.ink }, // the round's big moments are sign lettering
   text: { fontFamily: F.ui, fontSize: 15, lineHeight: 21, color: C.muted },
 });

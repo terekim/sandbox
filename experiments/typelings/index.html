@@ -365,7 +365,7 @@ function drawStart(){ensureMe();
   $('#meEye').textContent=SV.raced?'your typeling':'meet your typeling';
   const st=$('#stage');paintScene('#startScene',st.clientWidth,st.clientHeight,{horizon:.5,track:[.7,.97],lines:[.835],bunting:.1,seed:3});
   const done=SV.daily&&SV.daily.day===dayKey();
-  $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:dailyStory().title;
+  $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:"today's story";
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
   $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:SV.raced?'':'Not feeling this one? Shuffle until you love it.'}
 function rollNew(){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();$('#hero').innerHTML=svgOf(SV.seed);$('#meName').textContent=SV.name;wave();tone(700+Math.random()*120,.06,.03)}
@@ -434,7 +434,7 @@ function newRace(mode,story,opts={}){
   G.ai=opts.ai.map(a=>({...a,tl:aiTimeline(a,story.join(' '))}));
   show(null);$('#race').classList.remove('off','racing');fitRace();
   setRunner(0,SV.seed);LANES.forEach((L,i)=>{L.d=0;if(i&&L.el)L.el.classList.add('off');L.el&&L.el.classList.add('set')});
-  $('#hMode').textContent=mode==='daily'?`Daily · ${dailyStory().title}${G.practice?' · practice':''}`:mode==='online'?'Online':'Quick race';
+  $('#hMode').textContent=mode==='daily'?`Daily${G.practice?' · practice':''}`:mode==='online'?'Online':'Quick race';
   inp.focus({preventScroll:true});placeInp();scrollTo(0,0);layoutTrack();laneSync();render();startLoop()}
 const myP=()=>G.done?1:(G.lines.slice(0,G.li).join(' ').length+(G.li?1:0)+G.typed.length)/G.len;
 const cur=()=>G.lines[G.li]||'',nxt=()=>G.lines[G.li+1];
@@ -564,7 +564,7 @@ function showResults(){if(!G)return;LANES[0].el&&LANES[0].el.classList.remove('w
     SV.daily={day:k,no:dayNum(),title:dailyStory().title,wpm,acc:a,t:+G.t.toFixed(1),place};tags.push(`<span class="tag">${SV.dstreak} day streak</span>`)}
   if(G.mode==='daily'&&G.practice)tags.push('<span class="tag gray">Practice, not counted</span>');
   save();
-  $('#rMode').textContent=G.mode==='daily'?`Daily · ${dailyStory().title}`:G.mode==='online'?'Online race':'Quick race';
+  $('#rMode').textContent=G.mode==='daily'?'Daily story':G.mode==='online'?'Online race':'Quick race';
   $('#rPlace').textContent=G.dnf?'Time!':sfx(place)+'!';
   $('#rSub').textContent=G.dnf?`The clock ran out on line ${G.li+1} of ${G.lines.length}.`:place===1?`${SV.name} beat everyone in ${G.t.toFixed(1)} seconds.`:`${SV.name} finished in ${G.t.toFixed(1)} seconds. ${place-1} got there first.`;
   $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');SV.raced=1;save();
@@ -581,7 +581,7 @@ function showResults(){if(!G)return;LANES[0].el&&LANES[0].el.classList.remove('w
 function drawStand(){if(!G)return;const st=standings();
   $('#rStand').innerHTML='<div class="eyebrow" style="margin-bottom:4px">Finish order</div>'+st.map((r,i)=>`<div class="srow${r.me?' me':''}"><span class="n">${i+1}</span><span class="av">${svgOf(r.seed)}</span><span class="nm">${esc(r.name)}${r.ai?' <small>AI</small>':r.me?' <small>you</small>':''}</span><span class="w">${r.done?`${r.wpm} wpm · ${(+r.time).toFixed(1)}s`:r.dnf?'out of time':'still going'}</span></div>`).join('')}
 setInterval(()=>{if(G&&!$('#results').classList.contains('off'))drawStand()},1000);
-async function shareDaily(){const d=SV.daily;if(!d)return;const txt=`${NAME} daily · ${d.title||'#'+d.no}\n${d.wpm} wpm · ${d.acc}% · ${sfx(d.place)} place\n${location.href.split('?')[0]}`;
+async function shareDaily(){const d=SV.daily;if(!d)return;const txt=`${NAME} daily #${d.no}\n${d.wpm} wpm · ${d.acc}% · ${sfx(d.place)} place\n${location.href.split('?')[0]}`;
   try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){return}
   try{await navigator.clipboard.writeText(txt);$('#rMain').textContent='Copied';setTimeout(()=>$('#rMain').textContent='Share',1400)}catch(e){}}
 
@@ -638,14 +638,14 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?8:32,yard=$('#yard'
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;
   const left=SIM?Infinity:roundStart(roundNo(t)+1)-t,sec=Math.max(0,Math.ceil(left/1000));
-  $('#lobEye').textContent=SIM?(SIM.mode==='daily'?`Daily · ${dailyStory().title}`:'Quick race'):'Online';
+  $('#lobEye').textContent=SIM?(SIM.mode==='daily'?'Daily':'Quick race'):'Online';
   $('#lobTitle').textContent=SIM?'Gathering racers':'Waiting for racers';
   $('#lobCount').textContent=SIM?(LREADY?'Go!':'You'):`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;$('#lobClockEye').textContent=SIM?'Starts with':'Starts in';
   $('#lobState').textContent=left<4000?'get set':LREADY?'you are ready':'waiting';
   $('#plist').innerHTML=ppl.map(p=>{const nw=!SEEN.has(p.id);SEEN.add(p.id);
     return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.say?esc(p.say):p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('');
   const rb=$('#readyBtn');if(!LREADY)rb.disabled=SIM?ppl.length<2:false;placeInp();
-  $('#lobNote').textContent=SIM?(SIM.mode==='daily'?`Today's story is the ${dailyStory().title} one. Everyone faces the same AI racers today.`:'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
+  $('#lobNote').textContent=SIM?(SIM.mode==='daily'?"Everyone gets today's story and the same AI racers.":'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
 function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,900)}
 $('#readyBtn').addEventListener('click',()=>{inp.focus({preventScroll:true});doReady()});
 $('#plist').addEventListener('click',e=>{if(e.target.closest('#meCard')){rename();drawLobby()}});

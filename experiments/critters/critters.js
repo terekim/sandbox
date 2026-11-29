@@ -152,7 +152,8 @@ function legs(R,o){const {cx,b,W,col,len}=o,maxSp=o.maxSp||1e9,kind=o.kind,dip=M
   return{svg:'',style:'none'}}
 // arms match the legs: line legs get line arms, thick legs get thick arms in the body color.
 // knobs (opt.armP): on, style 'match'|'line'|'thick', angle (deg: 0 down, 90 straight out, 160 up), length (visible px), bend (-1..1 elbow curve)
-const ARMS={on:true,style:'match',angle:55,length:22,bend:.35};
+// the standard: thin line arms, only on critters with thin line legs. thick legs and no legs get no arms
+const ARMS={on:true,style:'line',angle:30,length:30,bend:1};
 function arms(R,o){let {cx,y,half,kind,st,col,p}=o;if(!st||st.style==='none')return'';
   if(p){if(!p.on)return'';const P=Object.assign({},ARMS,p),style=P.style==='match'?st.style:P.style,line=style==='line';
     const lw=line?3.6:(st.style==='thick'?st.width*.82:Math.max(7,Math.min(12,half*.2))),lc=line?(st.style==='line'?st.color:PAL.leg[0]):col;
@@ -197,7 +198,8 @@ function critter(seed,opt={}){const R=rng(seed);
   const armRoll=R(),armPose=pickW(R,[['down',1.2],['out',1],['wave',.7]]);
   const armKind=(opt.arms===true||(opt.arms!==false&&armRoll<.5))?armPose:'none';
   const A=B.arm||{y:b-Hb*.42,half:Wb*.5};
-  const armStr=arms(R,{cx:A.cx||cx,y:A.y,half:A.half,kind:armKind,st:L,col,p:opt.armP});
+  const armP=opt.armP||(opt.arms===false||L.style!=='line'?{on:false}:ARMS);
+  const armStr=arms(R,{cx:A.cx||cx,y:A.y,half:A.half,kind:armKind,st:L,col,p:armP});
   const fits=shapeName==='math'?(B.tip?[['none',6],['sprout',1],['tuft',.7],['antenna',.5]]:[['none',5],['sprout',1],['antenna',.8],['tuft',.9],['hat',.6]]):B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
   const tk=B.noTopper?'none':(opt.topper||pickW(R,fits));

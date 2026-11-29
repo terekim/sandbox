@@ -137,17 +137,17 @@ svg{overflow:visible}
 #youTag.up b{background:var(--go)}#youTag.up i{border-top-color:var(--go)}
 #youTag.pop b{animation:tagpop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tagpop{40%{transform:scale(1.18)}}
-/* countdown: cream numbers with a deep extruded side, tipped back in perspective, flipping up out of the track */
-#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:300;perspective:520px;--ex:#9E1F24}
-#cd b{display:block;font-size:var(--cs,min(32vw,156px));font-weight:900;letter-spacing:-.03em;line-height:1;color:#FFFBF0;transform:rotateX(16deg);transform-origin:50% 100%;
-  text-shadow:0 1px 0 var(--ex),0 2px 0 var(--ex),0 3px 0 var(--ex),0 4px 0 var(--ex),0 5px 0 var(--ex),0 6px 0 var(--ex),0 7px 0 var(--ex),0 8px 0 var(--ex),0 9px 0 var(--ex),0 10px 0 var(--ex),0 12px 2px rgba(0,0,0,.12),0 22px 26px rgba(20,20,20,.28);padding-bottom:12px}
-#cd[data-v="3"]{--ex:#A9232A}#cd[data-v="2"]{--ex:#C9780C}#cd[data-v="1"]{--ex:#3F7A2A}#cd[data-v="Go!"]{--ex:#3F7A2A}#cd[data-v="Ready?"]{--ex:#2C5C9E}
-#cd.ready b{font-size:calc(var(--cs,150px) * .4);text-shadow:0 1px 0 var(--ex),0 2px 0 var(--ex),0 3px 0 var(--ex),0 4px 0 var(--ex),0 5px 0 var(--ex),0 8px 14px rgba(20,20,20,.25);padding-bottom:6px}
-#cd.go b{font-size:calc(var(--cs,150px) * 1.1)}
-#cd.pop b{animation:cdpop .55s cubic-bezier(.2,1.5,.35,1) both}
+/* countdown: a cream coin with a warm edge, tipped back, flipping up out of the track; a pill for words */
+#cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:300;perspective:520px}
+#cd b{display:grid;place-items:center;font-size:calc(var(--cs,150px) * .58);font-weight:900;letter-spacing:-.03em;line-height:1;color:#141414;
+  min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:.725em;background:#FFFBF0;
+  box-shadow:0 8px 0 #D8CDB8,0 18px 24px rgba(20,20,20,.28);transform:rotateX(12deg);transform-origin:50% 100%}
+#cd.ready b{font-size:calc(var(--cs,150px) * .3);padding:0 .55em}
+#cd.go b{font-size:calc(var(--cs,150px) * .62)}
+#cd.pop b{animation:cdpop .5s cubic-bezier(.2,1.5,.35,1) both}
 #cd.go.pop b{animation:cdgo .7s cubic-bezier(.2,1.4,.35,1) both}
-@keyframes cdpop{0%{transform:rotateX(82deg) translateY(30px) scale(.55);opacity:0}35%{opacity:1}100%{transform:rotateX(16deg) scale(1)}}
-@keyframes cdgo{0%{transform:rotateX(82deg) translateY(30px) scale(.5);opacity:0}30%{opacity:1}55%{transform:rotateX(10deg) scale(1.08)}80%{transform:rotateX(14deg) scale(1);opacity:1}100%{transform:rotateX(14deg) scale(1.18);opacity:0}}
+@keyframes cdpop{0%{transform:rotateX(82deg) translateY(24px) scale(.6);opacity:0}35%{opacity:1}100%{transform:rotateX(12deg) scale(1)}}
+@keyframes cdgo{0%{transform:rotateX(82deg) translateY(24px) scale(.55);opacity:0}30%{opacity:1}55%{transform:rotateX(8deg) scale(1.08)}80%{transform:rotateX(12deg) scale(1);opacity:1}100%{transform:rotateX(12deg) scale(1.15);opacity:0}}
 .fx{position:absolute;z-index:96;pointer-events:none}
 .fx svg{width:100%;height:100%;display:block}
 .cheer{position:absolute;font-size:22px;font-weight:900;color:var(--ink);pointer-events:none;animation:cheer .8s cubic-bezier(.2,1.4,.4,1) forwards;z-index:8}

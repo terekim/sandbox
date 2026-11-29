@@ -141,7 +141,7 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='googly'){const P=Object.assign({},GOOGLY,p),wr=er*P.size,hr=wr*P.height,off=wr*(1+P.gap/2),pw=wr*P.pupil,ph=pw,
       box=(x,y0,w,h)=>`x="${r1(x-w)}" y="${r1(y0-h)}" width="${r1(w*2)}" height="${r1(h*2)}" rx="${r1(w*P.round)}" ry="${r1(h*P.round)}"`;
     e=pair(k=>{const x=cx+k*off,px=x+P.lookX*Math.max(0,wr-pw-.6),py=y+P.lookY*Math.max(0,hr-ph-.6);
-      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><circle cx="${r1(px)}" cy="${r1(py)}" r="${r1(pw)}" fill="${PAL.ink}"/>`+(P.lid?`<rect class="lid" ${box(x,y,wr+.5,hr+.5)} fill="${P.lid}" style="transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)"/>`:'')});
+      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><circle class="pupil" data-tx="${r1(Math.max(0,wr-pw-.6))}" data-ty="${r1(Math.max(0,hr-ph-.6))}" data-lx="${P.lookX}" data-ly="${P.lookY}" cx="${r1(px)}" cy="${r1(py)}" r="${r1(pw)}" fill="${PAL.ink}"/>`+(P.lid?`<rect class="lid" ${box(x,y,wr+.5,hr+.5)} fill="${P.lid}" style="transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)"/>`:'')});
     return `<g class="eyeset">${e}</g>`}
   if(kind==='sleepy')e=pair(k=>{const x=cx+k*g*1.1,r=er*1.1;return `<path d="M${r1(x-r)} ${r1(y)}A${r1(r)} ${r1(r)} 0 0 0 ${r1(x+r)} ${r1(y)}Z" fill="${ink}"/>`});
   if(kind==='glance')e=pair(k=>`<circle cx="${r1(cx+k*g+er*.9)}" cy="${r1(y-er*.2)}" r="${r1(er)}" fill="${ink}"/>`);
@@ -280,6 +280,8 @@ function critter(seed,opt={}){const R=rng(seed);
   else if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
     const tt=topper(R,{cx:rest.x,top:rest.y,W:tk==='hat'?rest.W:Wb,col,kind:tk});top=tt&&Math.abs(ang)>.5?`<g transform="rotate(${r1(ang)} ${r1(rest.x)} ${r1(rest.y)})">${tt}</g>`:tt}
   else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
+  if(top){let ox=B.topX!=null?B.topX:cx,oy=B.top;if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){ox=B.headX;oy=B.surf(B.headX)}else if(rest){ox=rest.x;oy=rest.y}
+    top=`<g class="top" data-ox="${r1(ox)}" data-oy="${r1(isFinite(oy)?oy:B.top)}">${top}</g>`}
   const fc=face(R,{lid:B.faceOn||col,mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
@@ -300,6 +302,50 @@ function startBlinking(){if(typeof document==='undefined'||root.__critBlink)retu
     if(n==null){next.set(g,t+400+Math.random()*4500);return}if(t<n)return;
     const lids=g.querySelectorAll('.lid');if(!lids.length)return;blinkOnce(lids);if(Math.random()<.16)setTimeout(()=>blinkOnce(lids),300);
     next.set(g,t+2000+Math.random()*4200)})},110)}
-if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startBlinking);else startBlinking()}
+// ---------- life: idle critters breathe, shift their weight, look around and fidget ----------
+// Many small motions on their own clocks, so nothing ever visibly loops. Applies to any critter inside an .idle element (or an svg.alive).
+const LIFE=new Map();
+function lifeAdd(sv){const bob=sv.querySelector('.bob');if(!bob)return;const r=Math.random,up=sv.querySelector('.upper'),top=sv.querySelector('.top');
+  [bob,up].forEach(e=>{if(e){e.style.transformBox='view-box';e.style.transformOrigin='100px 184px'}});
+  if(top){top.style.transformBox='view-box';top.style.transformOrigin=`${top.dataset.ox}px ${top.dataset.oy}px`}
+  const pupils=[...sv.querySelectorAll('.pupil')].map(p=>({el:p,tx:+p.dataset.tx||0,ty:+p.dataset.ty||0,lx:+p.dataset.lx||0,ly:+p.dataset.ly||0}));
+  const now=performance.now();
+  LIFE.set(sv,{bob,up,top,pupils,legs:[...sv.querySelectorAll('.leg')],lids:[...sv.querySelectorAll('.lid')],
+    ph:r()*20,br:2.3+r()*1.3,amp:.016+r()*.014,sw:4.6+r()*3.4,swA:.7+r()*1.1,
+    gx:0,gy:0,tgx:0,tgy:0,nextLook:now+400+r()*2600,nextFid:now+2200+r()*6500,tr:0,tv:0,last:0})}
+function lifeLook(L,now){const r=Math.random,p=L.pupils[0];if(!p)return;
+  if(r()<.3){L.tgx=0;L.tgy=0}else{const ax=-1-p.lx,bx=1-p.lx;L.tgx=ax+(bx-ax)*r();L.tgy=(r()*2-1)*.7-p.ly*.5}
+  if(Math.abs(L.tgx-L.gx)>.8&&r()<.4)blinkOnce(L.lids);
+  L.nextLook=now+(r()<.25?250+r()*350:900+r()*2600)}
+function lifeFidget(L,now){const r=Math.random,k=r();
+  try{if(k<.28){L.bob.animate([{transform:'translateY(0)'},{transform:'translateY(2px) scale(1.05,.94)',offset:.18},{transform:'translateY(-11px) scale(.95,1.06)',offset:.48},{transform:'translateY(1px) scale(1.06,.93)',offset:.8},{transform:'translateY(0)'}],{duration:560,easing:'ease-out',composite:'add'})}
+    else if(k<.52&&L.legs.length){const lg=L.legs[r()<.5?0:L.legs.length-1];lg.animate([{transform:'none'},{transform:'rotate(-12deg) translateY(-3px)',offset:.2},{transform:'none',offset:.4},{transform:'rotate(-10deg) translateY(-2px)',offset:.62},{transform:'none'}],{duration:620,easing:'ease-in-out'})}
+    else if(k<.72&&L.up){L.up.animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)',offset:.15},{transform:'rotate(5deg)',offset:.35},{transform:'rotate(-3deg)',offset:.55},{transform:'rotate(2deg)',offset:.75},{transform:'rotate(0)'}],{duration:520,easing:'ease-in-out',composite:'add'})}
+    else if(k<.88){L.bob.animate([{transform:'scale(1)'},{transform:'scale(.95,1.09)',offset:.4},{transform:'scale(.95,1.09)',offset:.6},{transform:'scale(1.04,.97)',offset:.85},{transform:'scale(1)'}],{duration:1100,easing:'ease-in-out',composite:'add'})}
+    else{const p=L.pupils[0];if(p){L.tgx=-1-p.lx+.1;L.tgy=0;setTimeout(()=>{L.tgx=1-p.lx-.1;blinkOnce(L.lids)},520);L.nextLook=now+1500}}}catch(e){}
+  L.nextFid=now+3800+r()*8000}
+function lifeFrame(ts){
+  if(!document.hidden){for(const [sv,L] of LIFE){if(!sv.isConnected){LIFE.delete(sv);continue}
+    const dt=L.last?Math.min(.05,(ts-L.last)/1000):.016;L.last=ts;const t=ts/1000+L.ph,TAU=Math.PI*2;
+    // breathing: in slower than out, keeps its volume
+    const bp=(t%L.br)/L.br,breath=bp<.58?.5-.5*Math.cos(Math.PI*bp/.58):.5+.5*Math.cos(Math.PI*(bp-.58)/.42);
+    const sy=1+L.amp*breath,sx=1-L.amp*.55*breath;
+    // weight shift: two rhythms that never quite line up
+    const rot=L.swA*(Math.sin(TAU*t/L.sw)*.75+Math.sin(TAU*t/(L.sw*.43)+1.3)*.25);
+    L.bob.style.transform=`scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
+    if(L.up)L.up.style.transform=`rotate(${rot.toFixed(3)}deg)`;
+    // follow through: what sits on top lags behind the sway on a soft spring
+    if(L.top){const goal=-rot*1.6-breath*2,acc=(goal-L.tr)*55-L.tv*7;L.tv+=acc*dt;L.tr+=L.tv*dt;L.top.style.transform=`rotate(${L.tr.toFixed(3)}deg)`}
+    // eyes: quick glances and holds
+    if(ts>L.nextLook)lifeLook(L,ts);
+    const k=Math.min(1,dt*20);L.gx+=(L.tgx-L.gx)*k;L.gy+=(L.tgy-L.gy)*k;
+    L.pupils.forEach(p=>{p.el.style.transform=`translate(${(L.gx*p.tx).toFixed(2)}px,${(L.gy*p.ty).toFixed(2)}px)`});
+    if(ts>L.nextFid)lifeFidget(L,ts)}}
+  requestAnimationFrame(lifeFrame)}
+function startLife(){if(typeof document==='undefined'||root.__critLife)return;root.__critLife=1;
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  const scan=()=>document.querySelectorAll('.idle svg, svg.alive').forEach(sv=>{if(!LIFE.has(sv)&&sv.querySelector('.bob'))lifeAdd(sv)});
+  scan();setInterval(scan,400);requestAnimationFrame(lifeFrame)}
+if(typeof document!=='undefined'){const go=()=>{startBlinking();startLife()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 root.CRITTERS={MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

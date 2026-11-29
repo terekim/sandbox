@@ -24,7 +24,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 | [motherlode](experiments/motherlode/) | A mining incremental to sink hours into. Dig, automate, descend through strata, collapse to prestige. Fully offline, installable. |
 | [typo-derby](experiments/typo-derby/) | The daily typing derby. Race the gang on one shared track a day, or practice offline. Installable as a PWA. |
 | [typo-derby-flat](experiments/typo-derby-flat/) | Typo Derby restyled: a new cast of hand-inked blobs and a chunky, rounded UI. Same game, separate PWA. |
-| [critters](experiments/critters/) | A seeded character generator: flat geometric bodies, dot faces, stick legs and little toppers. Every seed is a new critter; shuffle for a fresh cast. |
+| [critters](experiments/critters/) | Roll a critter and keep it. Bodies are generated from math, every critter gets googly eyes and two legs, and your collection saves on your device or travels with a save link. |
 | [type-a-saurus](experiments/type-a-saurus/) | Typing race with hand-drawn blob runners and little stories to type. Quick races, a daily story, and online lobbies filled out by AI typists. Installable, works offline. |
 | [typo-derby-doodle](experiments/typo-derby-doodle/) | The blob gang in a calm, editorial layout: big character hero, open paper, thin rules, Bricolage Grotesque type. |
 

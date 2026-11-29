@@ -175,8 +175,10 @@ svg{overflow:visible}
 #ln .rest{color:var(--ink)}
 #ln.roll{animation:roll .25s cubic-bezier(.2,.8,.3,1)}
 @keyframes roll{from{transform:translateY(14px);opacity:.4}}
-#tapHint{display:none;margin-top:10px;padding:12px;border-radius:14px;background:var(--ink);color:#fff;text-align:center;font-size:17px;font-weight:800;animation:nudge 1.4s ease-in-out infinite}
-#race.nokb #tapHint{display:block}
+/* keyboard down: the quit button becomes a keyboard button (the whole screen brings the keyboard back up anyway) */
+.hud .quit .kb{display:none}
+#race.nokb .hud .quit{background:var(--ink);animation:nudge 1.4s ease-in-out infinite}
+#race.nokb .hud .quit .x{display:none}#race.nokb .hud .quit .kb{display:block}
 #ln2{margin-top:4px;font-size:15px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint{font-size:15px;color:var(--mute);margin-top:6px}
 
@@ -258,14 +260,14 @@ svg{overflow:visible}
 <!-- ===================== RACE ===================== -->
 <div id="race" class="off">
   <div class="hud">
-    <button class="quit" id="quit" aria-label="Quit race"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button class="quit" id="quit" aria-label="Quit race"><svg class="x" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg><svg class="kb" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17 9.5h.01M6.5 12.5h.01M10 12.5h.01M13.5 12.5h.01M17 12.5h.01M8 15.5h8" stroke-width="2.2"/></svg></button>
     <div class="stat"><b id="hPlace">–</b> place</div><div class="stat"><b id="hWpm">0</b> wpm</div><div class="grow"></div>
     <div class="mode"><span id="hMode">Quick race</span><br><span id="hTime">0:00</span></div>
   </div>
   <section id="track"><div id="lanes"></div><div id="runners"></div><div id="youTag"><b>You</b><i></i></div><div id="cd" class="off"><b id="cdN"></b></div></section>
   <section class="panel" id="panel">
     <div class="meta"><span id="m1"></span><span id="m2"></span></div>
-    <div id="ln"></div><div id="ln2"></div><div id="tapHint">Tap here to bring up your keyboard</div>
+    <div id="ln"></div><div id="ln2"></div>
   </section>
 </div>
 <input id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Type the story here">
@@ -578,7 +580,7 @@ function render(){if(!G)return;
   $('#ln').classList.toggle('miss',G.miss);
   $('#ln2').textContent=G.done?'':nx?nx:'the end';
   const focused=document.activeElement===$('#inp');
-  $('#race').classList.toggle('nokb',!focused&&!G.done&&COARSE);
+  $('#race').classList.toggle('nokb',!focused&&!G.done&&COARSE);$('#quit').setAttribute('aria-label',!focused&&!G.done&&COARSE?'Show keyboard':'Quit race');
   $('#m1').innerHTML=waiting?'Fingers on the keys…':`line ${G.li+1} of ${G.lines.length}${nx?'':' · the punchline'}`;
   $('#m2').innerHTML=G.streak>=15?`<span class="hot">${G.streak} in a row</span>`:'';
   const st=standings(),rk=st.findIndex(r=>r.me)+1;$('#hPlace').textContent=G.run?sfx(rk):'–';tagRank(rk);$('#hWpm').textContent=wpmNow();
@@ -720,7 +722,7 @@ function matchField(roster,seed){const r=rng(seed*7+3),avg=avgWpm(),m=[];let v=.
 function simLobby(mode,story,seed,practice){G=null;$('#race').classList.add('off');const t=now();
   const roster=matchField(aiRoster(0,{seed,open:t+300,span:5200,n:19+(seed%5)}),seed).map((a,i)=>({...a,readyAt:a.joinAt+500+(i%7)*450}));
   SIM={mode,story,seed,practice,end:t+12000,roster};enterLobby()}
-function simGo(){const S=SIM;if(!S)return;SIM=null;clearTimeout(simT);newRace(S.mode,S.story,{startAt:now()+3700,ai:S.roster,practice:S.practice})}
+function simGo(){const S=SIM;if(!S)return;SIM=null;clearTimeout(simT);newRace(S.mode,S.story,{startAt:now()+4400,ai:S.roster,practice:S.practice})}
 function simTick(){clearTimeout(simT)}  // quick and daily never start on their own: your Ready up tap is what opens the keyboard
 function goHome(){G=null;SIM=null;clearTimeout(simT);inp.blur();clearLobby();$('#race').classList.add('off');drawStart();show('start');placeInp()}
 
@@ -801,7 +803,7 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
     return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('')};
   const rb=$('#readyBtn');if(!LREADY)rb.disabled=SIM?ppl.length<2:false;placeInp();
   $('#lobNote').textContent=SIM?(SIM.mode==='daily'?"Everyone gets today's story and the same AI racers.":'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
-function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,900)}
+function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,120)}
 $('#readyBtn').addEventListener('click',()=>{inp.focus({preventScroll:true});doReady()});
 $('#plist').addEventListener('click',e=>{if(e.target.closest('#meCard')){rename();drawLobby()}});
 $('#lobLeave').onclick=()=>{NET.leave();goHome()};

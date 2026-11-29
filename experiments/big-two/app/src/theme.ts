@@ -24,7 +24,7 @@ export const F = {
   uiHeavy: "BricolageGrotesque_800ExtraBold",
   face: "Fraunces_600SemiBold",
   faceHeavy: "Fraunces_800ExtraBold",
-  sign: "Nunito_900Black", // rounded ends, like the mark: room codes and the Pass stamp
+  sign: "BlackHanSans_400Regular", // heavy, flat cut sign lettering: the logo, room codes and the Pass stamp
 };
 
 const AVATARS = ["#f2b43a", "#e98a72", "#9fd3c3", "#fbf6ea", "#f2a7c3", "#9ccaf0", "#d8e28a"];

@@ -96,7 +96,7 @@ function legs(R,o){const {cx,b,W,col,len}=o,kind=o.kind;if(kind==='none')return'
   if(kind==='walk'){const w=Math.max(9,W*.13),sp=W*.16;
     return hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-4)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-4)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}
   if(kind==='stub'){const w=Math.max(8,W*.11),sp=W*.18;
-    return [-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-4)}V${r1(b+len)}h${r1(k*w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}
+    return [-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-4)}V${r1(b+len)}h${r1(w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}
   return''}
 function arms(R,o){const {cx,y,half,col,kind}=o;if(kind==='none')return'';const lc=o.legCol;
   if(kind==='wave'){return `<path d="M${r1(cx-half+3)} ${r1(y)}l-12 10M${r1(cx+half-3)} ${r1(y)}l12 -14" fill="none" stroke="${lc}" stroke-width="3.4" stroke-linecap="round"/>`}

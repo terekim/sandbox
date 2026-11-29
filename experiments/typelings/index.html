@@ -137,11 +137,11 @@ svg{overflow:visible}
 #youTag.up b{background:var(--go)}#youTag.up i{border-top-color:var(--go)}
 #youTag.pop b{animation:tagpop .35s cubic-bezier(.2,1.6,.4,1)}
 @keyframes tagpop{40%{transform:scale(1.18)}}
-/* countdown: a cream coin with a warm edge, tipped back, flipping up out of the track; a pill for words */
+/* countdown: an ink coin with cream text, matching the black tag and buttons, tipped back, flipping up out of the track; a pill for words */
 #cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:300;perspective:520px}
-#cd b{display:grid;place-items:center;font-size:calc(var(--cs,150px) * .58);font-weight:900;letter-spacing:-.03em;line-height:1;color:#141414;
-  min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:.725em;background:#FFFBF0;
-  box-shadow:0 8px 0 #D8CDB8,0 18px 24px rgba(20,20,20,.28);transform:rotateX(12deg);transform-origin:50% 100%}
+#cd b{display:grid;place-items:center;font-size:calc(var(--cs,150px) * .58);font-weight:900;letter-spacing:-.03em;line-height:1;color:#FFFBF0;
+  min-width:1.45em;height:1.45em;padding:0 .3em;border-radius:.725em;background:#141414;
+  box-shadow:0 8px 0 #000,0 18px 24px rgba(20,20,20,.32);transform:rotateX(12deg);transform-origin:50% 100%}
 #cd.ready b{font-size:calc(var(--cs,150px) * .3);padding:0 .55em}
 #cd.go b{font-size:calc(var(--cs,150px) * .62)}
 #cd.pop b{animation:cdpop .5s cubic-bezier(.2,1.5,.35,1) both}

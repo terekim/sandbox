@@ -75,7 +75,7 @@ function legs(R,o){const {cx,b,W,col,len}=o,kind=o.kind;if(kind==='none')return'
   if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=W*(.14+R()*.1),bend=(R()-.5)*10,foot=5+R()*3;
     return [-1,1].map(k=>`<path d="M${r1(cx+k*sp)} ${r1(b-2)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
   if(kind==='walk'){const w=Math.max(9,W*.13),sp=W*.16;
-    return `<path d="M${r1(cx-sp)} ${r1(b-4)}L${r1(cx-sp-len*.35)} ${r1(b+len*.6)}L${r1(cx-sp-len*.05)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/><path d="M${r1(cx+sp)} ${r1(b-4)}L${r1(cx+sp+len*.25)} ${r1(b+len*.5)}L${r1(cx+sp+len*.45)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`}
+    return `<path d="M${r1(cx-sp)} ${r1(b-4)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/><path d="M${r1(cx+sp)} ${r1(b-4)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`}
   if(kind==='stub'){const w=Math.max(8,W*.11),sp=W*.18;
     return [-1,1].map(k=>`<path d="M${r1(cx+k*sp)} ${r1(b-4)}V${r1(b+len)}h${r1(k*w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
   return''}

@@ -141,7 +141,7 @@ function Opponent({ seat, s }: { seat: number; s: GameView }) {
         </View>
       )}
       {s.mode !== "public" && <Text style={styles.score}>{fmt(p.score)}</Text>}
-      {p.passed && <Animated.View entering={FadeIn.duration(140)} style={styles.passTag}><Text style={styles.passText}>PASS</Text></Animated.View>}
+      {p.passed && <Animated.View entering={FadeIn.duration(140)} style={[styles.passTag, pos === 3 ? styles.passTagInner : styles.passTagOuter]}><Text style={styles.passText}>PASS</Text></Animated.View>}
     </View>
   );
 }
@@ -237,8 +237,10 @@ const styles = StyleSheet.create({
   score: { fontFamily: F.uiBold, fontSize: 12, color: C.muted },
   place: { height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: C.gold, justifyContent: "center" },
   placeText: { fontFamily: F.uiHeavy, fontSize: 13, color: C.goldInk },
-  passTag: { position: "absolute", top: 2, left: 62, backgroundColor: C.card, borderRadius: 3, borderWidth: 1.5, borderColor: C.red, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: "-5deg" }] },
-  passText: { fontFamily: F.sign, fontSize: 13, letterSpacing: 1.2, color: C.red },
+  passTag: { position: "absolute", top: 2, backgroundColor: C.card, borderRadius: 3, borderWidth: 1.5, borderColor: C.red, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: "-5deg" }] },
+  passText: { fontFamily: F.sign, fontSize: 14, letterSpacing: 1, color: C.red },
+  passTagOuter: { left: 62 },
+  passTagInner: { right: 62, transform: [{ rotate: "5deg" }] }, // the right hand seat: stamp on the table side, not off screen
   brand: { flexDirection: "row", alignItems: "center", gap: 8, marginRight: "auto", paddingLeft: 6 },
   bar: { width: 56, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   barFill: { height: 3, backgroundColor: C.gold, borderRadius: 2 },

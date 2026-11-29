@@ -78,6 +78,11 @@ svg{overflow:visible}
 .clock b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
 .yard{position:relative;margin-top:14px;height:240px;border-radius:24px;background:#BFE0F5;overflow:hidden}
 .yard .who{position:absolute;bottom:4%;width:84px;height:84px;transition:left .45s cubic-bezier(.2,1.2,.4,1)}
+.yard .bub{position:absolute;left:0;bottom:100%;margin-bottom:2px;background:#fff;color:var(--ink);font-size:12px;font-weight:800;padding:5px 9px;border-radius:12px;white-space:nowrap;z-index:30;box-shadow:0 2px 6px rgba(20,20,20,.12);animation:bubIn .25s cubic-bezier(.2,1.5,.4,1) both}
+.yard .bub::after{content:"";position:absolute;left:var(--tail,50%);top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#fff}
+.yard .bub.out{animation:bubOut .2s ease-in forwards}
+@keyframes bubIn{from{transform:translateY(6px) scale(.6);opacity:0}}
+@keyframes bubOut{to{transform:translateY(-4px) scale(.9);opacity:0}}
 .yard .who.me{width:100px;height:100px;bottom:12%;z-index:20!important}
 .yard .who.in{animation:popIn .45s cubic-bezier(.2,1.5,.4,1) both}
 .yard .who.jump .bob{animation:jump .5s cubic-bezier(.2,1.4,.4,1)}
@@ -530,7 +535,7 @@ function others(){const hum=G.mode!=='online'?[]:Object.values(NET.peers).filter
 // ---------- AI typists ----------
 // Generated from the round number, so every real player in a round sees the same AI racers.
 const AI_NAMES=[...C.NAMES.twin,...C.NAMES.cozy,...C.NAMES.human];
-const AI_SAY=['gl','gl hf','lets gooo','ready','my thumbs are warm','one more','rematch me','zoom','hi everyone','typing with one hand lol','coffee first','i got this'];
+const AI_SAY=['i stretched for this','please go slow','my mom is watching','kevin isnt here yet','is this the line for snacks','gl everyone except gary','i only know the home row','warming up my thumbs','first race and my last','who keeps saying synergy','i brought orange slices','do we get medals','im here for the bunting','lets keep it casual','no pressure but i trained','just happy to be here','where is the finish line','i type with my elbows','hydrated and humble','i peaked in the warm up','my keyboard is sticky','anyone else nervous','this is cardio right','i read the terms'];
 function aiRoster(round,o={}){
   const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),out=[];
   for(let i=0;i<n;i++){let nm;do{nm=AI_NAMES[Math.floor(r()*AI_NAMES.length)]}while(used.has(nm));used.add(nm);
@@ -538,7 +543,7 @@ function aiRoster(round,o={}){
     const joinAt=o.n?open+span*(i+.2+r()*.6)/n:open+r()*span,leaves=!o.n&&i>=3&&r()<.18;
     out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:(r(),nm),seed:Math.floor(r()*4294967295),
       wpm,err:.008+r()*.05,tseed:Math.floor(r()*1e9),joinAt,leaveAt:leaves?joinAt+4000+r()*20000:Infinity,
-      say:r()<.5?AI_SAY[Math.floor(r()*AI_SAY.length)]:'',sayAt:joinAt+(o.n?300:1500)+r()*(o.n?900:6000)})}
+      say:r()<.6?AI_SAY[Math.floor(r()*AI_SAY.length)]:'',sayAt:joinAt+(o.n?600:1500)+r()*(o.n?9000:9000)})}
   return out}
 const aiHere=(a,t)=>t>=a.joinAt&&t<a.leaveAt;
 // a person typing: uneven key gaps, slower at spaces, the odd hesitation, typos cost a fix
@@ -718,9 +723,9 @@ function lobbyTick(){clearTimeout(lobT);if($('#lobby').classList.contains('off')
 let yardEl={},SEEN=new Set(),LSIG='';
 function clearLobby(){yardEl={};SEEN=new Set();LSIG='';$('#yard').querySelectorAll('.who').forEach(e=>e.remove())}
 function lobbyPeople(){const t=now(),me={id:'me',name:SV.name,me:true,ready:LREADY,seed:SV.seed};
-  if(SIM)return[me,...SIM.roster.filter(a=>t>=a.joinAt).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.readyAt,say:t>a.sayAt&&t<a.sayAt+5000?a.say:''}))];
+  if(SIM)return[me,...SIM.roster.filter(a=>t>=a.joinAt).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.readyAt,sayAt:a.sayAt,say:t>a.sayAt&&t<a.sayAt+3200?a.say:''}))];
   const hum=Object.values(NET.peers).filter(p=>p.ph==='lobby').map(p=>({id:p.id,name:p.name,seed:p.seed||hash(p.id),ready:!!p.rd}));
-  const ais=aiRoster(roundNo(t)+1).filter(a=>aiHere(a,t)).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.joinAt+1500+(hash(a.id)%5000),say:t>a.sayAt&&t<a.sayAt+6000?a.say:''}));
+  const ais=aiRoster(roundNo(t)+1).filter(a=>aiHere(a,t)).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.joinAt+1500+(hash(a.id)%5000),sayAt:a.sayAt,say:t>a.sayAt&&t<a.sayAt+3200?a.say:''}));
   return[me,...hum,...ais]}
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard'),W=yard.clientWidth||340;paintScene('#yardScene',W,yard.clientHeight,{horizon:.38,track:[.87,1.02],bunting:.09,seed:5});
@@ -738,6 +743,17 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
     if(ri===0){const nL=Math.ceil(n/2),left=i<nL,j=left?i:i-nL,cnt=left?nL:Math.max(1,n-nL),span=W/2-60;x=(left?0:W/2+60)+(j+.5)*span/cnt-R.sz/2}
     else x=(i+.5)*W/n-R.sz/2+jit;
     el.style.left=Math.max(-R.sz*.2,Math.min(W-R.sz*.8,x)).toFixed(1)+'px';el.style.width=el.style.height=R.sz+'px';el.style.bottom=R.bt+'%';el.style.zIndex=String(10-ri)});
+  // chatter: the two most recent lines pop up as speech bubbles over their typelings
+  // chatter: up to two speech bubbles at once, never overlapping (fading ones count too), always inside the field
+  const yr=yard.getBoundingClientRect(),spans=[...yard.querySelectorAll('.bub.out')].map(e=>{const r=e.getBoundingClientRect();return[r.left-yr.left,r.right-yr.left]});
+  const span=p=>{const el=yardEl[p.id],c=(parseFloat(el.style.left)||0)+el.offsetWidth/2,w=p.say.length*6.6+24,l=Math.max(4,Math.min(W-w-4,c-w/2));return[l,l+w,c]};
+  const talking=new Map();
+  ppl.filter(p=>p.say&&yardEl[p.id]).sort((a,b)=>(b.sayAt||0)-(a.sayAt||0)).forEach(p=>{if(talking.size>=2)return;const [l,r,c]=span(p);
+    if(spans.every(([a,b])=>r+8<a||l-8>b)){talking.set(p.id,[l,c]);spans.push([l,r])}});
+  shown.forEach(p=>{const el=yardEl[p.id];if(!el)return;let bb=el.querySelector('.bub:not(.out)');
+    if(talking.has(p.id)){if(!bb||bb.dataset.t!==p.say){if(bb){bb.classList.add('out');setTimeout(()=>bb.remove(),200)}bb=document.createElement('div');bb.className='bub';bb.dataset.t=p.say;bb.textContent=p.say;el.appendChild(bb)}
+      const [l,c]=talking.get(p.id),ex=parseFloat(el.style.left)||0;bb.style.left=(l-ex)+'px';bb.style.setProperty('--tail',(c-l)+'px')}
+    else if(bb){bb.classList.add('out');setTimeout(()=>bb.remove(),200)}});
   shown.forEach(p=>{const el=yardEl[p.id];
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;
@@ -747,9 +763,9 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
   $('#lobCount').textContent=SIM?(LREADY?'Go!':'You'):`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;$('#lobClockEye').textContent=SIM?'Starts with':'Starts in';
   $('#lobState').textContent=left<4000?'get set':LREADY?'you are ready':'waiting';
   // only rebuild the list when someone arrives, leaves, readies up or says something
-  const sig=ppl.map(p=>p.id+(p.ready?1:0)+(p.say||'')+p.name).join('|');if(sig!==LSIG){LSIG=sig;
+  const sig=ppl.map(p=>p.id+(p.ready?1:0)+p.name).join('|');if(sig!==LSIG){LSIG=sig;
   $('#plist').innerHTML=ppl.map(p=>{const nw=!SEEN.has(p.id);SEEN.add(p.id);
-    return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.say?esc(p.say):p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('')};
+    return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('')};
   const rb=$('#readyBtn');if(!LREADY)rb.disabled=SIM?ppl.length<2:false;placeInp();
   $('#lobNote').textContent=SIM?(SIM.mode==='daily'?"Everyone gets today's story and the same AI racers.":'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
 function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,900)}

@@ -9,18 +9,18 @@
 <title>Typelings</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800;900&display=swap">
 <script src="../critters/critters.js"></script>
 <style>
 /* Typelings: a typing race of critters. Cool white world, flat UI, the critters bring the color. */
 :root{
   --bg:#F4F5F7;--card:#FFFFFF;--ink:#141414;--mute:#7C808A;--faint:#B5B9C2;--line:#E3E6EB;--ground:#E9EBEF;--lane:#DEE1E6;
   --go:#6A9E45;--goSoft:#E4F0DC;--bad:#E8343A;--badSoft:#FBE1E2;--gold:#F2C62C;--me:#57A6DC;--meSoft:#E2F0FA;
-  --f:Nunito,ui-rounded,system-ui,sans-serif;
+  --f:Outfit,ui-rounded,system-ui,sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden],.off{display:none!important}
-html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--f);font-weight:800;overflow:hidden;overscroll-behavior:none;
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:var(--f);font-weight:600;overflow:hidden;overscroll-behavior:none;
   -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 svg{overflow:visible}
@@ -50,7 +50,7 @@ svg{overflow:visible}
 
 /* ---------- start ---------- */
 .mark{display:flex;align-items:baseline;justify-content:space-between}
-.word{font-size:42px;font-weight:900;letter-spacing:-.045em;line-height:1}
+.word{font-size:42px;font-weight:800;letter-spacing:-.02em;line-height:1}
 .word i{font-style:normal;color:var(--me)}
 .best{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
 .tagline{margin-top:6px;font-size:15px;color:var(--mute)}
@@ -135,6 +135,7 @@ svg{overflow:visible}
 @keyframes shake{25%{transform:translateX(-6px)}55%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
 .meta{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .meta .hot{color:var(--bad)}
+#ln,#ln2{font-variant-ligatures:none}
 #ln{margin-top:6px;font-size:clamp(22px,6.4vw,30px);line-height:1.3;font-weight:900;letter-spacing:-.01em;min-height:1.3em}
 #ln .dn{color:var(--faint)}
 #ln .nx{border-radius:6px;background:var(--goSoft);box-shadow:inset 0 -3px 0 var(--go);padding:0 2px;margin:0 -1px}
@@ -252,27 +253,6 @@ ensureMe();
 const svgOf=(seed,o)=>C.critter(seed>>>0,o).svg;
 const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
 
-const STORIES=[
- ['The green critter pushed a boulder','He called it a startup','Investors loved the vision','Nobody asked what it did','It rolled downhill at a loss','He raised another round'],
- ['The blue critter posted his run','Five am grind no days off','He ran for twelve seconds','Then wrote a thread about it','Ten lessons from my jog','Lesson one was coffee'],
- ['The track added a subscription','Premium lanes are a bit faster','Free lanes now have ads','The finish line is paywalled','You can see it for a small fee','Winning is a monthly plan'],
- ['Management gathered the critters','They announced a mandatory fun run','Attendance would be tracked','The prize was a slice of pizza','It was shared by everyone','Morale has never been higher'],
- ['The cactus became an influencer','It posted thirst traps daily','Mostly about water','Brands sent it free hats','Every hat got punctured','It called this content'],
- ['A critter took a typing course','It promised ninety words a minute','He learned the word synergy','He typed it forty times','His manager wept with joy','He was promoted on the spot'],
- ['The orange critter bought smart shoes','They track every single step','Then sell them to advertisers','Now billboards know his stride','He jogged past one that said','We noticed you limp'],
- ['The purple critter read the terms','All four hundred pages','Page three hundred said','We own your left shoe','He was not wearing shoes','Legal is still confused'],
- ['The race got a new sponsor','It was a sleep app','They paid us to run slower','Everyone yawned at the start','The winner finished in a week','Well rested and on brand'],
- ['The blue critter had a meeting','It could have been an email','The email could have been a nod','The nod could have been nothing','He nodded anyway','His calendar is now full'],
- ['The boulder joined a retreat','It learned to let things roll','It practiced mindful rolling','It rolled into the gift shop','The crystals were not cheap','It found inner peace and debt'],
- ['The finish line became a startup','It pivoted to a starting line','Then to a lifestyle brand','Now it only sells line merch','Nobody finishes anything','The vibes are immaculate'],
- ['Grandma critter got a smartphone','Everyone said she would struggle','She mastered it in a day','Now she runs three podcasts','She calls the kids out of touch','They call her for tech support'],
- ['A speed bump launched a coin','It was called BumpCoin','Its value went up and down','Mostly down','Just like a speed bump','Holders say it is a long game'],
- ['An AI wrote the race rules','Rule one run very fast','Rule two do not run fast','Rule three see rule one','Everyone froze in confusion','The AI called it a success'],
- ['The sun raised the rent on shade','One small cactus shadow','Now costs four hundred a month','Utilities not included','The critters were priced out','They now live in a puddle'],
- ['The blue critter kept his streak','He typed every single day','He forgot why he started','The app sent a guilt alert','He types out of pure fear','Day four hundred and counting'],
- ['The green critter networked hard','He shook every hand on the track','He handed out business cards','The cards said boulder guy','Nobody called him back','The boulder got three offers'],
- ['The track hired a consultant','He billed by the lap','He recommended more laps','And a second consultant','The second one agreed','The track is now just invoices'],
- ['Lap one I felt amazing','Lap two I felt fine','Lap three I checked my phone','I had a new notification','It said you are falling behind','It was from my watch']];
 const storyLen=st=>st.join(' ').length;
 
 // ---------- days and rounds ----------
@@ -282,6 +262,82 @@ const yesterKey=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d
 const ROUND=(+new URLSearchParams(location.search).get('round')||90)*1000,RACE_MAX=Math.min(75000,ROUND*.85);
 const roundNo=t=>Math.floor(t/ROUND),roundStart=n=>n*ROUND;
 const rng=seed=>()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+
+// everyday races: small critter tragedies, the game noticing you, modern life, race day, slow burns
+const STORIES=[
+ ['A typeling found a puddle','It looked very deep','It was two inches','He told everyone it was deep','Nobody checked','He is now a lifeguard'],
+ ['A typeling learned to whistle','It took eleven years','He whistled once at a party','Nobody heard it','He went home happy','That was enough'],
+ ['A typeling got a tiny hat','It did not fit','It sat on one ear','He wore it every day','People called it a look','It was a look'],
+ ['The smallest typeling joined the team','They gave him the big flag','He could not see','He ran the wrong way','The crowd cheered anyway','He took a bow'],
+ ['A typeling dropped his snack','It rolled under the bench','He stared at it for an hour','A pigeon took it','He respected the pigeon','Life goes on'],
+ ['You are typing this right now','Your fingers are doing great','Your posture is not','Sit up a little','There you go','We will not mention it again'],
+ ['This line is easy','This one is also easy','This one is a bit longer than you expected it to be','Sorry about that','This one is short again','You did fine'],
+ ['Somewhere a typeling is faster than you','It does not have thumbs','Nobody knows how it types','It does not know either','Do not think about it','Keep going'],
+ ['You missed a letter earlier','We all saw it','Nobody said anything','Your typeling saw too','It still believes in you','Mostly'],
+ ['The word banana is coming up','Get ready','Not yet','Almost','Banana','Nailed it'],
+ ['I bought a plant to feel calm','It needs water every day','I now feel watched','It grew a new leaf','It was showing off','We do not speak anymore'],
+ ['My phone says I walked nine steps','Seven were to the fridge','Two were back','It sent me a trophy','I put it on the fridge','That was eleven steps'],
+ ['I set an alarm for six','Another for six ten','And one for six twenty','I woke up at nine','All three were disappointed','I felt very rested'],
+ ['I joined a gym in January','I went twice','Once to sign up','Once to cancel','The second visit had more cardio','I count it'],
+ ['My smart fridge learned my habits','It orders cheese on Tuesdays','I never told it about Tuesdays','We have an understanding','It is a great listener','The milk is still expired'],
+ ['I said I would start the book tonight','I read the back cover','Then the first page twice','Then my phone for an hour','I put a bookmark on page one','Progress'],
+ ['The race was delayed for weather','The weather was fine','The organizers were tired','They called it weather','Everyone accepted this','Honestly a good call'],
+ ['The starting gun was a balloon','Someone sat on it early','Half the racers left','The other half had snacks','The snack group won','By a lot'],
+ ['The finish ribbon was too tight','The winner bounced off it','Second place went under it','Officials argued for an hour','They gave out two medals','Both were chocolate'],
+ ['The race had a warm up','It was longer than the race','Three racers pulled a muscle','One fell asleep','The race took nine seconds','Great warm up though'],
+ ['The crowd brought signs','One said go fast','One said go faster','One said who is Kevin','There is no Kevin','Kevin won'],
+ ['The snail entered the race','Everyone laughed','The snail did not finish','Nobody was surprised','The snail had a lovely time','Results are not everything apparently'],
+ ['The tortoise asked for a rematch','The hare said sure','The hare stopped for a nap again','The tortoise also napped','Nobody finished','Both say they won'],
+ ['A typeling trained for a year','He ate well and slept well','He stretched every morning','On race day he tripped at the start','He finished anyway','Personal best for tripping']];
+
+// the daily story follows the calendar: a holiday or event first, otherwise the weekday, the month or the season
+const WEEKDAYS={
+ Sunday:['Sunday is for resting','Your typeling has rested twice','It is thinking about Monday','Do not think about Monday','Think about snacks','Much better'],
+ Monday:['It is Monday again','Somehow','The coffee is working slowly','Your typeling is wearing a tie','Nobody asked it to','It is just that kind of day'],
+ Tuesday:['Tuesday has no reputation','It is not Monday','It is not Friday','It just shows up','It does its job','Respect to Tuesday'],
+ Wednesday:['It is the middle of the week','You can see Friday from here','Barely','Squint a little','There it is','Keep walking'],
+ Thursday:['Thursday is basically Friday','Do not tell Friday','Friday is sensitive about it','Thursday knows','Thursday has always known','Act natural'],
+ Friday:['It is finally Friday','Your typeling put on fun socks','It has no feet for socks','It wears them anyway','That is the Friday spirit','Weekend loading'],
+ Saturday:['Saturday had big plans','Laundry and a run and a nap','The nap went first','Then a second nap','The laundry is still waiting','It is used to this']};
+const MONTHS={
+ January:['New year new typeling','Same typeling actually','But with goals now','Goal one type faster','Goal two drink water','Goal three see goal one'],
+ February:['February is very short','Nobody knows why','It is not in a hurry','It just ran out of days','Very relatable','Moving on'],
+ March:['March is very windy','Your typeling weighs almost nothing','This is a problem','It is now in the next town','It sent a postcard','Wish you were here'],
+ April:['April brings a lot of rain','Your typeling brought an umbrella','It is the size of a coin','It keeps one eye dry','The other eye is fine','Probably'],
+ May:['May is the nicest month','Everyone says so','It is getting a big head','It asked for an extra day','The calendar said no','May is sulking a little'],
+ June:['June is here','The days are very long','Your typeling stayed up late','It is tired now','It regrets nothing','Well a little'],
+ July:['It is the middle of summer','The ice cream truck is here','Your typeling ran after it','The fastest it has ever run','Personal best','Also ice cream'],
+ August:['August is too hot to type','And yet here we are','Typing','In August','Sweating slightly','Respect'],
+ September:['September means routine','Bedtimes are back','Lunches are packed','Your typeling packed a lunch','It was just a cookie','Balanced in its own way'],
+ October:['October is spooky','Your typeling dressed as a ghost','It used a sheet','It could not see','It walked into a pole','Very spooky'],
+ November:['November is cozy','The blankets are out','Your typeling built a fort','It is not coming out','It runs the fort now','Taxes are one cookie'],
+ December:['December is busy','Lists are made','Lists are lost','New lists are made','Your typeling made a list of lists','Very organized']};
+const SEASONS={
+ Spring:['Spring has arrived','The flowers are back','So are the allergies','Your typeling sneezed mid race','It still came third','Bless you'],
+ Summer:['It is very hot outside','The track is basically a pan','Your typeling wore sunscreen','Only on its nose','Typelings do not have noses','It is the thought that counts'],
+ Autumn:['The leaves are falling','Your typeling is catching them','It caught one','It is very proud','It will keep this leaf forever','It lost the leaf'],
+ Winter:['It is cold out','Your typeling wears three scarves','It cannot see','It cannot really move','It is extremely warm','Worth it']};
+const EVENTS={
+ '1-1':['New Year',['It is a brand new year','Your typeling made a resolution','Be more on time','It is already late','By eight minutes','There is always next year']],
+ '2-14':['Valentines Day',['It is Valentines Day','Your typeling wrote a card','It said you are so fast','It was for the finish line','They have a history','Love is complicated']],
+ '2-29':['Leap Day',['Today only exists sometimes','Your typeling is not sure it is real','It pinched itself','It does not have hands','It is still not sure','Type fast before it ends']],
+ '3-14':['Pi Day',['Today is pie day','Not the math one','Well also the math one','Your typeling brought a pie','It ate the pie','The math was fine']],
+ '4-1':['April Fools',['Today is April Fools','This race is very serious','There are no tricks today','The finish line is real','Mostly','Good luck']],
+ '4-22':['Earth Day',['Today is Earth Day','Your typeling planted a seed','It watered it twice','It waited all afternoon','Nothing yet','Trees are very slow typists']],
+ '10-31':['Halloween',['Happy Halloween','Your typeling is a ghost again','Same sheet as last year','Still cannot see','Still walked into the pole','Tradition matters']],
+ '12-24':['Holiday Eve',['It is the night before the holidays','Your typeling is too excited to sleep','It counted sheep','The sheep counted back','Now nobody is sleeping','It is a party now']],
+ '12-25':['Holidays',['It is the holidays','Your typeling wrapped a present','It wrapped itself by accident','It is under the tree now','Someone will open it soon','Surprise']],
+ '12-31':['New Years Eve',['Last race of the year','Your typeling is staying up for midnight','It is nine thirty','It is asleep','It will say it saw the fireworks','We will let it']]};
+const THANKS=['Today is for being thankful','Your typeling is thankful for snacks','And naps','And you','Mostly snacks','But you are on the list'];
+const FRI13=['It is Friday the thirteenth','Your typeling is being careful','It avoided three ladders','And a black cat','The cat was very nice','Unlucky for the ladders'];
+const SEASON_OF=m=>m<2||m===11?'Winter':m<5?'Spring':m<8?'Summer':'Autumn';
+function dailyStory(d=new Date()){const m=d.getMonth(),day=d.getDate(),wd=d.getDay(),ev=EVENTS[`${m+1}-${day}`];
+  if(ev)return{title:ev[0],story:ev[1]};
+  if(m===10&&wd===4&&day>=22&&day<=28)return{title:'Thanksgiving',story:THANKS};
+  if(wd===5&&day===13)return{title:'Friday the 13th',story:FRI13};
+  const k=((dayNum(d)%3)+3)%3,wn=Object.keys(WEEKDAYS)[wd],mn=Object.keys(MONTHS)[m],sn=SEASON_OF(m);
+  return k===0?{title:wn,story:WEEKDAYS[wn]}:k===1?{title:mn,story:MONTHS[mn]}:{title:sn,story:SEASONS[sn]}}
+
 
 // ---------- screens and the keyboard ----------
 function show(id){['start','lobby','results'].forEach(p=>$('#'+p).classList.toggle('off',p!==id));if(id)$('#'+id).scrollTop=0}
@@ -307,7 +363,7 @@ function drawStart(){ensureMe();
   $('#meEye').textContent=SV.raced?'your typeling':'meet your typeling';
   const st=$('#stage');paintScene('#startScene',st.clientWidth,st.clientHeight,{horizon:.5,track:[.7,.97],lines:[.835],bunting:.1,seed:3});
   const done=SV.daily&&SV.daily.day===dayKey();
-  $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:`story #${dayNum()}`;
+  $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:dailyStory().title;
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
   $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:SV.raced?'':'Not feeling this one? Shuffle until you love it.'}
 function rollNew(){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();$('#hero').innerHTML=svgOf(SV.seed);$('#meName').textContent=SV.name;wave();tone(700+Math.random()*120,.06,.03)}
@@ -376,7 +432,7 @@ function newRace(mode,story,opts={}){
   G.ai=opts.ai.map(a=>({...a,tl:aiTimeline(a,story.join(' '))}));
   show(null);$('#race').classList.remove('off','racing');fitRace();
   setRunner(0,SV.seed);LANES.forEach((L,i)=>{L.d=0;if(i&&L.el)L.el.classList.add('off');L.el&&L.el.classList.add('set')});
-  $('#hMode').textContent=mode==='daily'?`Daily #${dayNum()}${G.practice?' · practice':''}`:mode==='online'?'Online':'Quick race';
+  $('#hMode').textContent=mode==='daily'?`Daily · ${dailyStory().title}${G.practice?' · practice':''}`:mode==='online'?'Online':'Quick race';
   inp.focus({preventScroll:true});placeInp();scrollTo(0,0);layoutTrack();laneSync();render();startLoop()}
 const myP=()=>G.done?1:(G.lines.slice(0,G.li).join(' ').length+(G.li?1:0)+G.typed.length)/G.len;
 const cur=()=>G.lines[G.li]||'',nxt=()=>G.lines[G.li+1];
@@ -502,10 +558,10 @@ function showResults(){if(!G)return;LANES[0].el&&LANES[0].el.classList.remove('w
   const st=standings(),place=st.findIndex(r=>r.me)+1,wpm=G.wpm,a=G.acc,tags=[];
   if(!G.dnf&&wpm>SV.best){tags.push(`<span class="tag gold">${SV.best?'New best, up from '+SV.best:'First best set'}</span>`);SV.best=wpm}
   if(G.mode==='daily'&&!G.practice){const k=dayKey();SV.dstreak=SV.dlast===yesterKey()?SV.dstreak+1:SV.dlast===k?SV.dstreak:1;SV.dlast=k;
-    SV.daily={day:k,no:dayNum(),wpm,acc:a,t:+G.t.toFixed(1),place};tags.push(`<span class="tag">${SV.dstreak} day streak</span>`)}
+    SV.daily={day:k,no:dayNum(),title:dailyStory().title,wpm,acc:a,t:+G.t.toFixed(1),place};tags.push(`<span class="tag">${SV.dstreak} day streak</span>`)}
   if(G.mode==='daily'&&G.practice)tags.push('<span class="tag gray">Practice, not counted</span>');
   save();
-  $('#rMode').textContent=G.mode==='daily'?`Daily story #${dayNum()}`:G.mode==='online'?'Online race':'Quick race';
+  $('#rMode').textContent=G.mode==='daily'?`Daily · ${dailyStory().title}`:G.mode==='online'?'Online race':'Quick race';
   $('#rPlace').textContent=G.dnf?'Time!':sfx(place)+'!';
   $('#rSub').textContent=G.dnf?`The clock ran out on line ${G.li+1} of ${G.lines.length}.`:place===1?`${SV.name} beat everyone in ${G.t.toFixed(1)} seconds.`:`${SV.name} finished in ${G.t.toFixed(1)} seconds. ${place-1} got there first.`;
   $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');SV.raced=1;save();
@@ -522,14 +578,14 @@ function showResults(){if(!G)return;LANES[0].el&&LANES[0].el.classList.remove('w
 function drawStand(){if(!G)return;const st=standings();
   $('#rStand').innerHTML='<div class="eyebrow" style="margin-bottom:4px">Finish order</div>'+st.map((r,i)=>`<div class="srow${r.me?' me':''}"><span class="n">${i+1}</span><span class="av">${svgOf(r.seed)}</span><span class="nm">${esc(r.name)}${r.ai?' <small>AI</small>':r.me?' <small>you</small>':''}</span><span class="w">${r.done?`${r.wpm} wpm · ${(+r.time).toFixed(1)}s`:r.dnf?'out of time':'still going'}</span></div>`).join('')}
 setInterval(()=>{if(G&&!$('#results').classList.contains('off'))drawStand()},1000);
-async function shareDaily(){const d=SV.daily;if(!d)return;const txt=`${NAME} daily #${d.no}\n${d.wpm} wpm · ${d.acc}% · ${sfx(d.place)} place\n${location.href.split('?')[0]}`;
+async function shareDaily(){const d=SV.daily;if(!d)return;const txt=`${NAME} daily · ${d.title||'#'+d.no}\n${d.wpm} wpm · ${d.acc}% · ${sfx(d.place)} place\n${location.href.split('?')[0]}`;
   try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){return}
   try{await navigator.clipboard.writeText(txt);$('#rMain').textContent='Copied';setTimeout(()=>$('#rMain').textContent='Share',1400)}catch(e){}}
 
 // ---------- modes ----------
 function pickStory(){let i;do{i=Math.random()*STORIES.length|0}while(i===SV.last&&STORIES.length>1);SV.last=i;save();return STORIES[i]}
 function startFlow(mode){if(mode==='online')return openLobby();
-  const n=dayNum(),daily=mode==='daily',story=daily?STORIES[((n*7)%STORIES.length+STORIES.length)%STORIES.length]:pickStory();
+  const n=dayNum(),daily=mode==='daily',story=daily?dailyStory().story:pickStory();
   simLobby(mode,story,daily?n*9973:(Math.random()*1e9)|0,daily&&!!(SV.daily&&SV.daily.day===dayKey()))}
 let SIM=null,simT=0,LREADY=false;
 function simLobby(mode,story,seed,practice){G=null;$('#race').classList.add('off');const t=now();
@@ -579,14 +635,14 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?8:32,yard=$('#yard'
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;
   const left=SIM?SIM.end-t:roundStart(roundNo(t)+1)-t,sec=Math.max(0,Math.ceil(left/1000));
-  $('#lobEye').textContent=SIM?(SIM.mode==='daily'?`Daily #${dayNum()}`:'Quick race'):'Online';
+  $('#lobEye').textContent=SIM?(SIM.mode==='daily'?`Daily · ${dailyStory().title}`:'Quick race'):'Online';
   $('#lobTitle').textContent=SIM?'Gathering racers':'Waiting for racers';
   $('#lobCount').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
   $('#lobState').textContent=left<4000?'get set':LREADY?'you are ready':'waiting';
   $('#plist').innerHTML=ppl.map(p=>{const nw=!SEEN.has(p.id);SEEN.add(p.id);
     return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.say?esc(p.say):p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('');
   const rb=$('#readyBtn');if(!LREADY)rb.disabled=SIM?ppl.length<2:false;placeInp();
-  $('#lobNote').textContent=SIM?(SIM.mode==='daily'?`Today's story #${dayNum()}. Everyone faces the same AI racers today.`:'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
+  $('#lobNote').textContent=SIM?(SIM.mode==='daily'?`Today's story is the ${dailyStory().title} one. Everyone faces the same AI racers today.`:'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
 function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,900)}
 $('#readyBtn').addEventListener('click',()=>{inp.focus({preventScroll:true});doReady()});
 $('#plist').addEventListener('click',e=>{if(e.target.closest('#meCard')){rename();drawLobby()}});

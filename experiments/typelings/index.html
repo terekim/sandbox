@@ -273,6 +273,8 @@ svg{overflow:visible}
 <script type="module">
 const NAME='Typelings';
 const C=window.CRITTERS;
+// about one typeling in four wears something. halo and bandaid stay in the lab
+C.ACC.rate=.25;C.ACC.list=Object.keys(C.ACCS).filter(k=>k!=='halo'&&k!=='bandaid');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const sfx=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');

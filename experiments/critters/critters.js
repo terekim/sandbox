@@ -40,6 +40,11 @@ const BODIES={
     return{svg:`<g transform="rotate(${r1(tilt)} ${cx} ${b-s/2})">${g}</g>`,top:b-s,faceY:b-s*.5,rot:tilt,rotC:[cx,b-s/2],flat:true}},
   leaf(R,c,cx,b,W,H){const side=R()<.5?-1:1;
     return{svg:`<path d="M${r1(cx+side*W*.3)} ${r1(b-H)}C${r1(cx+side*W*.55)} ${r1(b-H*.6)} ${r1(cx+W*.5)} ${r1(b-H*.2)} ${r1(cx)} ${r1(b)}C${r1(cx-W*.55)} ${r1(b-H*.2)} ${r1(cx-W*.45)} ${r1(b-H*.6)} ${r1(cx+side*W*.3)} ${r1(b-H)}Z" fill="${c}"/>`,top:b-H,faceY:b-H*.32,tip:true,topX:cx+side*W*.3,faceX:side*W*.14}},
+  mushroom(R,c,cx,b,W,H){const capW=W*1.15,capH=H*(.42+R()*.1),stemW=W*(.5+R()*.12),stemTop=b-H+capH*.75,stemC=R()<.6?'#F5E6CF':shade(c,.55);
+    let s=`<rect x="${r1(cx-stemW/2)}" y="${r1(stemTop)}" width="${r1(stemW)}" height="${r1(b-stemTop)}" rx="${r1(stemW*.32)}" fill="${stemC}"/>`;
+    s+=`<path d="M${r1(cx-capW/2)} ${r1(b-H+capH)}Q${r1(cx-capW/2)} ${r1(b-H)} ${r1(cx)} ${r1(b-H)}Q${r1(cx+capW/2)} ${r1(b-H)} ${r1(cx+capW/2)} ${r1(b-H+capH)}Z" fill="${c}"/>`;
+    if(R()<.65){const n=3+Math.floor(R()*2);for(let i=0;i<n;i++){const u=(i+.5)/n;s+=`<circle cx="${r1(cx-capW*.38+u*capW*.76)}" cy="${r1(b-H+capH*(.35+(i%2)*.25))}" r="${r1(capW*(.05+R()*.03))}" fill="#FFFFFF" opacity=".85"/>`}}
+    return{svg:s,top:b-H,faceY:stemTop+(b-stemTop)*.42,faceOn:stemC,narrowFace:true,flat:true,noTopper:true}},
   onion(R,c,cx,b,W,H){const rr=Math.min(W,H)*.5,cy=b-rr,tipH=rr*(.45+R()*.3),lean=(R()-.5)*rr*.5;
     return{svg:`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(rr)}" fill="${c}"/><path d="M${r1(cx-rr*.62)} ${r1(cy-rr*.78)}Q${r1(cx-rr*.1)} ${r1(cy-rr*1.05)} ${r1(cx+lean)} ${r1(cy-rr-tipH)}Q${r1(cx+rr*.1)} ${r1(cy-rr*1.05)} ${r1(cx+rr*.62)} ${r1(cy-rr*.78)}Z" fill="${c}"/>`,top:cy-rr-tipH,topX:cx+lean,faceY:cy+rr*.05,tip:true}},
 };
@@ -92,7 +97,7 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
 // ---------- one critter
 // (the leaf body is parked: it is defined but not in the random pool until it gets a better shape)
 function critter(seed,opt={}){const R=rng(seed);
-  const shapeName=opt.shape||pickW(R,[['blob',3],['cloud',1.2],['drop',1.2],['arch',1.2],['ghost',.8],['pear',1.2],['pill',1],['tile',.8],['onion',1.1]]);
+  const shapeName=opt.shape||pickW(R,[['blob',3],['cloud',1.2],['drop',1.2],['arch',1.2],['ghost',.8],['pear',1.2],['pill',1],['tile',.8],['onion',1.1],['mushroom',1]]);
   const col=opt.color||PAL.body[Math.floor(R()*PAL.body.length)],dark=PAL.dark.has(col);
   const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
   const sh=BODIES[shapeName];const H0=60+R()*55;let W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));if(shapeName==='leaf'||shapeName==='drop')W0=Math.max(W0,H0*.78);
@@ -106,12 +111,16 @@ function critter(seed,opt={}){const R=rng(seed);
   const armStr=arms(R,{cx,y:b-H0*.42,half:W0*.5,col,kind:armKind,legCol});
   const fits=B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
-  const tk=opt.topper||pickW(R,fits);
+  const tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
   const top=topper(R,{cx:B.topX!=null&&B.tip?B.topX:cx,top:B.top,W:W0,col,kind:tk});
-  const fc=face(R,{cx:faceX,y:B.faceY,W:W0,dark});
+  const fc=face(R,{cx:faceX,y:B.faceY,W:B.narrowFace?Math.min(W0,70):W0,dark:B.faceOn?false:dark});
   let body=B.svg+(tk==='lashes'?'':'')+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const shadow=`<ellipse cx="100" cy="${ground+3}" rx="${r1(W0*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
   return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob">${legStr}${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
-root.CRITTERS={critter,PAL,rng};
+const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
+const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
+function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
+  let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
+root.CRITTERS={critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

@@ -255,7 +255,7 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
 // head: sits where a hat would, tilted with the head. face: lines up with the eyes. body: on the belly, clipped to the outline.
 const ACCS={
   party:{at:'head'},crown:{at:'head'},tophat:{at:'head'},beanie:{at:'head'},cap:{at:'head'},cowboy:{at:'head'},bow:{at:'head'},propeller:{at:'head'},halo:{at:'head'},
-  shades:{at:'face'},specs:{at:'face'},monocle:{at:'face'},stache:{at:'face'},bandaid:{at:'face'},sweatband:{at:'face'},
+  specs:{at:'face'},monocle:{at:'face'},stache:{at:'face'},bandaid:{at:'face'},sweatband:{at:'face'},
   bowtie:{at:'body'},bib:{at:'body'},scarf:{at:'body'},medal:{at:'body'}};
 // how often a typeling gets one (0 = never) and which ones are in the mix
 const ACC={rate:0,list:Object.keys(ACCS)};
@@ -315,11 +315,6 @@ function band(pts,y0,y1,sag){const P=grow(densify(pts,2.5),2),B=densify(clipY(cl
 function accFace(R,k,g,col,span,pts){const {cx,y,er,wr,hr,off,my}=g,ink=PAL.ink;
   // arms of glasses run from the frame to the edge of the head and stop there
   const temples=(yy,x0,x1,c,w)=>{const sp=span(yy);if(!sp)return'';return (sp.lo<x0-1?`<path d="M${P2(x0,yy)}L${P2(sp.lo+1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')+(sp.hi>x1+1?`<path d="M${P2(x1,yy)}L${P2(sp.hi-1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')};
-  if(k==='shades'){// the classic: a flat top bar and two deep bowl lenses that meet at the bridge, wider and lower than the eyes
-    const wl=wr*1.35+2,t=y-hr-3,D=(y+hr+3.5-t)/.75,L=cx-off-wl,Rr=cx+off+wl;
-    const lens=ex=>`M${P2(ex-wl,t)}H${r1(ex+wl)}C${P2(ex+wl,t+D)} ${P2(ex-wl,t+D)} ${P2(ex-wl,t)}Z`;
-    return temples(t+1.6,L,Rr,ink,3)+`<path d="${lens(cx-off)}${lens(cx+off)}" fill="#141414"/><path d="M${P2(L-1.2,t-2)}H${r1(Rr+1.2)}V${r1(t+2.6)}H${r1(L-1.2)}Z" fill="#141414"/>`
-      +[-1,1].map(s=>{const ex=cx+s*off;return `<path d="M${P2(ex-wl*.62,t+D*.32)}L${P2(ex-wl*.3,t+D*.1)}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".75"/>`}).join('')}
   if(k==='specs'){const fc=['#141414','#8A5A2E','#E8343A','#3E6FD8'][Math.floor(R()*4)],rx=wr+2.4,ry=hr+2.4,sh=2.4;
     return temples(y-hr*.35,cx-off-sh-rx,cx+off+sh+rx,fc,2.2)+[-1,1].map(s=>{const ex=cx+s*(off+sh);return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(255,255,255,.22)" stroke="${fc}" stroke-width="2.6"/><path d="M${P2(ex-rx*.55,y-ry*.25)}a${r1(rx*.6)} ${r1(ry*.6)} 0 0 1 ${r1(rx*.45)} ${r1(-ry*.45)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>`}).join('')+`<path d="M${P2(cx-3.5,y-ry*.45)}Q${P2(cx,y-ry*.78)} ${P2(cx+3.5,y-ry*.45)}" fill="none" stroke="${fc}" stroke-width="2.4" stroke-linecap="round"/>`}
   if(k==='monocle'){const ex=cx+off,rx=wr+2.6,ry=hr+2.6;

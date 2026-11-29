@@ -49,7 +49,11 @@ const BODIES={
 const SHAPES=[['pebble',2],['dome',1.2],['capsule',1.2],['tile',1.1],['triangle',1.2],['scallop',1.1]];
 // ---------- math shapes: generated outlines, then measured so face, arms, legs and hat land on the real shape
 // knobs (opt.shapeP): gen 'blend'|'super'|'fourier'|'mix', complexity 0..1, smooth 0..1, wild 0..1, sym true/false
-const SHAPEP={gen:'mix',complexity:1,smooth:.5,wild:1,sym:false};
+const SHAPEP={gen:'mix',complexity:1,smooth:.5,wild:1,sym:false,minCorner:128};
+// sharpest corner of a closed outline, in degrees (180 = flat, small = spiky)
+function sharpest(pts,d){const n=pts.length;let seg=0;for(let i=0;i<n;i++)seg+=Math.hypot(pts[(i+1)%n][0]-pts[i][0],pts[(i+1)%n][1]-pts[i][1]);
+  const k=Math.max(1,Math.round(d/(seg/n)));let mn=180;for(let i=0;i<n;i++){const p=pts[i],a=pts[(i-k+n)%n],c=pts[(i+k)%n],ax=a[0]-p[0],ay=a[1]-p[1],cx=c[0]-p[0],cy=c[1]-p[1];
+    const ang=Math.acos(Math.max(-1,Math.min(1,(ax*cx+ay*cy)/(Math.hypot(ax,ay)*Math.hypot(cx,cy)+1e-9))))*180/Math.PI;if(ang<mn)mn=ang}return mn}
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 const SDF={circle:(x,y,c)=>Math.hypot(x-c.x,y-c.y)-c.r,
   ellipse:(x,y,c)=>{const dx=(x-c.x)/c.rx,dy=(y-c.y)/c.ry;return(Math.hypot(dx,dy)-1)*Math.min(c.rx,c.ry)},
@@ -101,6 +105,8 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
   const fits=(fy,fx)=>{for(let y=fy-hr-er;y<=fy+hr+5.4*er;y+=2){if(y>b-3)return false;const sp=spanAt(pts,y),need=(y<=fy+hr?10:8)*er/2;if(!sp||sp.lo>fx-need||sp.hi<fx+need)return false}return true};
   let best=null;for(let i=0;i<=24;i++){const y=b-Hs+Hs*(.15+.5*i/24),sp=spanAt(pts,y);if(!sp||!fits(y,sp.mid))continue;const sc=sp.half*(1-.45*i/24);if(!best||sc>best.sc)best={y,s:sp,sc}}
   if(!best&&!last)continue;
+  // no overly pointy shapes: the sharpest corner, measured over 9px either side, must stay wide
+  if(!last&&sharpest(pts,9)<SHAPEP.minCorner)continue;
   const top=pts.reduce((m,q)=>q[1]<m[1]?q:m,pts[0]),nearTop=spanAt(pts,top[1]+Hs*.08)||{half:0};
   // where a hat rests: brim contact points on the outline either side, tilted to match
   const colTop=x=>{let m=Infinity;for(let i=0;i<pts.length;i++){const q=pts[i],r=pts[(i+1)%pts.length];if((q[0]-x)*(r[0]-x)<=0&&q[0]!==r[0])m=Math.min(m,q[1]+(x-q[0])/(r[0]-q[0])*(r[1]-q[1]))}return m};
@@ -137,7 +143,7 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='odd')e=`<circle cx="${r1(cx-g*.95)}" cy="${r1(y)}" r="${r1(er*.8)}" fill="${ink}"/><circle cx="${r1(cx+g*1.15)}" cy="${r1(y-er*.15)}" r="${r1(er*1.3)}" fill="${ink}"/>`;
   return `<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${e}</g>`}
 // ---------- mouths. knobs (opt.mouthP): type (or 'mix'), width, open, curve, offset (gap below the eyes), weight (line), tilt (deg)
-const MOUTH={type:'mix',width:1,open:.5,curve:.6,offset:1,weight:2.6,tilt:0};
+const MOUTH={type:'smile',width:.5,open:.5,curve:0,offset:1,weight:3,tilt:0};
 const MOUTHS=['smile','grin','toothy','buck','fang','laugh','tongue','smirk','cat','o','ooh','wavy','flat','frown','kiss','grimace','none'];
 const MOUTH_MIX=[['smile',3],['grin',1.5],['toothy',1],['buck',.9],['fang',.9],['laugh',.8],['tongue',1],['smirk',1.2],['cat',1],['o',.6],['ooh',.5],['wavy',.8],['flat',.5],['frown',.35],['kiss',.4],['grimace',.5],['none',1.5]];
 function mouth(m,cx,eyeBottom,er,P,ink,dark){if(m==='none')return'';
@@ -173,7 +179,7 @@ function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF'
   let s=stdEyes('googly',cx,y,W,ink);
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
-  const m=o.mouthP&&o.mouthP.type!=='mix'?o.mouthP.type:pickW(R,MOUTH_MIX);
+  const mt=(o.mouthP&&o.mouthP.type)||MOUTH.type,m=mt==='mix'?pickW(R,MOUTH_MIX):mt;
   s+=mouth(m,cx,y+hr,er,Object.assign({},MOUTH,o.mouthP||{}),ink,dark);
   return s}
 function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const [v,w] of arr){if((x-=w)<=0)return v}return arr[0][0]}

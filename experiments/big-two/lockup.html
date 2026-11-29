@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Big Two Lockup</title>
+<meta name="description" content="Sizing the 大 tile and BIG TWO so they sit together properly." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Black+Han+Sans&display=swap" rel="stylesheet" />
+<style>
+  :root { --page: #f2efe8; --text: #1d1c1a; --muted: #6d6a63; --line: #dcd7cc; --felt: #1b5449; --felt-hi: #2c7466; --felt-lo: #123d35;
+          --red: #c8302a; --card: #fbf6ea; --ink: #fbf3e2; --gold: #f2b43a; --ui: "Bricolage Grotesque", system-ui, sans-serif; --sign: "Black Han Sans", "Arial Black", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font: 400 34px var(--sign); margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.45; max-width: 700px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .v { background: #fff; border: 1.5px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .v.pick { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .v h2 { font: 800 16px var(--ui); margin: 0; }
+  .v p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .felt { background: radial-gradient(circle at 50% 38%, var(--felt-hi), var(--felt) 62%, var(--felt-lo)); border-radius: 16px; padding: 24px 18px; display: flex; flex-direction: column; gap: 20px; align-items: flex-start; position: relative; }
+  /* the lockup: tile size --s; capitals --k of the tile; gap --g of the tile */
+  .lock { --s: 56px; --k: .66; --g: .3; display: flex; align-items: center; gap: calc(var(--s) * var(--g)); position: relative; }
+  .tile { width: var(--s); height: var(--s); border-radius: calc(var(--s) * .17); background: var(--red); display: grid; place-items: center; flex: none; }
+  .tile svg { width: 74%; height: 74%; display: block; }
+  /* Black Han Sans: capitals are 0.75 of the font size and sit 0.085em above the middle of the line box, so the font size
+     is capitals / 0.75 and the word drops 0.085em to center the capitals themselves on the tile */
+  .word { font: 400 calc(var(--s) * var(--k) / .75) / 1 var(--sign); color: var(--ink); white-space: nowrap; }
+  .word.opt { transform: translateY(.085em); margin-left: -.06em; }
+  .guides .lock::before, .guides .lock::after { content: ""; position: absolute; left: -10px; right: -10px; height: 1px; background: rgba(242,180,58,.8); }
+  .guides .lock::before { top: calc(var(--s) * .167); }
+  .guides .lock::after { top: calc(var(--s) * .826); }
+  .row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .note { margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); font-size: 15px; line-height: 1.5; }
+  label { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lockup</h1>
+  <p class="lede">The tile and BIG TWO set together. Gold lines mark the top and bottom of the figure inside the tile: in a well scaled lockup the capitals sit exactly between them.</p>
+  <label><input type="checkbox" id="g" checked /> Show the figure's height</label>
+  <div class="grid guides" id="grid" style="margin-top:14px"></div>
+  <div class="note"><b>My pick: Matched.</b> The capitals stand exactly as tall as the figure and share its stroke weight, so the tile reads as the first letter of the name. The gap is a little under a third of the tile, about two stroke widths, which keeps the pair one unit without crowding. <b>Today</b> the capitals are a fifth shorter than the figure and ride high. <b>Full height</b> is louder, a shop sign; it works on a banner but overpowers the home screen.</div>
+</main>
+<script>
+const MARK = c => `<svg viewBox="0 0 100 100"><defs><clipPath id="m${Math.random().toString(36).slice(2)}"><rect width="100" height="94"/></clipPath></defs><g fill="none" stroke="${c}" stroke-width="19" stroke-linecap="butt" clip-path="url(#ID)"><path d="M6 38 H94 M50 5 V40 C50 64 36 84 10 104 M50 49 C57 69 70 87 92 104"/></g></svg>`;
+const mark = c => { const id = "m" + Math.random().toString(36).slice(2); return MARK(c).replace(/id="m[^"]+"/, `id="${id}"`).replace("url(#ID)", `url(#${id})`); };
+const OPTIONS = [
+  { k: "today", name: "Today", why: "Capitals at 0.57 of the tile, centered on the line box: shorter than the figure and riding high.", k2: .57, g: .26, opt: false },
+  { k: "matched", name: "Matched", why: "Capitals exactly the figure's height (0.66 of the tile), centered on the capitals, gap 0.3.", k2: .66, g: .3, opt: true },
+  { k: "tight", name: "Matched, tight", why: "Same height, gap 0.2: reads as one word, a little crowded at large sizes.", k2: .66, g: .2, opt: true },
+  { k: "full", name: "Full height", why: "Capitals as tall as the tile itself: a shop sign. Loud.", k2: 1, g: .3, opt: true },
+];
+document.getElementById("grid").innerHTML = OPTIONS.map(o => `<div class="v ${o.k === "matched" ? "pick" : ""}"><h2>${o.name}</h2><p>${o.why}</p>
+  <div class="felt">${[64, 40, 24].map(s => `<div class="lock" style="--s:${s}px;--k:${o.k2};--g:${o.g}"><span class="tile">${mark("#fbf6ea")}</span><span class="word ${o.opt ? "opt" : ""}">BIG TWO</span></div>`).join("")}</div></div>`).join("");
+document.getElementById("g").onchange = e => document.getElementById("grid").classList.toggle("guides", e.target.checked);
+</script>
+</body>
+</html>

@@ -67,10 +67,12 @@
   #home { padding-left: 24px; padding-right: 24px; justify-content: center; gap: 14px; }
   .fan { height: 150px; position: relative; margin: 0 auto 10px; width: 220px; }
   .fan .card { position: absolute; left: 80px; top: 20px; transform-origin: 50% 120%; }
-  .lockup { --s: 50px; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * .26); }
+  /* the lockup: capitals exactly as tall as the figure in the tile (0.66 of it). Black Han's capitals are 0.75em and sit
+     0.085em above the middle of the line, so the word is 0.88 of the tile, dropped 0.085em, pulled 0.06em left; gap 0.3 */
+  .lockup { --s: 50px; display: flex; align-items: center; justify-content: center; gap: calc(var(--s) * .3); }
   .tile { --s: 50px; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .17); background: var(--red); display: grid; place-items: center; flex: none; }
   .tile svg { width: 74%; height: 74%; display: block; }
-  .logo { font: 400 calc(var(--s) * .76) / 1 var(--sign); color: var(--ink); letter-spacing: calc(var(--s) * .01); }
+  .logo { font: 400 calc(var(--s) * .88) / 1 var(--sign); color: var(--ink); transform: translateY(.085em); margin-left: -.06em; }
   h1 { margin: 0; }
   .sub { text-align: center; color: var(--muted); margin: 0 0 18px; font-size: 16px; }
   .field { height: 52px; border-radius: 16px; border: 2px solid var(--line); background: var(--field); color: var(--ink);

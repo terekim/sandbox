@@ -54,24 +54,18 @@ svg{overflow:visible}
 .word i{font-style:normal;color:var(--me)}
 .best{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
 .tagline{margin-top:6px;font-size:15px;color:var(--mute)}
-.stage{position:relative;margin-top:18px;border-radius:28px;background:var(--card);overflow:hidden;flex:none}
-.stage .cast{position:relative;display:flex;align-items:flex-end;justify-content:center;height:clamp(220px,52vw,280px);padding-bottom:10px}
-.stage .cast::before{content:"";position:absolute;left:0;right:0;bottom:0;height:24%;background:var(--ground)}
-.stage .cast .crit{position:relative;z-index:1}
-.stage .cast .crit{flex:none}
-.stage .hero{width:clamp(170px,44vw,220px);height:clamp(170px,44vw,220px);margin-bottom:-14px;z-index:2;cursor:pointer}
-.stage .pal{width:clamp(96px,25vw,124px);height:clamp(96px,25vw,124px);margin-bottom:-8px}
-.stage .pal.l{margin-right:-14px}.stage .pal.r{margin-left:-14px}
-.me-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 16px;position:relative;background:var(--card)}
-.me-row b{font-size:22px;font-weight:900;letter-spacing:-.02em}
-.me-row span{display:block;font-size:12px;color:var(--mute)}
-.chip{font-size:14px;font-weight:900;padding:9px 13px;border-radius:13px;background:var(--bg)}
-.picker{display:flex;gap:8px;overflow-x:auto;padding:0 16px 16px;background:var(--card);scrollbar-width:none}
-.picker::-webkit-scrollbar{display:none}
-.picker button{flex:none;width:54px;height:54px;border-radius:15px;background:var(--bg)}
-.picker button.on{box-shadow:inset 0 0 0 2.5px var(--ink)}
-.picker button svg{width:100%;height:100%}
-.picker .add{font-size:24px;color:var(--mute)}
+.stage{position:relative;margin-top:16px;height:clamp(250px,66vw,330px);border-radius:28px;overflow:hidden;background:#BFE0F5}
+.scenery{position:absolute;inset:0}
+.scenery svg{display:block;width:100%;height:100%}
+.drift{animation:drift 26s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translateX(26px)}}
+.stage .hero{position:absolute;left:50%;bottom:6%;width:clamp(170px,46vw,224px);height:clamp(170px,46vw,224px);transform:translateX(-50%);cursor:pointer}
+.me-card{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:14px 14px 14px 18px;border-radius:22px;background:var(--card)}
+.me-card b{font-size:24px;font-weight:900;letter-spacing:-.02em;cursor:pointer}
+.me-card span{display:block;font-size:13px;color:var(--mute)}
+.shuffle{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;padding:12px 16px;border-radius:16px;background:var(--bg);flex:none}
+.shuffle svg{width:20px;height:20px}
+.shuffle:active{transform:scale(.96)}
 .modes{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modes .btn.primary{grid-column:1/-1;padding:22px 16px;font-size:24px}
 .foot{margin-top:auto;padding-top:18px;text-align:center;font-size:13px;color:var(--faint)}
@@ -81,8 +75,7 @@ svg{overflow:visible}
 .top h1{font-size:28px;font-weight:900;letter-spacing:-.03em}
 .clock{text-align:right}
 .clock b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
-.yard{position:relative;margin-top:14px;height:190px;border-radius:24px;background:var(--card);overflow:hidden}
-.yard .ground{position:absolute;left:0;right:0;bottom:0;height:34%;background:var(--ground)}
+.yard{position:relative;margin-top:14px;height:210px;border-radius:24px;background:#BFE0F5;overflow:hidden}
 .yard .who{position:absolute;bottom:4%;width:84px;height:84px;transition:left .45s cubic-bezier(.2,1.2,.4,1)}
 .yard .who.me{width:104px;height:104px;z-index:3}
 .yard .who.in{animation:popIn .45s cubic-bezier(.2,1.5,.4,1) both}
@@ -117,7 +110,8 @@ svg{overflow:visible}
 .hud .stat b{font-size:20px;color:var(--ink);font-weight:900;font-variant-numeric:tabular-nums}
 .hud .grow{flex:1}
 .hud .mode{font-size:12px;color:var(--faint);text-align:right}
-#track{position:relative;flex:1 1 auto;min-height:150px;margin:0 10px;border-radius:24px;background:var(--card);overflow:hidden}
+#track{position:relative;flex:1 1 auto;min-height:150px;margin:0 10px;border-radius:24px;background:#BFE0F5;overflow:hidden}
+#lanes{position:absolute;inset:0}
 .lane{position:absolute;left:0;right:0;height:2px;background:var(--lane)}
 .lane.me{background:var(--ground);height:auto;bottom:0}
 .startline{position:absolute;top:0;bottom:0;width:3px;background:var(--line)}
@@ -153,11 +147,12 @@ svg{overflow:visible}
 .hint{font-size:15px;color:var(--mute);margin-top:6px}
 
 /* ---------- results ---------- */
-.res-hero{position:relative;margin-top:14px;border-radius:28px;background:var(--card);overflow:hidden;text-align:center;padding:18px 16px 0}
+.res-hero{position:relative;margin-top:14px;border-radius:28px;background:#BFE0F5;overflow:hidden;text-align:center;padding:18px 16px 0}
+.res-hero>*{position:relative}
+.res-hero .scenery{position:absolute}
 .res-hero .place{font-size:72px;font-weight:900;letter-spacing:-.05em;line-height:1}
-.res-hero .sub{margin-top:6px;font-size:15px;color:var(--mute);line-height:1.4}
+.res-hero .sub{margin-top:6px;font-size:15px;color:#3B4A57;line-height:1.4}
 .res-hero .crit{width:170px;height:170px;margin:4px auto -10px}
-.res-hero .ground{position:absolute;left:0;right:0;bottom:0;height:52px;background:var(--ground)}
 .res-hero .crit,.res-hero .crit svg{position:relative}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .stats div{padding:12px 0 10px;border-radius:18px;background:var(--card);text-align:center;font-size:12px;color:var(--mute)}
@@ -188,24 +183,22 @@ svg{overflow:visible}
 <div class="page" id="start"><div class="wrap">
   <div class="mark"><div class="word" id="word"></div><div class="best" id="best"></div></div>
   <div class="tagline">A typing race. Every key is a step.</div>
-  <section class="stage">
-    <div class="cast"><div class="crit pal l idle" id="palL"></div><div class="crit hero idle" id="hero" title="Tap to wave"></div><div class="crit pal r idle" id="palR"></div></div>
-    <div class="me-row"><div><b id="meName"></b><span>your racer</span></div><button class="chip" id="newCrit">Roll new</button></div>
-    <div class="picker" id="picker"></div>
-  </section>
+  <section class="stage" id="stage"><div class="scenery" id="startScene"></div><div class="crit hero idle" id="hero" title="Tap to wave"></div></section>
+  <div class="me-card"><div><span id="meEye">your typeling</span><b id="meName" title="Tap to rename"></b></div>
+    <button class="shuffle" id="newCrit"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="#141414"/><circle cx="15.5" cy="15.5" r="1.3" fill="#141414"/><circle cx="12" cy="12" r="1.3" fill="#141414"/></svg>Shuffle</button></div>
   <div class="modes">
     <button class="btn primary" id="bQuick">Quick race <kbd>Enter</kbd></button>
     <button class="btn soft" id="bDaily"><span>Daily<small id="dailyNote">today's story</small></span></button>
     <button class="btn soft" id="bOnline"><span>Online<small>race real people</small></span></button>
   </div>
-  <div class="foot" id="foot">Your critters come from your Critters collection on this device.</div>
+  <div class="foot" id="foot"></div>
 </div></div>
 
 <!-- ===================== LOBBY ===================== -->
 <div class="page off" id="lobby"><div class="wrap">
   <div class="top"><div><div class="eyebrow" id="lobEye">Lobby</div><h1 id="lobTitle">Waiting for racers</h1></div>
     <div class="clock"><span class="eyebrow" id="lobClockEye">Starts in</span><b id="lobCount">0:00</b></div></div>
-  <section class="yard" id="yard"><div class="ground"></div></section>
+  <section class="yard" id="yard"><div class="scenery" id="yardScene"></div></section>
   <div class="joined"><span id="lobJoined">1 racer</span><span id="lobState">waiting</span></div>
   <div class="plist" id="plist"></div>
   <div class="stick"><button class="btn primary" id="readyBtn" disabled>Ready up</button>
@@ -215,7 +208,7 @@ svg{overflow:visible}
 <!-- ===================== RESULTS ===================== -->
 <div class="page off" id="results"><div class="wrap">
   <div class="top"><div class="eyebrow" id="rMode">Quick race</div></div>
-  <section class="res-hero"><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="ground"></div><div class="crit" id="rHero"></div></section>
+  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="crit" id="rHero"></div></section>
   <div class="stats"><div><b id="rW">0</b>wpm</div><div><b id="rA">100%</b>accuracy</div><div><b id="rT">0s</b>time</div></div>
   <div class="tags" id="rTags"></div>
   <div class="card" id="rStand"></div>
@@ -248,16 +241,13 @@ const now=()=>Date.now();
 document.title=NAME;$('#word').innerHTML=esc(NAME.toLowerCase()).replace(/^(.)/,'<i>$1</i>');
 
 // ---------- saved state ----------
-const KEY='typelings.v1',CKEY='critters.v1';
-let SV={best:0,name:'',seed:0,daily:null,dstreak:0,dlast:null,last:-1};
+const KEY='typelings.v1';
+let SV={best:0,name:'',seed:0,raced:0,daily:null,dstreak:0,dlast:null,last:-1};
 try{Object.assign(SV,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}};
-// your critters are shared with the Critters page on this device
-let COL={keep:[],rolls:0};try{Object.assign(COL,JSON.parse(localStorage.getItem(CKEY)||'{}'))}catch(e){}
-const saveCol=()=>{try{localStorage.setItem(CKEY,JSON.stringify(COL))}catch(e){}};
 const newSeed=()=>{try{return crypto.getRandomValues(new Uint32Array(1))[0]}catch(e){return Math.floor(Math.random()*4294967295)}};
-function ensureMe(){if(!COL.keep.length){const s=newSeed();COL.keep.push({s,n:C.critterName(s)});saveCol()}
-  if(!COL.keep.some(k=>k.s===SV.seed)){SV.seed=COL.keep[0].s}const k=COL.keep.find(k=>k.s===SV.seed);SV.name=k.n;save()}
+// one typeling per player: rolled on the first visit, shuffle for another
+function ensureMe(){if(!SV.seed){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save()}if(!SV.name){SV.name=C.critterName(SV.seed);save()}}
 ensureMe();
 const svgOf=(seed,o)=>C.critter(seed>>>0,o).svg;
 const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
@@ -314,17 +304,41 @@ let AC;function tone(f,d=.05,v=.025,type='triangle'){try{AC=AC||new(window.Audio
 // ---------- start screen ----------
 function drawStart(){ensureMe();
   $('#hero').innerHTML=svgOf(SV.seed);$('#meName').textContent=SV.name;
-  const pals=[hash(dayKey())*7+3,hash(dayKey())*13+11];$('#palL').innerHTML=svgOf(pals[0]);$('#palR').innerHTML=svgOf(pals[1]);
-  $('#picker').innerHTML=COL.keep.map(k=>`<button class="${k.s===SV.seed?'on':''}" data-s="${k.s}" aria-label="Race as ${esc(k.n)}">${svgOf(k.s)}</button>`).join('')+(COL.keep.length<8?'<button class="add" id="addCrit" aria-label="Roll a new critter">+</button>':'');
+  $('#meEye').textContent=SV.raced?'your typeling':'meet your typeling';
+  const st=$('#stage');paintScene('#startScene',st.clientWidth,st.clientHeight,{horizon:.5,track:[.7,.97],lines:[.835],bunting:.1,seed:3});
   const done=SV.daily&&SV.daily.day===dayKey();
   $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:`story #${dayNum()}`;
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
-  $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:'Your critters are shared with the Critters page on this device.'}
-function rollNew(){if(COL.keep.length>=8){toast('Your collection is full');return}const s=newSeed();COL.keep.push({s,n:C.critterName(s)});saveCol();SV.seed=s;save();drawStart();wave()}
+  $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:SV.raced?'':'Not feeling this one? Shuffle until you love it.'}
+function rollNew(){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();$('#hero').innerHTML=svgOf(SV.seed);$('#meName').textContent=SV.name;wave();tone(700+Math.random()*120,.06,.03)}
 function wave(){const h=$('#hero .bob');if(h)h.animate([{transform:'none'},{transform:'translateY(-14px) scale(.96,1.05)',offset:.4},{transform:'scale(1.05,.95)',offset:.75},{transform:'none'}],{duration:480,easing:'ease-out'})}
-$('#picker').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addCrit')return rollNew();SV.seed=+b.dataset.s;save();drawStart();wave();tone(700,.06,.03)});
-$('#newCrit').onclick=rollNew;$('#hero').onclick=()=>{wave();tone(760,.06,.03)};
-function toast(t){$('#foot').textContent=t}
+function rename(){const n=prompt('Name your typeling',SV.name);if(n!=null){const v=n.replace(/[^\w .'-]/g,'').slice(0,16);if(v){SV.name=v;save();$('#meName').textContent=v;if(NET.on)NET.beat()}}}
+$('#newCrit').onclick=rollNew;$('#hero').onclick=()=>{wave();tone(760,.06,.03)};$('#meName').onclick=rename;
+addEventListener('resize',()=>{if(!$('#start').classList.contains('off'))drawStart()});
+
+// ---------- outdoor scenery: flat sky, drifting clouds, rolling hills, grass, a running track and bunting ----------
+const SC={sky:'#BFE0F5',sky2:'#E6F3FC',far:'#C3E4B2',near:'#A6D58F',grass:'#8FC975',track:'#E2846A',chalk:'rgba(255,255,255,.92)'};
+const FLAGS=['#E8343A','#F6DE5C','#57A6DC','#6A9E45','#EE7BAA','#F39421','#B57BE0'];
+function hillPath(W,base,amp,ph,n){const p=[];for(let i=0;i<=n;i++)p.push([W*i/n,base-amp*(.5+.5*Math.sin(i*1.9+ph))]);
+  let d=`M${-2} ${p[0][1].toFixed(1)}`;for(let i=1;i<p.length;i++){const [x0,y0]=p[i-1],[x1,y1]=p[i],m=(x0+x1)/2;d+=`C${m.toFixed(1)} ${y0.toFixed(1)} ${m.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+  return d+`L${W+2} ${base+4000}L-2 ${base+4000}Z`}
+let SCN=0;
+function scene(W,H,o){const r=rng(o.seed||7),hz=H*o.horizon,id='sk'+(SCN++);
+  let s=`<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${SC.sky}"/><stop offset="1" stop-color="${SC.sky2}"/></linearGradient></defs><rect width="${W}" height="${hz+4}" fill="url(#${id})"/>`;
+  const n=Math.max(2,Math.round(W/150)),cs=Math.max(.45,Math.min(1.1,hz/110));
+  for(let i=0;i<n;i++){const x=W*(i+.25+r()*.5)/n,y=Math.max(14*cs,hz*(.2+r()*.32)),k=cs*(.7+r()*.5);
+    s+=`<g class="drift" style="animation-duration:${(20+r()*16).toFixed(0)}s;animation-delay:-${(r()*20).toFixed(0)}s"><g transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${k.toFixed(2)})" fill="#fff"><rect x="-34" y="-6" width="68" height="20" rx="10"/><circle cx="-12" cy="-6" r="14"/><circle cx="9" cy="-10" r="18"/></g></g>`}
+  s+=`<path d="${hillPath(W,hz,Math.min(46,hz*.34),r()*6,5)}" fill="${SC.far}"/><path d="${hillPath(W,hz+2,Math.min(26,hz*.18),r()*6,7)}" fill="${SC.near}"/>`;
+  s+=`<rect y="${hz.toFixed(1)}" width="${W}" height="${(H-hz+2).toFixed(1)}" fill="${SC.grass}"/>`;
+  if(o.track){const t0=H*o.track[0],t1=H*o.track[1];s+=`<rect y="${t0.toFixed(1)}" width="${W}" height="${(t1-t0).toFixed(1)}" fill="${SC.track}"/>`;
+    [o.track[0],...(o.lines||[]),o.track[1]].forEach((f,i,a)=>{s+=`<rect y="${(H*f-(i===0||i===a.length-1?0:1.5)).toFixed(1)}" width="${W}" height="3" fill="${SC.chalk}"/>`});
+    if(o.start!=null)s+=`<rect x="${o.start.toFixed(1)}" y="${t0.toFixed(1)}" width="4" height="${(t1-t0).toFixed(1)}" fill="${SC.chalk}"/>`;
+    if(o.fin!=null){const q=8;for(let y=t0,row=0;y<t1;y+=q,row++)for(let c=0;c<2;c++)s+=`<rect x="${(o.fin+c*q).toFixed(1)}" y="${y.toFixed(1)}" width="${q}" height="${Math.min(q,t1-y).toFixed(1)}" fill="${(row+c)%2?'#141414':'#fff'}"/>`;
+      s+=`<rect x="${(o.fin+q-1.5).toFixed(1)}" y="${(t0-H*.16).toFixed(1)}" width="3" height="${(H*.16).toFixed(1)}" fill="#141414"/>`}}
+  if(o.bunting!=null){const y=H*o.bunting,sag=Math.min(18,H*.07);s+=`<path d="M-4 ${y.toFixed(1)}Q${W/2} ${(y+sag*2).toFixed(1)} ${W+4} ${y.toFixed(1)}" fill="none" stroke="rgba(20,20,20,.35)" stroke-width="1.5"/>`;
+    for(let x=10,k=0;x<W;x+=24,k++){const t=x/W,ry=y+2*t*(1-t)*sag*2-.5;s+=`<path d="M${(x-7).toFixed(1)} ${ry.toFixed(1)}L${(x+7).toFixed(1)} ${ry.toFixed(1)}L${x.toFixed(1)} ${(ry+12).toFixed(1)}Z" fill="${FLAGS[k%FLAGS.length]}"/>`}}
+  return s+'</svg>'}
+function paintScene(sel,W,H,o){const el=$(sel);if(!el||!W||!H)return;const sig=W+'x'+H+JSON.stringify(o);if(el.dataset.sig===sig)return;el.dataset.sig=sig;el.innerHTML=scene(W,H,o)}
 
 // ---------- race track ----------
 // four lanes: you in front, three behind. Sizes and positions follow the track's real size.
@@ -332,9 +346,8 @@ const LANES=[0,1,2,3].map(i=>({i,el:null,d:0,seed:0,n:0}));
 let TK={W:300,H:200,start:90,fin:280};
 function layoutTrack(){const t=$('#track');if(!t)return;const W=t.clientWidth,H=t.clientHeight;if(!W||!H)return;
   const meW=Math.max(60,Math.min(140,H*.46,W*.3)),oW=meW*.66;
-  TK={W,H,meW,oW,start:Math.max(meW*.9,W*.22),fin:W-28};
-  $('#lanes').innerHTML=`<div class="lane me" style="top:${(H*.86).toFixed(0)}px"></div>`+[.38,.57,.76].map(f=>`<div class="lane" style="top:${(H*f).toFixed(0)}px"></div>`).join('')+
-    `<div class="startline" style="left:${TK.start.toFixed(0)}px"></div><div class="finish" style="left:${TK.fin.toFixed(0)}px"></div>`;
+  TK={W,H,meW,oW,start:Math.max(meW*.9,W*.22),fin:W-30};
+  paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.475,.665,.865],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
   LANES.forEach(L=>{if(L.el)sizeRunner(L)});place()}
 function setRunner(i,seed,name){const L=LANES[i];if(!L.el){L.el=document.createElement('div');L.el.className='runner';$('#runners').appendChild(L.el)}
   if(L.seed!==seed){L.seed=seed;L.el.innerHTML=`<div class="crit">${svgOf(seed)}</div>`;L.legs=[...L.el.querySelectorAll('.leg')];L.up=L.el.querySelector('.upper');L.bob=L.el.querySelector('.bob');L.sh=L.el.querySelector('.shadow');L.foot=0}
@@ -495,7 +508,8 @@ function showResults(){if(!G)return;LANES[0].el&&LANES[0].el.classList.remove('w
   $('#rMode').textContent=G.mode==='daily'?`Daily story #${dayNum()}`:G.mode==='online'?'Online race':'Quick race';
   $('#rPlace').textContent=G.dnf?'Time!':sfx(place)+'!';
   $('#rSub').textContent=G.dnf?`The clock ran out on line ${G.li+1} of ${G.lines.length}.`:place===1?`${SV.name} beat everyone in ${G.t.toFixed(1)} seconds.`:`${SV.name} finished in ${G.t.toFixed(1)} seconds. ${place-1} got there first.`;
-  $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');
+  $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');SV.raced=1;save();
+  requestAnimationFrame(()=>{const h=$('.res-hero');paintScene('#resScene',h.clientWidth,h.clientHeight,{horizon:.55,track:[.8,1.02],seed:9})});
   if(place===1&&!G.dnf)setTimeout(()=>{const b=$('#rHero .bob');b&&b.animate([{transform:'none'},{transform:'translateY(-22px) scale(.95,1.06)',offset:.4},{transform:'scale(1.06,.94)',offset:.75},{transform:'none'}],{duration:560,iterations:3,easing:'ease-out'})},150);
   $('#rW').textContent=wpm;$('#rA').textContent=a+'%';$('#rT').textContent=G.t.toFixed(1)+'s';
   $('#rTags').innerHTML=tags.join('');drawStand();
@@ -554,7 +568,7 @@ function lobbyPeople(){const t=now(),me={id:'me',name:SV.name,me:true,ready:LREA
   const ais=aiRoster(roundNo(t)+1).filter(a=>aiHere(a,t)).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.joinAt+1500+(hash(a.id)%5000),say:t>a.sayAt&&t<a.sayAt+6000?a.say:''}));
   return[me,...hum,...ais]}
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?8:32,yard=$('#yard'),W=yard.clientWidth||340;
+function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?8:32,yard=$('#yard'),W=yard.clientWidth||340;paintScene('#yardScene',W,yard.clientHeight,{horizon:.45,bunting:.1,seed:5});
   // critters gather in the yard: you in the middle, everyone else around you
   const want=new Set(ppl.map(p=>p.id));
   for(const id in yardEl)if(!want.has(id)){yardEl[id].remove();delete yardEl[id]}
@@ -575,7 +589,7 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?8:32,yard=$('#yard'
   $('#lobNote').textContent=SIM?(SIM.mode==='daily'?`Today's story #${dayNum()}. Everyone faces the same AI racers today.`:'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
 function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,900)}
 $('#readyBtn').addEventListener('click',()=>{inp.focus({preventScroll:true});doReady()});
-$('#plist').addEventListener('click',e=>{if(!e.target.closest('#meCard'))return;const n=prompt('Your critter\'s name',SV.name);if(n!=null){const v=n.replace(/[^\w .'-]/g,'').slice(0,16);if(v){SV.name=v;const k=COL.keep.find(k=>k.s===SV.seed);if(k){k.n=v;saveCol()}save();NET.beat();drawLobby()}}});
+$('#plist').addEventListener('click',e=>{if(e.target.closest('#meCard')){rename();drawLobby()}});
 $('#lobLeave').onclick=()=>{NET.leave();goHome()};
 
 // ---------- start ----------

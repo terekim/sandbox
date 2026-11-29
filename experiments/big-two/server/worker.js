@@ -7,7 +7,8 @@
 
 import { Table } from "../engine.js";
 
-const ALLOWED_ORIGINS = ["https://terekim.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
+// web pages allowed to call; the phone apps send no Origin at all and are always let in
+const ALLOWED_ORIGINS = ["https://terekim.github.io", "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:8081"];
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ"; // no I, L, O: easy to read out loud
 
 export default {
@@ -18,7 +19,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/new" || url.pathname === "/quick") {
-      if (!cors["access-control-allow-origin"]) return json({ error: "not allowed" }, 403, {});
+      if (origin && !cors["access-control-allow-origin"]) return json({ error: "not allowed" }, 403, {});
       if (url.pathname === "/quick") {
         const lobby = env.TABLES.get(env.TABLES.idFromName("lobby"));
         return json(await (await lobby.fetch("https://do/lobby")).json(), 200, cors);

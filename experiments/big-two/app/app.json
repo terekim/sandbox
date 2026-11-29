@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Big Two",
+    "slug": "big-two",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.terencekim.bigtwo"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0e3a31",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.terencekim.bigtwo"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "scheme": "bigtwo",
+    "backgroundColor": "#0e3a31",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0e3a31"
+    }
+  }
+}

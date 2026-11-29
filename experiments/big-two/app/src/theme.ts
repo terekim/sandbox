@@ -31,4 +31,10 @@ export const colorOf = (name: string) =>
   AVATARS[[...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVATARS.length];
 
 export const PLACES = ["1st", "2nd", "3rd", "4th"];
+
+// Black Han Sans's capitals sit 0.085em above the middle of its line, so a label in a box (a stamp, a tag, a chip)
+// rides high. This sets the line to the font size and drops the capitals back to the center. Use it on every
+// sign face label that sits inside a box.
+export const signCaps = (fontSize: number) =>
+  ({ fontSize, lineHeight: fontSize, includeFontPadding: false, transform: [{ translateY: fontSize * 0.085 }] }) as const;
 export const fmt = (n: number) => (n > 0 ? "+" : "") + n;

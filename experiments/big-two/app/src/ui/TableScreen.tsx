@@ -4,7 +4,7 @@ import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, wi
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RANKS, REACTIONS, classify, describe, legal, rank, suit } from "../../../engine.js";
 import { buzz, now, send, useGame, type View as GameView } from "../game";
-import { C, F, PLACES, fmt } from "../theme";
+import { C, F, PLACES, fmt, signCaps } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
 import { slotOf } from "../nav";
@@ -238,9 +238,9 @@ const styles = StyleSheet.create({
   count: { marginLeft: 6, fontFamily: F.sign, fontSize: 16, color: C.ink },
   score: { fontFamily: F.uiBold, fontSize: 12, color: C.muted },
   place: { height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: C.gold, justifyContent: "center" },
-  placeText: { fontFamily: F.sign, fontSize: 14, color: C.goldInk },
+  placeText: { fontFamily: F.sign, ...signCaps(14), color: C.goldInk },
   passTag: { position: "absolute", top: 2, backgroundColor: C.card, borderRadius: 3, borderWidth: 1.5, borderColor: C.red, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: "-5deg" }] },
-  passText: { fontFamily: F.sign, fontSize: 14, letterSpacing: 1, color: C.red },
+  passText: { fontFamily: F.sign, ...signCaps(14), letterSpacing: 1, color: C.red },
   passTagOuter: { left: 62 },
   passTagInner: { right: 62, transform: [{ rotate: "5deg" }] }, // the right hand seat: stamp on the table side, not off screen
   brand: { flexDirection: "row", alignItems: "center", gap: 8, marginRight: "auto", paddingLeft: 6 },

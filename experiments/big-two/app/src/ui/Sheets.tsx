@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { buzz, now, type View as GameView } from "../game";
 import { goHome, nextGame } from "../nav";
-import { C, F, PLACES, fmt } from "../theme";
+import { C, F, PLACES, fmt, signCaps } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
 import { CardFace, SUIT } from "./CardView";
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   who: { flex: 1, alignItems: "flex-start", gap: 3, minWidth: 0 },
   name: { fontFamily: F.uiHeavy, fontSize: 16, color: C.ink, flexShrink: 1 },
   lastTag: { backgroundColor: C.ink, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2, flexShrink: 0 },
-  lastText: { fontFamily: F.sign, fontSize: 12, color: C.red },
+  lastText: { fontFamily: F.sign, ...signCaps(12), color: C.red },
   ch: { width: 40, textAlign: "right", fontFamily: F.sign, fontSize: 18, color: C.ink },
   tot: { width: 36, textAlign: "right", fontFamily: F.uiBold, fontSize: 13, color: C.muted },
   next: { textAlign: "center", fontFamily: F.uiBold, fontSize: 15, color: C.muted },

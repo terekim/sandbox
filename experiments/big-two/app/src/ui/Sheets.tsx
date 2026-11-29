@@ -50,6 +50,8 @@ function ResultBody({ s }: { s: GameView }) {
   const nameOf = (i: number) => (i === s.you ? "You" : s.seats[i]?.name || "");
   const title = !last ? (r.winner === s.you ? "You won the round" : `${nameOf(r.winner)} went out`)
     : mine === lastPlace ? "You came last" : mine === 0 ? "You won" : `${nameOf(order[lastPlace])} came last`;
+  // totals only say something once they differ from this round's change
+  const totals = !pub && s.seats.some((p, i) => (p?.score || 0) !== r.change[i]);
   const nextIn = Math.max(0, Math.ceil((s.nextAt - now()) / 1000));
   return (
     <Sheet open>
@@ -67,7 +69,7 @@ function ResultBody({ s }: { s: GameView }) {
               {r.hands[i].slice(0, 4).map((c, j) => <View key={c} style={{ marginLeft: j ? -12 : 0 }}><CardFace c={c} w={22} mini /></View>)}
             </View>
             <Text style={[styles.ch, r.change[i] > 0 && { color: C.gold }]}>{fmt(r.change[i])}</Text>
-            {!pub && <Text style={styles.tot}>{fmt(s.seats[i]?.score || 0)}</Text>}
+            {totals && <Text style={styles.tot}>{fmt(s.seats[i]?.score || 0)}</Text>}
           </View>
         ))}
       </View>

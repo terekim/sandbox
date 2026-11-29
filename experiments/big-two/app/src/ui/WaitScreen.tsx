@@ -63,13 +63,13 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
           ))}
         </View>
       )}
-      <View style={[styles.pick, (pub || !host) && { opacity: 0.9 }]}>
+      {!pub && <View style={[styles.pick, !host && { opacity: 0.9 }]}>
         {(["last", "first"] as const).filter(r => (!pub && host) || r === s.rule).map(r => (
           <Pressable key={r} onPress={() => host && !pub && send({ t: "rule", rule: r })} style={[styles.pickBtn, s.rule === r && styles.pickOn]}>
             <Text style={[styles.pickText, s.rule === r && { color: C.black }]}>{r === "last" ? "Play to the last" : "First out wins"}</Text>
           </Pressable>
         ))}
-      </View>
+      </View>}
       <Text style={styles.note}>{ruleNote(s.rule, s.size)}</Text>
 
       <Text style={styles.count}>

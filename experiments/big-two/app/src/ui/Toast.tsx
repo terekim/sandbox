@@ -9,7 +9,7 @@ export function Toast() {
   const insets = useSafeAreaInsets();
   if (!toast) return null;
   return (
-    <Animated.View key={toast} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(160)} pointerEvents="none" style={[styles.toast, { top: insets.top + 56 }]}>
+    <Animated.View key={toast} entering={FadeInUp.duration(180)} exiting={FadeOutUp.duration(160)} pointerEvents="none" style={[styles.toast, { top: insets.top + 6 }]}>
       <Text style={styles.text}>{toast}</Text>
     </Animated.View>
   );

@@ -3,7 +3,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { RANKS, REACTIONS, classify, describe, legal, rank, suit } from "../../../engine.js";
-import { buzz, now, send, useGame, type View as GameView } from "../game";
+import { buzz, now, send, toast, useGame, type View as GameView } from "../game";
 import { C, F, PLACES, fmt, signCaps } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
@@ -24,6 +24,7 @@ export function TableScreen({ onLeave }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<"rank" | "suit">("rank");
   const [emoji, setEmoji] = useState(false);
+  const [meY, setMeY] = useState(0);
   const [rules, setRules] = useState(false);
   const [watching, setWatching] = useState(0); // the round in which you chose to watch the rest
 
@@ -82,12 +83,12 @@ export function TableScreen({ onLeave }: Props) {
         {g.reactions.map(r => <Floating key={r.key} pos={slotOf(r.seat, s.you, s.size)} e={r.e} width={width} />)}
       </View>
 
-      <MeRow s={s} mine={mine} />
+      <View onLayout={e => setMeY(e.nativeEvent.layout.y)}><MeRow s={s} mine={mine} /></View>
       <Hand cards={hand} selected={selected} onToggle={toggle} width={width} enabled={s.phase === "playing" && myPlace < 0} />
       <Text style={styles.why}>{hint}</Text>
 
       {emoji && (
-        <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} style={styles.emoji}>
+        <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} style={[styles.emoji, { top: meY - 72 }]}>
           {REACTIONS.map((e: string) => (
             <Pressable key={e} onPress={() => { setEmoji(false); send({ t: "react", e }); }} style={styles.emojiBtn}>
               <Text style={{ fontSize: 28 }}>{e}</Text>
@@ -96,7 +97,7 @@ export function TableScreen({ onLeave }: Props) {
         </Animated.View>
       )}
       <View style={styles.actions}>
-        <IconBtn label="⇅" onPress={() => setSortBy(v => (v === "rank" ? "suit" : "rank"))} />
+        <IconBtn label="⇅" onPress={() => { const next = sortBy === "rank" ? "suit" : "rank"; setSortBy(next); toast(next === "rank" ? "Sorted by rank" : "Sorted by suit"); }} />
         <Btn kind="line" label="Pass" onPress={pass} disabled={!mine || !lead} style={{ width: 96, alignSelf: "auto" }} small />
         <Btn label={combo ? (combo.size === 5 ? describe(combo) : `Play ${describe(combo).toLowerCase()}`) : "Play"} onPress={play} disabled={!mine || !cards.length || !!why} style={{ flex: 1 }} small />
         <IconBtn label="☺" onPress={() => setEmoji(v => !v)} />
@@ -119,7 +120,7 @@ function IconBtn({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 // ---- opponents ----
-const SPOTS = [null, { left: 6, top: "26%" }, { alignSelf: "center", top: 2 }, { right: 6, top: "26%" }] as const;
+const SPOTS = [null, { left: 6, top: "31%" }, { alignSelf: "center", top: 2 }, { right: 6, top: "31%" }] as const;
 
 function Opponent({ seat, s }: { seat: number; s: GameView }) {
   const pos = slotOf(seat, s.you, s.size);
@@ -131,10 +132,10 @@ function Opponent({ seat, s }: { seat: number; s: GameView }) {
     <View style={[styles.opp, SPOTS[pos] as object]}>
       <Avatar name={p.name} turn={turn} dim={p.away || out >= 0} />
       {turn && s.deadline ? <TurnBar deadline={s.deadline} /> : <View style={{ height: 3 }} />}
-      <Text numberOfLines={1} style={styles.oppName}>{p.name}{p.bot ? " 🤖" : ""}</Text>
+      <Text numberOfLines={1} style={styles.oppName}>{p.name}{p.bot ? <Text style={styles.botTag}> bot</Text> : null}</Text>
       {out >= 0 ? (
         <Animated.View entering={FadeIn.duration(200)} style={styles.place}><Text style={styles.placeText}>{PLACES[out]}</Text></Animated.View>
-      ) : (
+      ) : p.count === 0 ? <View style={{ height: 32 }} /> : (
         <View style={styles.backs}>
           {Array.from({ length: Math.min(p.count, 5) }, (_, i) => <View key={i} style={{ marginLeft: i ? -13 : 0 }}><CardBack w={21} medal={i === Math.min(p.count, 5) - 1} /></View>)}
           <Text style={[styles.count, p.count <= 2 && { color: C.gold }]}>{p.count}</Text>
@@ -187,16 +188,19 @@ function Pile({ s, width }: { s: GameView; width: number }) {
   let label = "";
   if (lead) label = `${lead.seat === s.you ? "You" : s.seats[lead.seat]?.name} · ${lead.name}`;
   let hint = "";
-  if (!lead && s.phase === "playing") hint = s.turn === s.you ? (s.firstPlay ? `Lead with the ${RANKS[rank(s.firstCard)]}${SUIT[suit(s.firstCard)]}` : "Your lead. Play anything.") : `${s.seats[s.turn]?.name} leads`;
+  if (!lead && s.phase === "playing") hint = s.turn === s.you ? (s.firstPlay ? `Lead with the ${RANKS[rank(s.firstCard)]}${SUIT[suit(s.firstCard)]}` : "Your lead") : `${s.seats[s.turn]?.name} leads`;
+  const yourLead = !lead && s.phase === "playing" && s.turn === s.you;
   const from = lead ? FROM[slotOf(lead.seat, s.you, s.size)] : [0, 0];
   const cw = Math.min(58, width / 7);
   return (
     <View style={styles.pile} pointerEvents="none">
       <View style={{ flexDirection: "row", height: cw * 1.42 + 6, alignItems: "center", justifyContent: "center" }}>
         {lead?.cards.map((c, i) => <Flying key={key + c} c={c} w={cw} i={i} fx={from[0]} fy={from[1]} n={lead.cards.length} />)}
-        {!lead && hint ? <Text style={styles.leadHint}>{hint}</Text> : null}
+        {!lead && s.phase === "playing" ? <View style={[styles.spot, { width: cw, height: cw * 1.42, borderRadius: cw * 0.12 }]} /> : null}
       </View>
-      {label ? <View style={styles.ticket}><Text style={styles.ticketText}>{label}</Text></View> : <View style={{ height: 26 }} />}
+      {label || hint ? (
+        <View style={[styles.ticket, yourLead && styles.ticketYou]}><Text style={[styles.ticketText, yourLead && { color: C.card }]}>{label || hint}</Text></View>
+      ) : <View style={{ height: 26 }} />}
     </View>
   );
 }
@@ -246,18 +250,20 @@ const styles = StyleSheet.create({
   brand: { flexDirection: "row", alignItems: "center", gap: 8, marginRight: "auto", paddingLeft: 6 },
   bar: { width: 56, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   barFill: { height: 3, backgroundColor: C.gold, borderRadius: 2 },
-  pile: { position: "absolute", left: 0, right: 0, top: "49%", alignItems: "center", gap: 10 },
+  pile: { position: "absolute", left: 0, right: 0, top: "56%", alignItems: "center", gap: 10 },
+  spot: { borderWidth: 1.5, borderStyle: "dashed", borderColor: C.line }, // where the next play lands
   pileWhat: { fontFamily: F.uiBold, fontSize: 14, color: C.muted, minHeight: 20 },
   ticket: { backgroundColor: C.card, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 6, transform: [{ rotate: "-1.5deg" }],
     shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   ticketText: { fontFamily: F.sign, ...signCaps(14), color: C.black, letterSpacing: 0.3 },
   turnTab: { backgroundColor: C.red, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 5, marginLeft: 4 },
   turnText: { fontFamily: F.sign, ...signCaps(13), letterSpacing: 0.8, color: C.card },
-  leadHint: { fontFamily: F.uiBold, fontSize: 19, color: C.muted }, // a sentence: the text face
+  ticketYou: { backgroundColor: C.red }, // your lead: the ticket turns into the red sign
+  botTag: { fontFamily: F.ui, fontSize: 11, color: C.muted },
   me: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingBottom: 2 },
   meName: { fontFamily: F.uiHeavy, fontSize: 15, color: C.ink },
   why: { textAlign: "center", fontFamily: F.uiBold, fontSize: 13, color: C.muted, height: 18 },
   actions: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingTop: 8 },
-  emoji: { position: "absolute", bottom: 130, left: 16, right: 16, flexDirection: "row", justifyContent: "space-around", backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 28, padding: 8, zIndex: 6 },
+  emoji: { position: "absolute", left: 16, right: 16, flexDirection: "row", justifyContent: "space-around", backgroundColor: "rgba(0,0,0,0.55)", borderRadius: 28, padding: 8, zIndex: 6 },
   emojiBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
 });

@@ -127,8 +127,8 @@
   .felt { flex: 1; position: relative; min-height: 0; }
   .opp { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; }
   .opp.o-top { left: 50%; top: 4px; transform: translateX(-50%); }
-  .opp.o-left { left: 6px; top: 30%; }
-  .opp.o-right { right: 6px; top: 30%; }
+  .opp.o-left { left: 6px; top: 31%; }
+  .opp.o-right { right: 6px; top: 31%; }
   .opp .name { font-weight: 700; font-size: 13px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .opp .score, .me-score { font-size: 12px; color: var(--muted); font-weight: 700; }
   .ring { position: absolute; inset: -5px; border-radius: 50%; --p: 1; background: conic-gradient(var(--gold) calc(var(--p) * 360deg), transparent 0); opacity: 0; transition: opacity .2s;
@@ -157,11 +157,18 @@
   .react { position: absolute; font-size: 34px; pointer-events: none; z-index: 5; animation: pop 1.8s ease-out forwards; }
   @keyframes pop { 0% { transform: scale(.3); opacity: 0 } 15% { transform: scale(1.15); opacity: 1 } 25% { transform: scale(1) } 80% { opacity: 1; transform: translateY(-14px) } 100% { opacity: 0; transform: translateY(-26px) } }
 
-  .pile { position: absolute; left: 50%; top: 61%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+  .pile { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
   .pile .cards { display: flex; justify-content: center; height: 86px; }
   .pile .card { --w: 56px; margin: 0 -9px; }
-  .pile .what { font-weight: 700; color: var(--muted); font-size: 14px; min-height: 20px; }
-  .pile .hint { font: 700 19px var(--ui); color: var(--muted); }
+  .pile .spot { width: 56px; height: 80px; border-radius: 7px; border: 1.5px dashed var(--line); }
+  /* what's on the table, written on a paper ticket; on your lead it turns into the red sign */
+  .pile .what { min-height: 28px; }
+  .ticket { display: inline-block; background: var(--card); color: var(--black); border-radius: 3px; padding: calc(6px + .085em) 10px calc(6px - .085em); font: 400 14px/1 var(--sign); letter-spacing: .3px;
+    transform: rotate(-1.5deg); box-shadow: 0 2px 4px rgba(0,0,0,.25); white-space: nowrap; }
+  .ticket.you { background: var(--red); color: var(--card); }
+  .opp .bot { font: 500 11px var(--ui); color: var(--muted); }
+  .turntab { background: var(--red); color: var(--card); border-radius: 4px; padding: calc(5px + .085em) 8px calc(5px - .085em); font: 400 13px/1 var(--sign); letter-spacing: .8px; display: none; }
+  .yourturn .turntab { display: block; }
   .fly { animation: fly .24s cubic-bezier(.2,.7,.3,1) both; }
   @keyframes fly { from { transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(.85); opacity: .3 } to { transform: none; opacity: 1 } }
 
@@ -188,6 +195,7 @@
   .me { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 16px 6px; position: relative; }
   .me .name { font-weight: 800; font-size: 15px; }
   .me .tag { left: 14px; top: 26px; }
+  .me:not(.timed) .timer { visibility: hidden; }
   .me .timer { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; margin-left: 6px; }
   .me .timer i { display: block; height: 100%; width: 0; background: var(--gold); border-radius: 2px; }
   .hand { flex: none; height: calc(var(--cw) * 1.42 + 30px); position: relative; margin: 0 12px; }
@@ -200,7 +208,7 @@
   .why { text-align: center; font-size: 13px; color: var(--muted); height: 18px; font-weight: 700; }
   .yourturn .me .name { color: var(--gold); }
 
-  .emoji { position: absolute; bottom: 120px; left: 16px; right: 16px; display: none; justify-content: space-around; background: rgba(0,0,0,.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  .emoji { position: absolute; bottom: 8px; left: 16px; right: 16px; display: none; justify-content: space-around; background: rgba(0,0,0,.5); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     border-radius: 28px; padding: 8px; z-index: 6; }
   .emoji.on { display: flex; }
   .emoji button { font-size: 28px; width: 48px; height: 48px; border-radius: 24px; }
@@ -223,7 +231,7 @@
   .res .ch { width: 46px; text-align: right; font: 400 18px var(--sign); }
   .res .ch.up { color: var(--gold); }
   .res .tot { width: 40px; text-align: right; color: var(--muted); font-weight: 700; font-size: 13px; }
-  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 56px); transform: translate(-50%, -10px); background: var(--ink); color: var(--black); padding: 10px 16px; border-radius: 20px; font-weight: 800; font-size: 14px;
+  .toast { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 6px); transform: translate(-50%, -10px); background: var(--card); color: var(--black); border: 1.5px solid var(--red); padding: 8px 14px; border-radius: 4px; font-weight: 800; font-size: 14px; box-shadow: 0 3px 8px rgba(0,0,0,.3);
     opacity: 0; transition: .2s; pointer-events: none; z-index: 30; white-space: nowrap; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 </style>
@@ -535,6 +543,7 @@ function renderWait() {
   document.querySelectorAll("#sizePick button").forEach(b => b.classList.toggle("on", Number(b.dataset.n) === s.size));
   $("sizePick").classList.toggle("locked", !host);
   $("sizePick").style.display = pub ? "none" : "";
+  $("rulePick").style.display = pub ? "none" : "";
   $("ruleNote").textContent = ruleNote(s.rule, s.size);
   tickCountdown();
 }
@@ -607,15 +616,16 @@ function renderGame(prev) {
     const n = Math.min(p.count, 6);
     el.className = `opp ${["", "o-left", "o-top", "o-right"][pos]}${s.order.includes(seat) ? " out" : ""}${s.turn === seat ? " turn" : ""}${p.away ? " away" : ""}${p.count && p.count <= 2 ? " low" : ""}`;
     el.innerHTML = `<div class="av" style="background:${colorOf(p.name)}">${esc(p.name[0])}<div class="ring"></div></div>
-      <div class="name">${esc(p.name)}${p.bot ? " 🤖" : ""}</div>
-      ${s.order.includes(seat) ? `<div class="place">${PLACES[s.order.indexOf(seat)]}</div>` : `<div class="backs">${fanHTML(Math.min(n, 5))}<b>${p.count}</b></div>`}
-      <div class="score">${fmt(p.score)}</div>
+      <div class="name">${esc(p.name)}${p.bot ? '<span class="bot"> bot</span>' : ""}</div>
+      ${s.order.includes(seat) ? `<div class="place">${PLACES[s.order.indexOf(seat)]}</div>` : p.count === 0 ? `<div class="backs"></div>` : `<div class="backs">${fanHTML(Math.min(n, 5))}<b>${p.count}</b></div>`}
+      ${showScore(p) ? `<div class="score">${fmt(p.score)}</div>` : ""}
       <div class="tag${p.passed ? " show" : ""}">PASS</div>`;
   }
   const me = s.seats[s.you];
+  $("me").classList.toggle("timed", !!s.code);
   $("me").innerHTML = `<div class="av" style="background:${colorOf(me.name)}">${esc(me.name[0])}<div class="ring"></div></div>
-    <div><div class="name">${esc(me.name)}</div><div class="me-score">${fmt(me.score)}</div></div>
-    <div class="timer"><i id="myTimer"></i></div><div class="tag${me.passed ? " show" : ""}">PASS</div>`;
+    <div><div class="name">${esc(me.name)}</div>${showScore(me) ? `<div class="me-score">${fmt(me.score)}</div>` : ""}</div>
+    <div class="turntab">YOUR TURN</div><div class="timer"><i id="myTimer"></i></div><div class="tag${me.passed ? " show" : ""}">PASS</div>`;
   $("me").classList.toggle("turn", s.turn === s.you);
 
   // the pile
@@ -634,9 +644,12 @@ function renderGame(prev) {
       });
     }
   }
+  if (!s.lead && changed) pile.innerHTML = s.phase === "playing" ? `<div class="spot"></div>` : "";
   const who = s.lead ? (s.lead.seat === s.you ? "You" : s.seats[s.lead.seat].name) : "";
-  $("pileWhat").innerHTML = s.lead ? `${esc(who)} · ${s.lead.name}`
-    : s.phase === "playing" ? (s.turn === s.you ? `<span class="hint">${s.firstPlay ? `Lead with the ${RANKS[rank(s.firstCard)]}${SUIT[suit(s.firstCard)]}` : "Your lead. Play anything."}</span>` : `<span class="hint">${esc(s.seats[s.turn].name)} leads</span>`) : "";
+  const yourLead = !s.lead && s.phase === "playing" && s.turn === s.you;
+  const ticket = s.lead ? `${esc(who)} · ${s.lead.name}`
+    : s.phase === "playing" ? (yourLead ? (s.firstPlay ? `Lead with the ${RANKS[rank(s.firstCard)]}${SUIT[suit(s.firstCard)]}` : "Your lead") : `${esc(s.seats[s.turn].name)} leads`) : "";
+  $("pileWhat").innerHTML = ticket ? `<span class="ticket${yourLead ? " you" : ""}">${ticket}</span>` : "";
 
   // sounds and buzz for what just happened
   if (prev && prev.phase === "playing" && s.last && JSON.stringify(prev.last) !== JSON.stringify(s.last)) {
@@ -777,19 +790,20 @@ function renderResult(prev) {
   const last = r.rule === "last";
   const pub = s.mode === "public";
   const order = last ? r.order : s.seats.map((_, i) => i).sort((a, b) => r.change[b] - r.change[a]);
-  const mine = order.indexOf(s.you);
-  if (!prev || prev.phase !== "over") (mine === 3 && last ? sounds.lose : r.winner === s.you ? sounds.win : finishedSeen === s.round ? () => {} : sounds.lose)();
+  const mine = order.indexOf(s.you), lastK = order.length - 1;
+  const totals = !pub && s.seats.some((p, i) => (p ? p.score : 0) !== r.change[i]);
+  if (!prev || prev.phase !== "over") (mine === lastK && last ? sounds.lose : r.winner === s.you ? sounds.win : finishedSeen === s.round ? () => {} : sounds.lose)();
   const nameOf = i => (i === s.you ? "You" : esc(s.seats[i].name));
   const title = !last ? (r.winner === s.you ? "You won the round" : esc(s.seats[r.winner].name) + " went out")
-    : mine === 3 ? "You came last" : mine === 0 ? "You won" : `${nameOf(order[3])} came last`;
+    : mine === lastK ? "You came last" : mine === 0 ? "You won" : `${nameOf(order[lastK])} came last`;
   $("result").innerHTML = `<h2>${title}</h2>
-    <div class="res">${order.map((i, k) => `<div class="r${last && k === 3 ? " lastp" : ""}${k === 0 ? " first" : ""}">
+    <div class="res">${order.map((i, k) => `<div class="r${last && k === lastK ? " lastp" : ""}${k === 0 ? " first" : ""}">
       ${last ? `<span class="pl">${PLACES[k]}</span>` : ""}
       <span class="av" style="background:${colorOf(s.seats[i].name)}">${esc(s.seats[i].name[0])}</span>
       <span class="who">${nameOf(i)}</span>
-      <span class="left">${r.hands[i].slice(0, 13).map(c => cardEl(c).outerHTML).join("")}</span>
+      <span class="left">${r.hands[i].slice(0, 4).map(c => cardEl(c).outerHTML).join("")}</span>
       <span class="ch ${r.change[i] > 0 ? "up" : ""}">${r.change[i] > 0 ? "+" : ""}${r.change[i]}</span>
-      ${pub ? "" : `<span class="tot">${fmt(s.seats[i].score)}</span>`}</div>`).join("")}</div>
+      ${totals ? `<span class="tot">${fmt(s.seats[i].score)}</span>` : ""}</div>`).join("")}</div>
     ${pub ? `<div class="stack"><button class="btn gold wide" id="resNext">Next game</button><button class="btn line wide" id="resLeave">Home</button></div>`
           : `<p id="nextIn" style="text-align:center"></p><button class="btn line wide" id="resLeave">Leave table</button>`}`;
   $("resLeave").onclick = goHome;
@@ -823,6 +837,8 @@ function toast(text) {
 }
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 const fmt = n => (n > 0 ? "+" : "") + n;
+// scores only where they say something: never at a public table, never a bare 0
+const showScore = p => state && state.mode !== "public" && p.score !== 0;
 $("rulesBtn").onclick = () => $("rulesSheet").classList.add("on");
 $("rulesOk").onclick = () => $("rulesSheet").classList.remove("on");
 $("rulesSheet").onclick = e => { if (e.target.id === "rulesSheet") $("rulesSheet").classList.remove("on"); };

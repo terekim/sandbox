@@ -319,7 +319,7 @@ function lifeAdd(sv){const bob=sv.querySelector('.bob');if(!bob)return;const r=M
     const cx=(x0+x1)/2,cy=(y0+y1)/2,h=(y1-y0)/2,sz=Math.max(x1-x0,y1-y0);body={el:bd,P,cx,cy,h,sz,ang:P.map(([x,y])=>Math.atan2(y-cy,x-cx)),u:P.map(([x,y])=>{const l=Math.hypot(x-cx,y-cy)||1;return[(x-cx)/l,(y-cy)/l]}),w:P.map(([x,y])=>{const bt=Math.max(0,Math.min(1,(y-cy)/h));return 1-.85*bt*bt})}}
   const limbs=[...sv.querySelectorAll('.limb')].map(el=>{const g=el.dataset.g.split(',').map(Number);return{el,g,len:Math.hypot(g[2]-g[0],g[3]-g[1])}});
   const now=performance.now();
-  LIFE.set(sv,{odd:(LIFE.size&1),body,limbs,j:0,jv:0,rp1:r()*6,rp2:r()*6,rs1:.7+r()*.6,rs2:.5+r()*.5,bob,up,top,pupils,legs:[...sv.querySelectorAll('.leg')],lids:[...sv.querySelectorAll('.lid')],
+  LIFE.set(sv,{born:now,odd:(LIFE.size&1),body,limbs,j:0,jv:0,rp1:r()*6,rp2:r()*6,rs1:.7+r()*.6,rs2:.5+r()*.5,bob,up,top,pupils,legs:[...sv.querySelectorAll('.leg')],lids:[...sv.querySelectorAll('.lid')],
     ph:r()*20,br:2.3+r()*1.3,amp:.016+r()*.014,sw:4.6+r()*3.4,swA:.7+r()*1.1,
     gx:0,gy:0,tgx:0,tgy:0,nextLook:now+400+r()*2600,nextFid:now+2200+r()*6500,tr:0,tv:0,last:0})}
 function lifeLook(L,now){const r=Math.random,p=L.pupils[0];if(!p)return;
@@ -337,37 +337,41 @@ let FRAME=0;
 function lifeFrame(ts){
   if(!document.hidden){FRAME++;for(const [sv,L] of LIFE){if(!sv.isConnected){LIFE.delete(sv);continue}if(L.vis===false){L.last=0;continue}
     const dt=L.last?Math.min(.05,(ts-L.last)/1000):.016;L.last=ts;const t=ts/1000+L.ph,TAU=Math.PI*2;
+    // newcomers start perfectly still and ease into their motion, so nothing snaps
+    const f0=Math.min(1,Math.max(0,(ts-L.born)/700)),fade=f0*f0*(3-2*f0);
     // breathing: in slower than out, keeps its volume
     const bp=(t%L.br)/L.br,breath=bp<.58?.5-.5*Math.cos(Math.PI*bp/.58):.5+.5*Math.cos(Math.PI*(bp-.58)/.42);
-    const sy=1+L.amp*breath,sx=1-L.amp*.55*breath;
+    const sy=1+L.amp*breath*fade,sx=1-L.amp*.55*breath*fade;
     // weight shift: two rhythms that never quite line up
-    const rot=L.swA*(Math.sin(TAU*t/L.sw)*.75+Math.sin(TAU*t/(L.sw*.43)+1.3)*.25);
+    const rot=fade*L.swA*(Math.sin(TAU*t/L.sw)*.75+Math.sin(TAU*t/(L.sw*.43)+1.3)*.25);
     L.bob.style.transform=`scale(${sx.toFixed(4)},${sy.toFixed(4)})`;
     if(L.up)L.up.style.transform=`rotate(${rot.toFixed(3)}deg)`;
     // follow through: what sits on top lags behind the sway on a soft spring
-    if(L.top){const goal=-rot*1.6-breath*2,acc=(goal-L.tr)*55-L.tv*7;L.tv+=acc*dt;L.tr+=L.tv*dt;L.top.style.transform=`rotate(${L.tr.toFixed(3)}deg)`}
+    if(L.top){const goal=-rot*1.6-breath*2*fade,acc=(goal-L.tr)*55-L.tv*7;L.tv+=acc*dt;L.tr+=L.tv*dt;L.top.style.transform=`rotate(${L.tr.toFixed(3)}deg)`}
     // eyes: quick glances and holds
-    if(ts>L.nextLook)lifeLook(L,ts);
+    if(ts>L.nextLook&&fade>=1)lifeLook(L,ts);
     const k=Math.min(1,dt*20);L.gx+=(L.tgx-L.gx)*k;L.gy+=(L.tgy-L.gy)*k;
     L.pupils.forEach(p=>{p.el.style.transform=`translate(${(L.gx*p.tx).toFixed(2)}px,${(L.gy*p.ty).toFixed(2)}px)`});
     // soft body: a slow ripple around the outline plus a jiggle spring kicked by fidgets; the base stays planted
     {const acc=-260*L.j-8*L.jv;L.jv+=acc*dt;L.j+=L.jv*dt}
     const soft=root.__critSoft!==false&&((FRAME+L.odd)&1)===0;
-    if(L.body&&soft){const B=L.body,A=B.sz*.011,J=B.sz*.03*L.j,pts=[];
+    if(L.body&&soft){const B=L.body,A=B.sz*.011*fade,J=B.sz*.03*L.j,pts=[];
       for(let i=0;i<B.P.length;i++){const a=B.ang[i],d=(A*(.6*Math.sin(2*a+t*TAU*.23*L.rs1+L.rp1)+.4*Math.sin(3*a-t*TAU*.17*L.rs2+L.rp2))+J*Math.cos(2*a))*B.w[i];
         pts.push([B.P[i][0]+B.u[i][0]*d,B.P[i][1]+B.u[i][1]*d])}
       B.el.setAttribute('d',smooth(pts))}
     // knees give a little as the body settles on them
-    if(L.limbs.length&&soft){const flex=(breath*1.4+Math.max(0,-L.j)*6+Math.sin(t*TAU/L.sw)*.5);
+    if(L.limbs.length&&soft){const flex=fade*(breath*1.4+Math.max(0,-L.j)*6+Math.sin(t*TAU/L.sw)*.5);
       L.limbs.forEach(m=>{const [hx,hy,ax,ay,b0,ft]=m.g,dx=ax-hx,dy=ay-hy,l=m.len||1,nx=dy/l,ny=-dx/l,bend=b0+flex*(l/30)*1.2,kx=(hx+ax)/2+nx*bend,ky=(hy+ay)/2+ny*bend;
         m.el.setAttribute('d',`M${P2(hx,hy)}Q${P2(kx,ky)} ${P2(ax,ay)}l${r1(ft)} 0`)})}
-    if(ts>L.nextFid)lifeFidget(L,ts)}}
+    if(ts>L.nextFid&&fade>=1)lifeFidget(L,ts)}}
   requestAnimationFrame(lifeFrame)}
 function startLife(){if(typeof document==='undefined'||root.__critLife)return;root.__critLife=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
   const scan=()=>{document.querySelectorAll('.idle svg, svg.alive').forEach(sv=>{if(!LIFE.has(sv)&&sv.querySelector('.bob'))lifeAdd(sv)});
     for(const [sv,L] of LIFE){const r=sv.getBoundingClientRect();L.vis=r.width>0&&r.bottom>-40&&r.top<innerHeight+40&&r.right>-40&&r.left<innerWidth+40}};
-  scan();setInterval(scan,400);requestAnimationFrame(lifeFrame)}
+  root.__critScan=scan;scan();setInterval(scan,400);requestAnimationFrame(lifeFrame)}
 if(typeof document!=='undefined'){const go=()=>{startBlinking();startLife()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
-root.CRITTERS={MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
+// call after putting a new critter on the page so it comes alive immediately
+function wake(){if(root.__critScan)root.__critScan()}
+root.CRITTERS={wake,MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

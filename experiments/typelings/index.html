@@ -399,7 +399,7 @@ function rollNew(){
   if(shuf){shuf.finish();shuf=null}
   SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();
   const hero=$('#hero'),old=hero.querySelector('svg'),btn=$('#newCrit'),name=$('#meName'),seed=SV.seed,nm=SV.name;let done=false,anims=[];
-  const swap=()=>{if(done)return;done=true;hero.innerHTML=svgOf(seed);name.textContent=nm};
+  const swap=()=>{if(done)return;done=true;hero.innerHTML=svgOf(seed);name.textContent=nm;C.wake&&C.wake()};
   const land=()=>{const sv=hero.querySelector('svg');if(!sv)return;sv.style.transformOrigin='50% 92%';
     anims.push(sv.animate([{transform:'scale(.7,.04)',opacity:0},{transform:'scale(.8,.4)',opacity:1,offset:.18},{transform:'scale(.93,1.12)',offset:.58},{transform:'scale(1.02,.98)',offset:.82},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.3,1)'}));
     dust();tone(880,.07,.03)};

@@ -87,26 +87,34 @@ function spanAt(pts,y){let lo=Infinity,hi=-Infinity;for(let i=0;i<pts.length;i++
   if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1]){const x=a[0]+(y-a[1])/(b[1]-a[1])*(b[0]-a[0]);lo=Math.min(lo,x);hi=Math.max(hi,x)}}
   return hi>lo?{lo,hi,mid:(lo+hi)/2,half:(hi-lo)/2}:null}
 let MATHP=SHAPEP;
-BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP),g=p.gen==='mix'?pickW(R,[['blend',1.4],['super',1],['fourier',1]]):p.gen;
-  let u=g==='super'?superPts(R,p):g==='fourier'?fourierPts(R,p):blendPts(R,p);
+BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
+  // try shapes until one has room for the eyes and a mouth with margin; the last try is a calm blob that always fits
+  for(let attempt=0;attempt<10;attempt++){const last=attempt===9,q=last?Object.assign({},p,{gen:'fourier',wild:.15,complexity:.3,sym:true}):p;
+  const g=q.gen==='mix'?pickW(R,[['blend',1.4],['super',1],['fourier',1]]):q.gen;
+  const u=g==='super'?superPts(R,q):g==='fourier'?fourierPts(R,q):blendPts(R,q);
   // fit into the critter's box, bottom on the ground line
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;u.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const asp=(x1-x0)/(y1-y0),Hs=Math.min(H*1.05,128,b-40),Ws=Math.max(56,Math.min(124,Hs*asp));
   const pts=u.map(([x,y])=>[cx+((x-x0)/(x1-x0)-.5)*Ws,b-Hs+(y-y0)/(y1-y0)*Hs]);
-  // measure: face where the upper body is widest, arms lower down, feet under the base, hat on the highest point
-  let best=null;for(let i=0;i<=20;i++){const y=b-Hs+Hs*(.2+.42*i/20),s=spanAt(pts,y);if(!s)continue;const sc=s.half*(1-.45*i/20);if(!best||sc>best.sc)best={y,s,sc}}
+  // the face block: eyes need about 10 eye radii of width, the mouth 8, from just above the eyes to below the mouth
+  const er=Math.max(3.4,Math.min(5.6,Ws*.046)),hr=er*GOOGLY.size*GOOGLY.height;
+  const fits=(fy,fx)=>{for(let y=fy-hr-er;y<=fy+hr+5.4*er;y+=2){if(y>b-3)return false;const sp=spanAt(pts,y),need=(y<=fy+hr?10:8)*er/2;if(!sp||sp.lo>fx-need||sp.hi<fx+need)return false}return true};
+  let best=null;for(let i=0;i<=24;i++){const y=b-Hs+Hs*(.15+.5*i/24),sp=spanAt(pts,y);if(!sp||!fits(y,sp.mid))continue;const sc=sp.half*(1-.45*i/24);if(!best||sc>best.sc)best={y,s:sp,sc}}
+  if(!best&&!last)continue;
   const top=pts.reduce((m,q)=>q[1]<m[1]?q:m,pts[0]),nearTop=spanAt(pts,top[1]+Hs*.08)||{half:0};
   // where a hat rests: brim contact points on the outline either side, tilted to match
   const colTop=x=>{let m=Infinity;for(let i=0;i<pts.length;i++){const q=pts[i],r=pts[(i+1)%pts.length];if((q[0]-x)*(r[0]-x)<=0&&q[0]!==r[0])m=Math.min(m,q[1]+(x-q[0])/(r[0]-q[0])*(r[1]-q[1]))}return m};
   const tSpan=spanAt(pts,top[1]+Hs*.12)||{mid:top[0],half:Ws*.2},hatW=Math.max(60,Math.min(95,Ws));
   const headX=best?best.s.mid:tSpan.mid,hx=headX*.7+top[0]*.3,reach=Math.max(6,Math.min(hatW*.42*.8*.65,tSpan.half*.9)),yl=colTop(hx-reach),yr=colTop(hx+reach);
   const slope=(x,d)=>Math.atan2(colTop(x+d)-colTop(x-d),2*d)*180/Math.PI,clampA=(v,m)=>Math.max(-m,Math.min(m,isFinite(v)?v:0));
-  const crown=isFinite(yl)&&isFinite(yr)?{x:hx,y:(yl+yr)/2+1.5,angle:clampA(Math.atan2(yr-yl,2*reach)*180/Math.PI,20),W:hatW}:null;
+  const raw=Math.atan2(yr-yl,2*reach)*180/Math.PI,tip=nearTop.half<Ws*.14;
+  // a hat needs a fairly level, wide enough head
+  const crown=isFinite(yl)&&isFinite(yr)?{x:hx,y:(yl+yr)/2+1.5,angle:clampA(raw,20),W:hatW,ok:!tip&&Math.abs(raw)<=14&&tSpan.half*2>=hatW*.5}:null;
   const peak={x:top[0],y:top[1]+1,angle:clampA(slope(top[0],5)*.8,30)};
   const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
-  return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip:nearTop.half<Ws*.14,
-    faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:best?Math.min(Ws,best.s.half*2*1.05):Ws,
-    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,headX,W:Ws,H:Hs}};
+  return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip,
+    faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:Ws,
+    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,headX,W:Ws,H:Hs}}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
@@ -128,22 +136,45 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='beady')e=pair(k=>`<circle cx="${r1(cx+k*er*1.15)}" cy="${r1(y)}" r="${r1(er*.62)}" fill="${ink}"/>`);
   if(kind==='odd')e=`<circle cx="${r1(cx-g*.95)}" cy="${r1(y)}" r="${r1(er*.8)}" fill="${ink}"/><circle cx="${r1(cx+g*1.15)}" cy="${r1(y-er*.15)}" r="${r1(er*1.3)}" fill="${ink}"/>`;
   return `<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${e}</g>`}
+// ---------- mouths. knobs (opt.mouthP): type (or 'mix'), width, open, curve, offset (gap below the eyes), weight (line), tilt (deg)
+const MOUTH={type:'mix',width:1,open:.5,curve:.6,offset:1,weight:2.6,tilt:0};
+const MOUTHS=['smile','grin','toothy','buck','fang','laugh','tongue','smirk','cat','o','ooh','wavy','flat','frown','kiss','grimace','none'];
+const MOUTH_MIX=[['smile',3],['grin',1.5],['toothy',1],['buck',.9],['fang',.9],['laugh',.8],['tongue',1],['smirk',1.2],['cat',1],['o',.6],['ooh',.5],['wavy',.8],['flat',.5],['frown',.35],['kiss',.4],['grimace',.5],['none',1.5]];
+function mouth(m,cx,eyeBottom,er,P,ink,dark){if(m==='none')return'';
+  const mw=er*2.6*P.width,my=eyeBottom+er*(.6+.8*P.offset),open=er*(1.2+2.2*P.open),cv=P.curve,lw=P.weight,IN='#3B1A22',TG='#F07C8E',WT='#FFFFFF';
+  const st=`fill="none" stroke="${ink}" stroke-width="${r1(lw)}" stroke-linecap="round" stroke-linejoin="round"`;
+  const L=cx-mw/2,Rr=cx+mw/2;let s='';
+  const dShape=(w,h)=>`M${P2(cx-w/2,my)}H${r1(cx+w/2)}Q${P2(cx+w/2,my+h)} ${P2(cx,my+h)}Q${P2(cx-w/2,my+h)} ${P2(cx-w/2,my)}Z`;
+  const tongue=(w,h)=>`<path d="M${P2(cx-w*.3,my+h*.62)}Q${P2(cx,my+h*1.02)} ${P2(cx+w*.3,my+h*.62)}Q${P2(cx,my+h*.38)} ${P2(cx-w*.3,my+h*.62)}Z" fill="${TG}"/>`;
+  switch(m){
+    case 'smile':s=`<path d="M${P2(L,my)}Q${P2(cx,my+mw*.55*cv)} ${P2(Rr,my)}" ${st}/>`;break;
+    case 'frown':s=`<path d="M${P2(L,my+mw*.35)}Q${P2(cx,my-mw*.25)} ${P2(Rr,my+mw*.35)}" ${st}/>`;break;
+    case 'flat':s=`<path d="M${P2(cx-mw*.35,my+1)}H${r1(cx+mw*.35)}" ${st}/>`;break;
+    case 'smirk':s=`<path d="M${P2(cx-mw*.45,my+2)}Q${P2(cx+mw*.1,my+mw*.3*cv+2)} ${P2(cx+mw*.5,my-mw*.15)}" ${st}/>`;break;
+    case 'wavy':s=`<path d="M${P2(cx-mw*.6,my)}q${r1(mw*.2)} -${r1(er*.8)} ${r1(mw*.4)} 0t${r1(mw*.4)} 0t${r1(mw*.4)} 0" ${st}/>`;break;
+    case 'cat':s=`<path d="M${P2(cx-mw*.5,my)}q${r1(mw*.25)} ${r1(er*1.1)} ${r1(mw*.5)} 0q${r1(mw*.25)} ${r1(er*1.1)} ${r1(mw*.5)} 0" ${st}/>`;break;
+    case 'kiss':s=`<path d="M${P2(cx-er*.5,my-er*.6)}q${r1(er*1.3)} 0 ${r1(er*.6)} ${r1(er*.8)}q${r1(er*.9)} ${r1(er*.2)} ${r1(-er*.3)} ${r1(er*1.1)}" ${st}/>`;break;
+    case 'o':s=`<ellipse cx="${r1(cx)}" cy="${r1(my+open*.4)}" rx="${r1(er*.9*P.width)}" ry="${r1(open*.42)}" fill="${IN}"/><ellipse cx="${r1(cx)}" cy="${r1(my+open*.62)}" rx="${r1(er*.55*P.width)}" ry="${r1(open*.16)}" fill="${TG}"/>`;break;
+    case 'ooh':s=`<circle cx="${r1(cx)}" cy="${r1(my+er*.6)}" r="${r1(er*.55)}" fill="${ink}"/>`;break;
+    case 'grin':s=`<path d="${dShape(mw,open)}" fill="${IN}"/>`+tongue(mw,open);break;
+    case 'laugh':{const w=mw*1.25,h=open*1.35;s=`<path d="${dShape(w,h)}" fill="${IN}"/>`+tongue(w,h)+`<path d="M${P2(cx-w/2+1,my)}H${r1(cx+w/2-1)}v${r1(er*.55)}H${r1(cx-w/2+1)}Z" fill="${WT}"/>`;break}
+    case 'toothy':{s=`<path d="${dShape(mw,open)}" fill="${IN}"/>`+tongue(mw,open);const tw=er*.8,th=er*.75;s+=`<rect x="${r1(cx-tw-.4)}" y="${r1(my-.2)}" width="${r1(tw)}" height="${r1(th)}" rx="1" fill="${WT}"/><rect x="${r1(cx+.4)}" y="${r1(my-.2)}" width="${r1(tw)}" height="${r1(th)}" rx="1" fill="${WT}"/>`;break}
+    case 'buck':{const tw=er*.85,th=er*1.3;s=`<rect x="${r1(cx-tw-.5)}" y="${r1(my+mw*.12*cv)}" width="${r1(tw)}" height="${r1(th)}" rx="1.2" fill="${WT}" stroke="${ink}" stroke-width="1.4"/><rect x="${r1(cx+.5)}" y="${r1(my+mw*.12*cv)}" width="${r1(tw)}" height="${r1(th)}" rx="1.2" fill="${WT}" stroke="${ink}" stroke-width="1.4"/><path d="M${P2(L,my)}Q${P2(cx,my+mw*.5*cv)} ${P2(Rr,my)}" ${st}/>`;break}
+    case 'fang':{const fx=cx+mw*.22,fy=my+mw*.4*cv*.75;s=`<path d="M${P2(L,my)}Q${P2(cx,my+mw*.55*cv)} ${P2(Rr,my)}" ${st}/><path d="M${P2(fx-er*.5,fy-1)}L${P2(fx,fy+er*1.1)}L${P2(fx+er*.5,fy-1.2)}Z" fill="${WT}" stroke="${ink}" stroke-width="1.2" stroke-linejoin="round"/>`;break}
+    case 'tongue':{const tx=cx+mw*.15,tw=er*.8;s=`<path d="M${P2(tx-tw,my+mw*.12*cv)}v${r1(er*1.2)}a${r1(tw)} ${r1(tw)} 0 0 0 ${r1(tw*2)} 0v${r1(-er*1.2)}Z" fill="${TG}"/><path d="M${P2(tx,my+mw*.2*cv+1)}v${r1(er*1.1)}" stroke="#D9566E" stroke-width="1.3" stroke-linecap="round"/><path d="M${P2(L,my)}Q${P2(cx,my+mw*.4*cv)} ${P2(Rr,my)}" ${st}/>`;break}
+    case 'grimace':{const w=mw*1.1,h=er*1.5;s=`<rect x="${r1(cx-w/2)}" y="${r1(my-h*.2)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h*.4)}" fill="${WT}" stroke="${ink}" stroke-width="1.6"/><path d="M${P2(cx-w/2,my+h*.3)}H${r1(cx+w/2)}M${P2(cx-w/6,my-h*.2)}v${r1(h)}M${P2(cx+w/6,my-h*.2)}v${r1(h)}" stroke="${ink}" stroke-width="1.4"/>`;break}
+  }
+  return P.tilt?`<g transform="rotate(${r1(P.tilt)} ${r1(cx)} ${r1(my)})">${s}</g>`:s}
 function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF':PAL.ink,o.eyeP);
   // every critter gets the standard googly eyes. The old face draws stay in the same order so a kept seed keeps its body, color and legs.
-  const {cx,y,W,dark}=o,narrow=W<72,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.4,Math.min(5.6,W*.046)),gap=W*(.11+R()*.08);
+  const {cx,y,W,dark}=o,narrow=false,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.4,Math.min(5.6,W*.046)),gap=W*(.11+R()*.08);
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
   const wr=er*GOOGLY.size,hr=wr*GOOGLY.height,off=wr*(1+GOOGLY.gap/2);
   let s=stdEyes('googly',cx,y,W,ink);
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
-  const m=pickW(R,narrow?[['none',5],['smile',2],['o',.7]]:[['none',4],['smile',2],['flat',1],['wavy',1.2],['o',.7],['cat',1],['teeth',.5]]),my=y+hr+er*1.4,mw=gap*.9;
-  const st=`fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
-  if(m==='smile')s+=`<path d="M${r1(cx-mw*.6)} ${r1(my)}Q${r1(cx)} ${r1(my+mw*.5)} ${r1(cx+mw*.6)} ${r1(my)}" ${st}/>`;
-  if(m==='flat')s+=`<path d="M${r1(cx-mw*.4)} ${r1(my+1)}h${r1(mw*.8)}" ${st}/>`;
-  if(m==='wavy')s+=`<path d="M${r1(cx-mw*.8)} ${r1(my)}q${r1(mw*.27)} -4 ${r1(mw*.53)} 0t${r1(mw*.53)} 0t${r1(mw*.53)} 0" ${st}/>`;
-  if(m==='o')s+=`<ellipse cx="${r1(cx)}" cy="${r1(my+2)}" rx="${r1(er*.8)}" ry="${r1(er)}" fill="${ink}"/>`;
-  if(m==='cat')s+=`<path d="M${r1(cx-mw*.55)} ${r1(my)}q${r1(mw*.27)} 5 ${r1(mw*.55)} 0q${r1(mw*.27)} 5 ${r1(mw*.55)} 0" ${st}/>`;
-  if(m==='teeth'){const tw=mw*1.6,th=er*2.4;s+=`<rect x="${r1(cx-tw/2)}" y="${r1(my-2)}" width="${r1(tw)}" height="${r1(th)}" rx="2" fill="${ink}"/>`;for(let i=1;i<4;i++)s+=`<path d="M${r1(cx-tw/2+tw*i/4)} ${r1(my-1)}v${r1(th-2)}" stroke="#fff" stroke-width="1.6"/>`}
+  const m=o.mouthP&&o.mouthP.type!=='mix'?o.mouthP.type:pickW(R,MOUTH_MIX);
+  s+=mouth(m,cx,y+hr,er,Object.assign({},MOUTH,o.mouthP||{}),ink,dark);
   return s}
 function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const [v,w] of arr){if((x-=w)<=0)return v}return arr[0][0]}
 // ---------- legs and arms
@@ -223,11 +254,12 @@ function critter(seed,opt={}){const R=rng(seed);
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
   let tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
   // toppers rest on the surface: hats on their brim contact points, others lean with the slope at the peak
+  if(tk==='hat'&&B.surf&&!(B.crown&&B.crown.ok))tk='none';
   let top,faceY=B.faceY;const rest=tk==='hat'&&B.crown?Object.assign({},B.crown):B.peak;
   if(rest&&tk==='hat'){// keep the brim clear of the eyes: nudge the face down, lift the hat for the rest
     const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),hr=er*GOOGLY.size*GOOGLY.height,eyeHalf=er*GOOGLY.size*2;
     const ang=rest.angle,t=Math.abs(Math.tan(ang*Math.PI/180)),brimLow=rest.y+t*(Math.abs(faceX-rest.x)+eyeHalf)+5;
-    const need=brimLow+hr+2-faceY;if(need>0){const mv=Math.min(need,Hb*.2);faceY+=mv;if(need-mv>5){faceY=B.faceY;tk='none'}else if(need>mv)rest.y-=need-mv}}
+    const need=brimLow+hr+2-faceY;if(need>0){const mv=B.surf?0:Math.min(need,Hb*.2);faceY+=mv;if(need-mv>5){faceY=B.faceY;tk='none'}else if(need>mv)rest.y-=need-mv}}
   if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){// no room above the eyes: go without
     const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),eyeTop=faceY-er*GOOGLY.size*GOOGLY.height;
     const lo=Math.max(...[-8,0,8].map(d=>{const y=B.surf(B.headX+d);return isFinite(y)?y:-1e9}));
@@ -235,7 +267,7 @@ function critter(seed,opt={}){const R=rng(seed);
   else if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
     const tt=topper(R,{cx:rest.x,top:rest.y,W:tk==='hat'?rest.W:Wb,col,kind:tk});top=tt&&Math.abs(ang)>.5?`<g transform="rotate(${r1(ang)} ${r1(rest.x)} ${r1(rest.y)})">${tt}</g>`:tt}
   else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
-  const fc=face(R,{cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
+  const fc=face(R,{mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const legStr=L.svg;
@@ -246,5 +278,5 @@ const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu'
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
   let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
-root.CRITTERS={EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
+root.CRITTERS={MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

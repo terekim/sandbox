@@ -152,8 +152,8 @@ function legs(R,o){const {cx,b,W,col,len}=o,maxSp=o.maxSp||1e9,kind=o.kind,dip=M
   return{svg:'',style:'none'}}
 // arms match the legs: line legs get line arms, thick legs get thick arms in the body color.
 // knobs (opt.armP): on, style 'match'|'line'|'thick', angle (deg: 0 down, 90 straight out, 160 up), length (visible px), bend (-1..1 elbow curve)
-// the standard: thin line arms, only on critters with thin line legs. thick legs and no legs get no arms
-const ARMS={on:true,style:'line',angle:30,length:30,bend:1};
+// the standard: no arms. (opt.armP or flipping on here brings back thin line arms on thin line legs only)
+const ARMS={on:false,style:'line',angle:30,length:30,bend:1};
 function arms(R,o){let {cx,y,half,kind,st,col,p}=o;if(!st||st.style==='none')return'';
   if(p){if(!p.on)return'';const P=Object.assign({},ARMS,p),style=P.style==='match'?st.style:P.style,line=style==='line';
     const lw=line?3.6:(st.style==='thick'?st.width*.82:Math.max(7,Math.min(12,half*.2))),lc=line?(st.style==='line'?st.color:PAL.leg[0]):col;

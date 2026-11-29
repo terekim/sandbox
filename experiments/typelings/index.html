@@ -127,6 +127,12 @@ svg{overflow:visible}
 @keyframes swing{0%,100%{transform:rotate(14deg)}50%{transform:rotate(-14deg)}}
 @keyframes rise{50%{transform:translateY(-2px)}}
 .runner.won .bob{animation:jump .55s cubic-bezier(.2,1.4,.4,1) infinite}
+#youTag{position:absolute;left:0;top:0;z-index:200;pointer-events:none;will-change:transform}
+#youTag b{display:block;background:var(--ink);color:#fff;font-size:13px;font-weight:800;padding:5px 9px;border-radius:10px;white-space:nowrap;transition:background .25s}
+#youTag i{display:block;width:0;height:0;margin:-1px auto 0;border:6px solid transparent;border-top-color:var(--ink);transition:border-color .25s}
+#youTag.up b{background:var(--go)}#youTag.up i{border-top-color:var(--go)}
+#youTag.pop b{animation:tagpop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes tagpop{40%{transform:scale(1.18)}}
 #cd{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:9}
 #cd b{font-size:min(30vw,150px);font-weight:900;letter-spacing:-.05em;line-height:1;color:var(--ink)}
 #cd.ready b{font-size:min(12vw,56px)}
@@ -231,7 +237,7 @@ svg{overflow:visible}
     <div class="stat"><b id="hPlace">–</b> place</div><div class="stat"><b id="hWpm">0</b> wpm</div><div class="grow"></div>
     <div class="mode"><span id="hMode">Quick race</span><br><span id="hTime">0:00</span></div>
   </div>
-  <section id="track"><div id="lanes"></div><div id="runners"></div><div id="cd" class="off"><b id="cdN"></b></div></section>
+  <section id="track"><div id="lanes"></div><div id="runners"></div><div id="youTag"><b>You</b><i></i></div><div id="cd" class="off"><b id="cdN"></b></div></section>
   <section class="panel" id="panel">
     <div class="meta"><span id="m1"></span><span id="m2"></span></div>
     <div id="ln"></div><div id="ln2"></div><div id="tapHint">Tap here to bring up your keyboard</div>
@@ -405,14 +411,15 @@ function paintScene(sel,W,H,o){const el=$(sel);if(!el||!W||!H)return;const sig=W
 
 // ---------- race track ----------
 // four lanes: you in front, three behind. Sizes and positions follow the track's real size.
-// you run big in the front lane; everyone else runs as a pack across the track, the nearer ones bigger
+// everyone runs as a pack across the track, the nearer ones bigger; you sit in the middle with a tag pointing at you
 const ME={el:null,d:0,seed:0};let OTH={};
 let TK={W:300,H:200,start:90,fin:280};
 function layoutTrack(){const t=$('#track');if(!t)return;const W=t.clientWidth,H=t.clientHeight;if(!W||!H)return;
   const meW=Math.max(60,Math.min(130,H*.44,W*.28)),oW=meW*.6;
   TK={W,H,meW,oW,start:Math.max(meW*.9,W*.22),fin:W-30};
-  paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.6,.865],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
-  if(ME.el)sizeR(ME,TK.meW,TK.H*.97,90);Object.values(OTH).forEach(sizeOth);place()}
+  paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.48,.66,.84],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
+  // you run in the middle of the pack, a touch bigger than your neighbours; the tag points you out
+  if(ME.el)sizeR(ME,TK.oW*1.04,TK.H*(.36+.44*.52),95);Object.values(OTH).forEach(sizeOth);place()}
 function makeR(R,seed){if(!R.el){R.el=document.createElement('div');R.el.className='runner';$('#runners').appendChild(R.el)}
   if(R.seed!==seed){R.seed=seed;R.el.innerHTML=`<div class="crit">${svgOf(seed)}</div>`;R.legs=[...R.el.querySelectorAll('.leg')];R.up=R.el.querySelector('.upper');R.bob=R.el.querySelector('.bob');R.foot=0}}
 function sizeR(R,w,gy,z){R.w=w;R.gy=gy;R.el.style.width=R.el.style.height=w.toFixed(1)+'px';R.el.style.zIndex=String(z)}
@@ -421,7 +428,15 @@ function sizeOth(R){if(TK.meW)sizeR(R,TK.oW*(.72+.42*R.depth),TK.H*(.36+.44*R.de
 function clearPack(){Object.values(OTH).forEach(R=>R.el&&R.el.remove());OTH={}}
 // x of a runner: its front edge starts on the start line and runs the same distance to the finish
 function rx(R,p){return TK.start-R.w*.78+p*(TK.fin-TK.start)}
-function place(){[ME,...Object.values(OTH)].forEach(R=>{if(!R.el||!R.w)return;R.el.style.transform=`translate(${rx(R,R.d).toFixed(1)}px,${(R.gy-R.w*.93).toFixed(1)}px)`})}
+function place(){[ME,...Object.values(OTH)].forEach(R=>{if(!R.el||!R.w)return;R.el.style.transform=`translate(${rx(R,R.d).toFixed(1)}px,${(R.gy-R.w*.93).toFixed(1)}px)`});
+  const tg=$('#youTag');if(!ME.w||!tg)return;const tw=tg.offsetWidth,th=tg.offsetHeight,x=rx(ME,ME.d)+ME.w*.5-tw/2,y=ME.gy-ME.w*.93+ME.w*headTop()-th+2;
+  tg.style.transform=`translate(${Math.max(4,Math.min(TK.W-tw-4,x)).toFixed(1)}px,${Math.max(4,y).toFixed(1)}px)`}
+// where your head starts inside the 200 unit drawing, so the tag sits right on top of it
+function headTop(){if(ME.topF==null||ME.topSeed!==ME.seed){try{const b=ME.el.querySelector('.upper').getBBox();ME.topF=Math.max(0,b.y/200);ME.topSeed=ME.seed}catch(e){return .1}}return ME.topF}
+// the tag says where you are right now and flashes when you move up
+function tagRank(rank){const tg=$('#youTag');if(!tg)return;const txt=G&&G.run&&rank?`You · ${sfx(rank)}`:'You';
+  if(tg.firstChild.textContent!==txt){const up=G&&G.rank&&rank<G.rank;tg.firstChild.textContent=txt;if(up){tg.classList.remove('pop');void tg.offsetWidth;tg.classList.add('pop','up');clearTimeout(tg._t);tg._t=setTimeout(()=>tg.classList.remove('up'),600)}}
+  if(G)G.rank=rank}
 
 // one step: the leg in front kicks forward, the back leg shoves, the body pops up a touch (from Keystep)
 function step(L,h){if(!L.el||!L.bob)return;const dur=190-70*h,swing=12+14*h,lift=2+2.5*h,hop=2.5+2.5*h,sq=.035;
@@ -488,7 +503,7 @@ function render(){if(!G)return;
   $('#race').classList.toggle('nokb',!focused&&!G.done&&COARSE);
   $('#m1').innerHTML=waiting?'Fingers on the keys…':`line ${G.li+1} of ${G.lines.length}${nx?'':' · the punchline'}`;
   $('#m2').innerHTML=G.streak>=15?`<span class="hot">${G.streak} in a row</span>`:'';
-  const st=standings();$('#hPlace').textContent=G.run?sfx(st.findIndex(r=>r.me)+1):'–';$('#hWpm').textContent=wpmNow();
+  const st=standings(),rk=st.findIndex(r=>r.me)+1;$('#hPlace').textContent=G.run?sfx(rk):'–';tagRank(rk);$('#hWpm').textContent=wpmNow();
   $('#hTime').textContent=`${Math.floor(G.t/60)}:${String(Math.floor(G.t%60)).padStart(2,'0')}`}
 function standings(){
   const me={id:'me',name:SV.name,me:true,seed:SV.seed,p:myP(),done:G.done&&!G.dnf,time:G.done?G.t:0,wpm:G.done?G.wpm:wpmNow(),dnf:G.dnf};
@@ -547,7 +562,7 @@ function loop(ts){if(!G||G.done){looping=false;return}
   for(const id in OTH)if(!here.has(id)){OTH[id].el.remove();delete OTH[id]}
   place();
   if(G.mode==='online'&&ts-lastSend>250){lastSend=ts;NET.beat()}
-  if(ts-lastR>200){lastR=ts;render()}
+  if(ts-lastR>150){lastR=ts;render()}
   requestAnimationFrame(loop)}
 function countdown(){const ms=G.startAt-now(),cd=$('#cd');let v;
   if(ms>3000)v='Ready?';else if(ms>0)v=String(Math.ceil(ms/1000));else if(ms>-700)v='Go!';else v='';

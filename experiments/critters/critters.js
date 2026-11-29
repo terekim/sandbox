@@ -141,7 +141,8 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='googly'){const P=Object.assign({},GOOGLY,p),wr=er*P.size,hr=wr*P.height,off=wr*(1+P.gap/2),pw=wr*P.pupil,ph=pw,
       box=(x,y0,w,h)=>`x="${r1(x-w)}" y="${r1(y0-h)}" width="${r1(w*2)}" height="${r1(h*2)}" rx="${r1(w*P.round)}" ry="${r1(h*P.round)}"`;
     e=pair(k=>{const x=cx+k*off,px=x+P.lookX*Math.max(0,wr-pw-.6),py=y+P.lookY*Math.max(0,hr-ph-.6);
-      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><circle cx="${r1(px)}" cy="${r1(py)}" r="${r1(pw)}" fill="${PAL.ink}"/>`})}
+      return `<rect ${box(x,y,wr,hr)} fill="#fff"/><circle cx="${r1(px)}" cy="${r1(py)}" r="${r1(pw)}" fill="${PAL.ink}"/>`+(P.lid?`<rect class="lid" ${box(x,y,wr+.5,hr+.5)} fill="${P.lid}" style="transform-box:fill-box;transform-origin:50% 0;transform:scaleY(0)"/>`:'')});
+    return `<g class="eyeset">${e}</g>`}
   if(kind==='sleepy')e=pair(k=>{const x=cx+k*g*1.1,r=er*1.1;return `<path d="M${r1(x-r)} ${r1(y)}A${r1(r)} ${r1(r)} 0 0 0 ${r1(x+r)} ${r1(y)}Z" fill="${ink}"/>`});
   if(kind==='glance')e=pair(k=>`<circle cx="${r1(cx+k*g+er*.9)}" cy="${r1(y-er*.2)}" r="${r1(er)}" fill="${ink}"/>`);
   if(kind==='beady')e=pair(k=>`<circle cx="${r1(cx+k*er*1.15)}" cy="${r1(y)}" r="${r1(er*.62)}" fill="${ink}"/>`);
@@ -182,7 +183,7 @@ function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF'
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
   const eh=o.eyeP&&o.eyeP.height?o.eyeP.height:EYE_H[0]+R()*(EYE_H[1]-EYE_H[0]);
   const wr=er*GOOGLY.size,hr=wr*eh,off=wr*(1+GOOGLY.gap/2);
-  let s=stdEyes('googly',cx,y,W,ink,{height:eh});
+  let s=stdEyes('googly',cx,y,W,ink,{height:eh,lid:o.lid});
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
   const mt=(o.mouthP&&o.mouthP.type)||MOUTH.type,m=mt==='mix'?pickW(R,MOUTH_MIX):mt;
@@ -279,7 +280,7 @@ function critter(seed,opt={}){const R=rng(seed);
   else if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
     const tt=topper(R,{cx:rest.x,top:rest.y,W:tk==='hat'?rest.W:Wb,col,kind:tk});top=tt&&Math.abs(ang)>.5?`<g transform="rotate(${r1(ang)} ${r1(rest.x)} ${r1(rest.y)})">${tt}</g>`:tt}
   else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
-  const fc=face(R,{mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
+  const fc=face(R,{lid:B.faceOn||col,mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const legStr=L.svg;
@@ -290,5 +291,15 @@ const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu'
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
   let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
+// blinking: the lid drops fast, holds a beat, lifts a little slower. Every typeling keeps its own uneven rhythm, now and then a double blink.
+function blinkOnce(lids){lids.forEach(l=>{try{l.animate([{transform:'scaleY(0)',easing:'cubic-bezier(.55,0,.9,.45)'},{transform:'scaleY(1)',offset:.3,easing:'linear'},{transform:'scaleY(1)',offset:.42,easing:'cubic-bezier(.15,.6,.35,1)'},{transform:'scaleY(0)'}],{duration:230})}catch(e){}})}
+function startBlinking(){if(typeof document==='undefined'||root.__critBlink)return;root.__critBlink=1;
+  try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
+  const next=new WeakMap();
+  setInterval(()=>{if(document.hidden)return;const t=performance.now();document.querySelectorAll('svg .eyeset').forEach(g=>{const n=next.get(g);
+    if(n==null){next.set(g,t+400+Math.random()*4500);return}if(t<n)return;
+    const lids=g.querySelectorAll('.lid');if(!lids.length)return;blinkOnce(lids);if(Math.random()<.16)setTimeout(()=>blinkOnce(lids),300);
+    next.set(g,t+2000+Math.random()*4200)})},110)}
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',startBlinking);else startBlinking()}
 root.CRITTERS={MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

@@ -1,10 +1,7 @@
-import { LinearGradient } from "expo-linear-gradient";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
+import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { C } from "../theme";
-
-// many faint circles stacked make a soft pool of light without a radial gradient
-const RINGS = [1.25, 1.1, 0.97, 0.85, 0.74, 0.64, 0.55, 0.47];
 
 // terrazzo flecks, the same everywhere (a fixed seed), so the table never shifts between screens
 const FLECKS = (() => {
@@ -14,19 +11,24 @@ const FLECKS = (() => {
   return Array.from({ length: 140 }, () => ({ x: r(), y: r(), d: 1.5 + r() * 2.5, c: tones[Math.floor(r() * 3)], o: 0.12 + r() * 0.16 }));
 })();
 
-// The table: tea green melamine with a soft pool of light and terrazzo flecks.
+// The table: tea green melamine, one smooth pool of light about 38% down, and terrazzo flecks. One SVG, so it's cheap.
 export function Felt() {
   const { width, height } = useWindowDimensions();
-  const d = Math.max(width, height) * 1.1;
+  const id = "felt" + useId().replace(/[^a-zA-Z0-9]/g, ""); // one per screen: screens stack during a push
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <LinearGradient colors={[C.felt, C.felt, C.feltLo]} style={StyleSheet.absoluteFill} />
-      {RINGS.map(k => (
-        <View key={k} style={{ position: "absolute", width: d * k, height: d * k, borderRadius: (d * k) / 2, left: (width - d * k) / 2, top: height * 0.38 - (d * k) / 2, backgroundColor: C.feltHi, opacity: 0.1 }} />
-      ))}
-      {FLECKS.map((f, i) => (
-        <View key={i} style={{ position: "absolute", left: f.x * width, top: f.y * height, width: f.d, height: f.d, borderRadius: f.d / 2, backgroundColor: f.c, opacity: f.o }} />
-      ))}
+      <Svg width={width} height={height}>
+        <Defs>
+          {/* sized to the table (the default units), so it works the same on iOS, Android and web */}
+          <RadialGradient id={id} cx="0.5" cy="0.38" r="0.75" fx="0.5" fy="0.38">
+            <Stop offset="0" stopColor={C.feltHi} />
+            <Stop offset="0.62" stopColor={C.felt} />
+            <Stop offset="1" stopColor={C.feltLo} />
+          </RadialGradient>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill={`url(#${id})`} />
+        {FLECKS.map((f, i) => <Circle key={i} cx={f.x * width} cy={f.y * height} r={f.d / 2} fill={f.c} fillOpacity={f.o} />)}
+      </Svg>
     </View>
   );
 }

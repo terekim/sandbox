@@ -5,7 +5,7 @@ export const C = {
   feltHi: "#2c7466",
   feltLo: "#123d35",
   ink: "#fbf3e2",
-  muted: "rgba(251,243,226,0.62)",
+  muted: "#b8c3b4", // quiet text: 4.8:1 on felt, 5.5:1 on sheet
   line: "rgba(251,243,226,0.16)",
   card: "#fbf6ea",
   cardEdge: "#e6dcc6",

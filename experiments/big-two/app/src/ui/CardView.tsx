@@ -25,7 +25,8 @@ export function CardFace({ c, w, mini }: { c: number; w: number; mini?: boolean 
 }
 
 // The diner back: signage red, a paper edge, a window lattice, and 大 in a medallion.
-export function CardBack({ w }: { w: number }) {
+// In a fan of small backs only the top card shows the medallion; underneath, the lattice alone.
+export function CardBack({ w, medal = true }: { w: number; medal?: boolean }) {
   const h = w * 1.42;
   const edge = Math.max(1.5, w * 0.06);
   const inset = edge + w * 0.08;
@@ -41,12 +42,14 @@ export function CardBack({ w }: { w: number }) {
         <Rect x={edge / 2} y={edge / 2} width={w - edge} height={h - edge} rx={Math.max(2.5, w * 0.12)} fill={C.back} stroke={C.card} strokeWidth={edge} />
         <Rect x={inset} y={inset} width={iw} height={ih} fill="none" stroke={C.card} strokeOpacity={0.55} strokeWidth={Math.max(0.7, w * 0.015)} />
         {lines}
-        <Circle cx={w / 2} cy={h / 2} r={m * 1.22} fill={C.back} />
-        <Circle cx={w / 2} cy={h / 2} r={m} fill={C.back} stroke={C.card} strokeWidth={Math.max(1, w * 0.035)} />
+        {medal && <Circle cx={w / 2} cy={h / 2} r={m * 1.22} fill={C.back} />}
+        {medal && <Circle cx={w / 2} cy={h / 2} r={m} fill={C.back} stroke={C.card} strokeWidth={Math.max(1, w * 0.035)} />}
       </Svg>
-      <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-        <Da size={m * 1.25} color={C.gold} />
-      </View>
+      {medal && (
+        <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+          <Da size={m * 1.25} color={C.gold} />
+        </View>
+      )}
     </View>
   );
 }

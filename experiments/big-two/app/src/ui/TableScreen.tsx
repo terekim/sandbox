@@ -136,7 +136,7 @@ function Opponent({ seat, s }: { seat: number; s: GameView }) {
         <Animated.View entering={FadeIn.duration(200)} style={styles.place}><Text style={styles.placeText}>{PLACES[out]}</Text></Animated.View>
       ) : (
         <View style={styles.backs}>
-          {Array.from({ length: Math.min(p.count, 5) }, (_, i) => <View key={i} style={{ marginLeft: i ? -13 : 0 }}><CardBack w={21} /></View>)}
+          {Array.from({ length: Math.min(p.count, 5) }, (_, i) => <View key={i} style={{ marginLeft: i ? -13 : 0 }}><CardBack w={21} medal={i === Math.min(p.count, 5) - 1} /></View>)}
           <Text style={[styles.count, p.count <= 2 && { color: C.gold }]}>{p.count}</Text>
         </View>
       )}

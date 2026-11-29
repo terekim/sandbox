@@ -96,10 +96,17 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP),g=p.ge
   // measure: face where the upper body is widest, arms lower down, feet under the base, hat on the highest point
   let best=null;for(let i=0;i<=20;i++){const y=b-Hs+Hs*(.2+.42*i/20),s=spanAt(pts,y);if(!s)continue;const sc=s.half*(1-.45*i/20);if(!best||sc>best.sc)best={y,s,sc}}
   const top=pts.reduce((m,q)=>q[1]<m[1]?q:m,pts[0]),nearTop=spanAt(pts,top[1]+Hs*.08)||{half:0};
+  // where a hat rests: brim contact points on the outline either side, tilted to match
+  const colTop=x=>{let m=Infinity;for(let i=0;i<pts.length;i++){const q=pts[i],r=pts[(i+1)%pts.length];if((q[0]-x)*(r[0]-x)<=0&&q[0]!==r[0])m=Math.min(m,q[1]+(x-q[0])/(r[0]-q[0])*(r[1]-q[1]))}return m};
+  const tSpan=spanAt(pts,top[1]+Hs*.12)||{mid:top[0],half:Ws*.2},hatW=Math.max(60,Math.min(95,Ws));
+  const hx=top[0]*.55+tSpan.mid*.45,reach=Math.max(6,Math.min(hatW*.42*.8*.65,tSpan.half*.9)),yl=colTop(hx-reach),yr=colTop(hx+reach);
+  const slope=(x,d)=>Math.atan2(colTop(x+d)-colTop(x-d),2*d)*180/Math.PI,clampA=(v,m)=>Math.max(-m,Math.min(m,isFinite(v)?v:0));
+  const crown=isFinite(yl)&&isFinite(yr)?{x:hx,y:(yl+yr)/2+1.5,angle:clampA(Math.atan2(yr-yl,2*reach)*180/Math.PI,20),W:hatW}:null;
+  const peak={x:top[0],y:top[1]+1,angle:clampA(slope(top[0],5)*.8,30)};
   const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
   return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip:nearTop.half<Ws*.14,
     faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:best?Math.min(Ws,best.s.half*2*1.05):Ws,
-    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},W:Ws,H:Hs}};
+    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,W:Ws,H:Hs}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
@@ -204,9 +211,17 @@ function critter(seed,opt={}){const R=rng(seed);
   const armStr=arms(R,{cx:A.cx||cx,y:A.y,half:A.half,kind:armKind,st:L,col,p:armP});
   const fits=shapeName==='math'?(B.tip?[['none',6],['sprout',1],['tuft',.7],['antenna',.5]]:[['none',5],['sprout',1],['antenna',.8],['tuft',.9],['hat',.6]]):B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
-  const tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
-  const top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
-  const fc=face(R,{cx:faceX,y:B.faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
+  let tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
+  // toppers rest on the surface: hats on their brim contact points, others lean with the slope at the peak
+  let top,faceY=B.faceY;const rest=tk==='hat'&&B.crown?Object.assign({},B.crown):B.peak;
+  if(rest&&tk==='hat'){// keep the brim clear of the eyes: nudge the face down, lift the hat for the rest
+    const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),hr=er*GOOGLY.size*GOOGLY.height,eyeHalf=er*GOOGLY.size*2;
+    const ang=rest.angle,t=Math.abs(Math.tan(ang*Math.PI/180)),brimLow=rest.y+t*(Math.abs(faceX-rest.x)+eyeHalf)+5;
+    const need=brimLow+hr+2-faceY;if(need>0){const mv=Math.min(need,Hb*.2);faceY+=mv;if(need-mv>5){faceY=B.faceY;tk='none'}else if(need>mv)rest.y-=need-mv}}
+  if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;
+    const tt=topper(R,{cx:rest.x,top:rest.y,W:tk==='hat'?rest.W:Wb,col,kind:tk});top=tt&&Math.abs(ang)>.5?`<g transform="rotate(${r1(ang)} ${r1(rest.x)} ${r1(rest.y)})">${tt}</g>`:tt}
+  else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
+  const fc=face(R,{cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const legStr=L.svg;

@@ -19,6 +19,12 @@ npx expo start
 
 Then scan the QR code with the camera (iPhone) or the Expo Go app (Android). Expo Go must support SDK 58.
 
+## Without a computer
+
+The project is `@terekim/big-two` on Expo. `eas update --branch main --environment preview` publishes the current
+code, and Expo Go opens it from `exp://u.expo.dev/4612cdfa-8c17-4b6e-8c8c-86b7e0a8b2fa?channel-name=main` or from the
+update's page on expo.dev. The runtime is tied to the SDK (`exposdk:58.0.0`), which is what Expo Go can load.
+
 ## Where things are
 
 - `src/game.ts`: the one connection (a table on the phone, or a room on the server) that every screen reads.

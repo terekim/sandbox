@@ -123,7 +123,7 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
   const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
   const bp=pts.filter((q,i)=>i%2===0);return{svg:`<path class="body" data-p="${bp.map(q=>r1(q[0])+','+r1(q[1])).join(' ')}" d="${smooth(bp)}" fill="${c}"/>`,top:top[1],topX:top[0],tip,
     faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:Ws,
-    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,headX,W:Ws,H:Hs}}};
+    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,span:y=>spanAt(pts,y),pts,headX,W:Ws,H:Hs}}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
@@ -177,12 +177,14 @@ function mouth(m,cx,eyeBottom,er,P,ink,dark){if(m==='none')return'';
     case 'grimace':{const w=mw*1.1,h=er*1.5;s=`<rect x="${r1(cx-w/2)}" y="${r1(my-h*.2)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h*.4)}" fill="${WT}" stroke="${ink}" stroke-width="1.6"/><path d="M${P2(cx-w/2,my+h*.3)}H${r1(cx+w/2)}M${P2(cx-w/6,my-h*.2)}v${r1(h)}M${P2(cx+w/6,my-h*.2)}v${r1(h)}" stroke="${ink}" stroke-width="1.4"/>`;break}
   }
   return P.tilt?`<g transform="rotate(${r1(P.tilt)} ${r1(cx)} ${r1(my)})">${s}</g>`:s}
+let FG=null;
 function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF':PAL.ink,o.eyeP);
   // every critter gets the standard googly eyes. The old face draws stay in the same order so a kept seed keeps its body, color and legs.
   const {cx,y,W,dark}=o,narrow=false,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.4,Math.min(5.6,W*.046)),gap=W*(.11+R()*.08);
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
   const eh=o.eyeP&&o.eyeP.height?o.eyeP.height:EYE_H[0]+R()*(EYE_H[1]-EYE_H[0]);
   const wr=er*GOOGLY.size,hr=wr*eh,off=wr*(1+GOOGLY.gap/2);
+  FG={cx,y,er,wr,hr,off,my:y+hr+er*(.6+.8*((o.mouthP&&o.mouthP.offset!=null)?o.mouthP.offset:MOUTH.offset))};
   let s=stdEyes('googly',cx,y,W,ink,{height:eh,lid:o.lid});
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
@@ -249,6 +251,95 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
   if(kind==='spikes'){let s='';for(let i=-2;i<=2;i++){const x=cx+i*W*.12;s+=`<path d="M${r1(x-6)} ${r1(top+6)}L${r1(x)} ${r1(top-9-Math.abs(i===0?3:0))}L${r1(x+6)} ${r1(top+6)}Z" fill="${col}"/>`}return s}
   if(kind==='lashes')return [-1,1].map(k=>[0,1,2].map(i=>`<path d="M${r1(cx+k*W*.36)} ${r1(top+W*.32+i*7)}l${r1(k*14)} ${r1(-4+i*4)}" stroke="${shade(col,-.3)}" stroke-width="2.6" stroke-linecap="round"/>`).join('')).join('');
   return''}
+// ---------- accessories: one per typeling, drawn with its own random stream so the rest of the typeling never changes
+// head: sits where a hat would, tilted with the head. face: lines up with the eyes. body: on the belly, clipped to the outline.
+const ACCS={
+  party:{at:'head'},crown:{at:'head'},tophat:{at:'head'},beanie:{at:'head'},cap:{at:'head'},cowboy:{at:'head'},bow:{at:'head'},propeller:{at:'head'},halo:{at:'head'},
+  specs:{at:'face'},monocle:{at:'face'},stache:{at:'face'},bandaid:{at:'face'},sweatband:{at:'face'},
+  bowtie:{at:'body'},bib:{at:'body'},scarf:{at:'body'},medal:{at:'body'}};
+// how often a typeling gets one (0 = never) and which ones are in the mix
+const ACC={rate:0,list:Object.keys(ACCS)};
+const GOLD='#F6C94A',GOLDD='#D9A62E';
+// accessory colors stay clear of the body color so they read
+const near=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])<90};
+const dk=(c,a)=>shade(c==='#FFFFFF'?'#E4E4E4':c,a);
+// ---- outline tools: everything worn is cut from the typeling's own outline, so it hugs the head instead of sitting on it
+function polyArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2}
+function densify(P,st){const o=[];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length],n=Math.max(1,Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/st));for(let k=0;k<n;k++)o.push([p[0]+(q[0]-p[0])*k/n,p[1]+(q[1]-p[1])*k/n])}return o}
+function grow(P,d){const n=P.length,sg=polyArea(P)>0?1:-1;return P.map((p,i)=>{const a=P[(i-1+n)%n],b=P[(i+1)%n],tx=b[0]-a[0],ty=b[1]-a[1],L=Math.hypot(tx,ty)||1;return[p[0]+sg*ty/L*d,p[1]-sg*tx/L*d]})}
+function clipY(P,y0,above){const ins=p=>above?p[1]<=y0:p[1]>=y0,o=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ia=ins(a),ib=ins(b);if(ia)o.push(a);if(ia!==ib){const t=(y0-a[1])/(b[1]-a[1]);o.push([a[0]+(b[0]-a[0])*t,y0])}}return o}
+// bend a cut so it wraps around a round head: the middle dips, the ends stay on the outline. w(y) says how much each point bends
+function bend(P,mx,hw,sag,w){return P.map(([x,y])=>{const u=(x-mx)/hw,k=Math.max(0,1-u*u);return[x,y+sag*k*(w?w(y):1)]})}
+const poly=P=>'M'+P.map(p=>P2(p[0],p[1])).join('L')+'Z';
+const xsAt=(P,y,tol)=>{const xs=P.filter(p=>Math.abs(p[1]-y)<tol).map(p=>p[0]);return xs.length?{lo:Math.min(...xs),hi:Math.max(...xs)}:null};
+// a stiff hat sits on two points of the head; if the head dips between them, the hat sinks until nothing shows underneath
+function rigidFit(surf,x,w,sag,room){const yl=surf(x-w),yr=surf(x+w);if(!isFinite(yl)||!isFinite(yr))return null;const ang=Math.atan2(yr-yl,2*w)*180/Math.PI;if(Math.abs(ang)>26)return null;
+  let gap=0;for(let t=x-w;t<=x+w;t+=1.5){const sv=surf(t);if(!isFinite(sv))return null;const c=yl+(yr-yl)*(t-(x-w))/(2*w),u=(t-x)/w;gap=Math.max(gap,sv-c-sag*(1-u*u));if(room&&c-sv>room(t-x))return null}
+  return{x,y:(yl+yr)/2+gap+1,angle:ang}}
+// a curved bottom edge from x-w to x+w at y, dipping by sag in the middle
+const cb=(x,y,w,sag)=>`Q${P2(x,y+sag*2)} ${P2(x-w,y)}`;
+function accHead(R,k,ctx){const {surf,pts,top,peak,crown,faceTop,col,W}=ctx,acc=PAL.accent.filter(a=>a!=='#141414'&&!near(a,col)),pick=()=>acc[Math.floor(R()*acc.length)];
+  const xs=[...new Set([peak&&peak.x,crown&&crown.x,ctx.headX].filter(v=>v!=null&&isFinite(v)))],xsFlat=[...new Set([crown&&crown.x,ctx.headX,peak&&peak.x].filter(v=>v!=null&&isFinite(v)))];
+  const fit=(list,w,sag,room)=>{for(const x0 of list)for(const dx of [0,-3,3,-6,6]){const x=x0+dx,f=rigidFit(surf,x,w,sag,room);if(f&&f.y+sag+2<faceTop)return f}return null};
+  const place=(f,inner)=>`<g class="top" data-ox="${r1(f.x)}" data-oy="${r1(f.y)}">${Math.abs(f.angle)>.5?`<g transform="rotate(${r1(f.angle)} ${r1(f.x)} ${r1(f.y)})">${inner}</g>`:inner}</g>`;
+  if(k==='party'){const bw=W*.17,h0=W*.48,f=fit(xs,bw,1.6,d=>Math.max(1.2,h0*(1-Math.abs(d)/bw)*.8-2));if(!f)return null;const {x,y}=f,h=W*.48,lean=W*.04,c1=pick(),c2=acc.filter(a=>a!==c1)[Math.floor(R()*(acc.length-1))];
+    const at=t=>[x-bw*(1-t)+lean*t,y-h*t,x+bw*(1-t)+lean*t];let st='';
+    for(let i=0;i<3;i++){const t0=.12+i*.3,t1=t0+.14,a=at(t0),b=at(t1);st+=`<path d="M${P2(a[0],a[1])}L${P2(a[2],a[1])}L${P2(b[2],b[1])}L${P2(b[0],b[1])}Z" fill="${c2}"/>`}
+    return place(f,`<path d="M${P2(x-bw,y)}L${P2(x+lean,y-h)}L${P2(x+bw,y)}${cb(x,y,bw,1.6)}Z" fill="${c1}"/>${st}<circle cx="${r1(x+lean)}" cy="${r1(y-h)}" r="5" fill="${c2==='#FFFFFF'?'#F6DE5C':'#FFFFFF'}"/>`)}
+  if(k==='crown'){const w=W*.25,f=fit(xs,w,2,()=>w*.9*.45);if(!f)return null;const {x,y}=f,h=w*.9;
+    return place(f,`<path d="M${P2(x-w,y)}L${P2(x-w,y-h)}L${P2(x-w*.5,y-h*.55)}L${P2(x,y-h*1.15)}L${P2(x+w*.5,y-h*.55)}L${P2(x+w,y-h)}L${P2(x+w,y)}${cb(x,y,w,2)}Z" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${r1(x)}" cy="${r1(y-h*.35)}" r="3.4" fill="#E8343A"/><circle cx="${r1(x-w*.6)}" cy="${r1(y-h*.3)}" r="2.4" fill="#57A6DC"/><circle cx="${r1(x+w*.6)}" cy="${r1(y-h*.3)}" r="2.4" fill="#57A6DC"/>`)}
+  if(k==='tophat'){const bw=Math.min(W*.36,ctx.headHalf*1.15),f=fit(xsFlat,bw*.8,2.5,d=>Math.abs(d)<bw*.6?W*.25:2.6);if(!f)return null;const {x,y}=f,cw=bw*.62,ch=W*.3;
+    return place(f,`<path d="M${P2(x-cw,y-3)}V${r1(y-ch)}H${r1(x+cw)}V${r1(y-3)}Z" fill="#141414"/><path d="M${P2(x-cw,y-9)}H${r1(x+cw)}V${r1(y-4)}H${r1(x-cw)}Z" fill="#E8343A"/><path d="M${P2(x-bw,y-2)}Q${P2(x,y-5)} ${P2(x+bw,y-2)}Q${P2(x+bw+2,y+.5)} ${P2(x+bw-2,y+1.6)}${cb(x,y+1.6,bw-2,1.6)}Q${P2(x-bw-2,y+.5)} ${P2(x-bw,y-2)}Z" fill="#141414"/>`)}
+  if(k==='cowboy'){const bw=W*.44,cw=W*.21,ch=W*.22,f=fit(xsFlat,cw*1.05,2.5,d=>Math.abs(d)<cw*.9?W*.15:3);if(!f)return null;const {x,y}=f,c='#B07A45',d='#8A5A2E';
+    return place(f,`<path d="M${P2(x-cw,y-2)}C${P2(x-cw,y-ch*1.2)} ${P2(x-cw*.2,y-ch*1.05)} ${P2(x,y-ch*.8)}C${P2(x+cw*.2,y-ch*1.05)} ${P2(x+cw,y-ch*1.2)} ${P2(x+cw,y-2)}Z" fill="${c}"/><path d="M${P2(x-cw,y-7)}H${r1(x+cw)}V${r1(y-3)}H${r1(x-cw)}Z" fill="${d}"/><path d="M${P2(x-bw,y-9)}Q${P2(x-bw*.65,y+1)} ${P2(x,y+2.5)}Q${P2(x+bw*.65,y+1)} ${P2(x+bw,y-9)}Q${P2(x+bw*.6,y-2.5)} ${P2(x,y-3)}Q${P2(x-bw*.6,y-2.5)} ${P2(x-bw,y-9)}Z" fill="${c}"/>`)}
+  if(k==='propeller'){const hw=W*.19,f=fit(xs,hw,1.6,d=>Math.max(1.2,hw*.85*Math.sqrt(Math.max(0,1-(d/hw)**2))-2));if(!f)return null;const {x,y}=f,cs=['#E8343A','#F6DE5C','#57A6DC','#6A9E45'];let seg='';
+    for(let i=0;i<4;i++){const a0=Math.PI*(1-i/4),a1=Math.PI*(1-(i+1)/4);seg+=`<path d="M${P2(x,y)}L${P2(x+Math.cos(a0)*hw,y-Math.sin(a0)*hw*.85)}A${r1(hw)} ${r1(hw*.85)} 0 0 1 ${P2(x+Math.cos(a1)*hw,y-Math.sin(a1)*hw*.85)}Z" fill="${cs[i]}"/>`}
+    const ty=y-hw*.85;return place(f,seg+`<path d="M${P2(x+hw,y)}${cb(x,y,hw,1.6)}Z" fill="${cs[2]}"/><path d="M${P2(x,ty)}v-6" stroke="${PAL.ink}" stroke-width="2" stroke-linecap="round"/><ellipse class="prop" cx="${r1(x)}" cy="${r1(ty-6)}" rx="${r1(hw*.9)}" ry="2.2" fill="${PAL.ink}"/><circle cx="${r1(x)}" cy="${r1(ty-6)}" r="1.8" fill="#F6DE5C"/>`)}
+  if(k==='bow'){const x0=(crown||peak).x;for(const dx of [W*.16,-W*.16,W*.08]){const bx=x0+dx,sy=surf(bx);if(!isFinite(sy))continue;const sl=Math.atan2(surf(bx+3)-surf(bx-3),6)*180/Math.PI;if(!isFinite(sl))continue;
+      const by=sy+1,c=pick(),s=W*.2;if(by+s*.7>faceTop+4)continue;
+      return place({x:bx,y:by,angle:sl*.8+(dx>0?14:-14)},`<path d="M${P2(bx,by)}L${P2(bx-s,by-s*.7)}Q${P2(bx-s*1.25,by)} ${P2(bx-s,by+s*.7)}Z" fill="${c}"/><path d="M${P2(bx,by)}L${P2(bx+s,by-s*.7)}Q${P2(bx+s*1.25,by)} ${P2(bx+s,by+s*.7)}Z" fill="${c}"/><circle cx="${r1(bx)}" cy="${r1(by)}" r="${r1(s*.32)}" fill="${dk(c,-.25)}"/>`)}return null}
+  if(k==='halo'){const x=peak.x,y=peak.y-12;return place({x,y,angle:0},`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(W*.2)}" ry="4.5" fill="none" stroke="${GOLD}" stroke-width="3.2"/>`)}
+  // soft hats: the head's own outline, grown a little, cut above the eyes, with a bottom edge that wraps around
+  if(k==='beanie'||k==='cap'){const D=Math.min(ctx.H*(k==='cap'?.3:.38),faceTop-6-top);if(D<(k==='cap'?12:16))return null;const yc=top+D;
+    const P=grow(densify(pts,2.5),2.4),dome0=densify(clipY(P,yc,true),2.5),e=xsAt(dome0,yc,.6);if(!e||e.hi-e.lo<20)return null;
+    const mx=(e.lo+e.hi)/2,hw=(e.hi-e.lo)/2,sag=Math.min(4,hw*.14),wy=y=>Math.max(0,Math.min(1,(y-(yc-16))/16)),c=pick(),d=dk(c,-.2),fill=c==='#FFFFFF'?'#F1F1F1':c;
+    const dome=bend(dome0,mx,hw,sag,wy),tp=dome.reduce((m,q)=>q[1]<m[1]?q:m,dome[0]);
+    if(k==='beanie'){const band=bend(densify(clipY(dome0,yc-8,false),2.5),mx,hw,sag,y=>Math.max(0,Math.min(1,(y-(yc-16))/8)));
+      const rs=xsAt(densify(clipY(dome0,yc-6.5,false),1.5),yc-6.5,.8)||e;let rib='';for(let x=rs.lo+3.5;x<rs.hi-3;x+=4.5){const u=(x-mx)/hw,dy=sag*Math.max(0,1-u*u);rib+=`M${P2(x,yc-6+dy)}v5`}
+      return `<path d="${poly(dome)}" fill="${fill}"/><path d="${poly(band)}" fill="${d}"/><path d="${rib}" stroke="${dk(c,-.32)}" stroke-width="1.2" stroke-linecap="round" opacity=".5"/><circle cx="${r1(tp[0])}" cy="${r1(tp[1]-2)}" r="5.5" fill="${d}"/>`}
+    const bx=e.hi,by=yc,L=Math.max(14,hw*.75),sx=mx+hw*.25,su=(sx-mx)/hw,sy=yc+sag*Math.max(0,1-su*su);
+    return `<path d="${poly(dome)}" fill="${fill}"/><path d="M${P2(sx,sy-1)}Q${P2(bx+L*.5,by-3.5)} ${P2(bx+L,by)}Q${P2(bx+L+2.5,by+3)} ${P2(bx+L-1,by+4)}Q${P2(bx+L*.5,by+6.5)} ${P2(sx,sy+3.5)}Z" fill="${d}"/><circle cx="${r1(tp[0])}" cy="${r1(tp[1]+1)}" r="2.6" fill="${d}"/>`}
+  return''}
+function band(pts,y0,y1,sag){const P=grow(densify(pts,2.5),2),B=densify(clipY(clipY(P,y1,true),y0,false),2.5),e=xsAt(B,(y0+y1)/2,(y1-y0)/2+.5);if(!e)return null;
+  const mx=(e.lo+e.hi)/2,hw=(e.hi-e.lo)/2;return{P:bend(B,mx,hw,sag),mx,hw,lo:e.lo,hi:e.hi}}
+function accFace(R,k,g,col,span,pts){const {cx,y,er,wr,hr,off,my}=g,ink=PAL.ink;
+  // arms of glasses run from the frame to the edge of the head and stop there
+  const temples=(yy,x0,x1,c,w)=>{const sp=span(yy);if(!sp)return'';return (sp.lo<x0-1?`<path d="M${P2(x0,yy)}L${P2(sp.lo+1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')+(sp.hi>x1+1?`<path d="M${P2(x1,yy)}L${P2(sp.hi-1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')};
+  if(k==='specs'){const fc=['#141414','#8A5A2E','#E8343A','#3E6FD8'][Math.floor(R()*4)],rx=wr+2.4,ry=hr+2.4,sh=2.4;
+    return temples(y-hr*.35,cx-off-sh-rx,cx+off+sh+rx,fc,2.2)+[-1,1].map(s=>{const ex=cx+s*(off+sh);return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(255,255,255,.22)" stroke="${fc}" stroke-width="2.6"/><path d="M${P2(ex-rx*.55,y-ry*.25)}a${r1(rx*.6)} ${r1(ry*.6)} 0 0 1 ${r1(rx*.45)} ${r1(-ry*.45)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>`}).join('')+`<path d="M${P2(cx-3.5,y-ry*.45)}Q${P2(cx,y-ry*.78)} ${P2(cx+3.5,y-ry*.45)}" fill="none" stroke="${fc}" stroke-width="2.4" stroke-linecap="round"/>`}
+  if(k==='monocle'){const ex=cx+off,rx=wr+2.6,ry=hr+2.6;
+    return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(255,255,255,.18)" stroke="${GOLD}" stroke-width="3.2"/><path d="M${P2(ex+rx*.6,y+ry*.8)}q${r1(er*.8)} ${r1(er*2.5)} ${r1(-er*.4)} ${r1(er*4.5)}" fill="none" stroke="${GOLDD}" stroke-width="1.3" stroke-dasharray="1.6 1.6"/>`}
+  if(k==='stache'){const c=col==='#2E2E2E'||col==='#4F4497'?'#A8743F':'#3B2A20',t=my-er*.15,lw=er*1.55,lh=er*.82;
+    return [-1,1].map(s=>`<ellipse cx="${r1(cx+s*lw*.78)}" cy="${r1(t)}" rx="${r1(lw)}" ry="${r1(lh)}" transform="rotate(${s*-14} ${r1(cx+s*lw*.78)} ${r1(t)})" fill="${c}"/><path d="M${P2(cx+s*lw*1.6,t+lh*.1)}q${r1(s*er*.9)} ${r1(-er*.2)} ${r1(s*er*.7)} ${r1(-er*1.3)}" fill="none" stroke="${c}" stroke-width="${r1(er*.7)}" stroke-linecap="round"/>`).join('')}
+  if(k==='bandaid'){const s=R()<.5?-1:1,bx=cx+s*(off+wr*.6),by=y+hr+er*.7,w=er*3.6,h=er*1.5;
+    return `<g transform="rotate(${s*-28} ${r1(bx)} ${r1(by)})"><rect x="${r1(bx-w/2)}" y="${r1(by-h/2)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h/2)}" fill="#F2C38B"/><rect x="${r1(bx-w*.18)}" y="${r1(by-h/2)}" width="${r1(w*.36)}" height="${r1(h)}" fill="#E5AE72"/></g>`}
+  if(k==='sweatband'){if(!pts)return null;const by=y-hr-er*1.5,B=band(pts,by-4,by+4,2.5);if(!B||B.hw<wr*2.4)return null;const S=band(pts,by-1.3,by+1.3,2.5);
+    return `<path d="${poly(B.P)}" fill="#FFFFFF"/>${S?`<path d="${poly(S.P)}" fill="#E8343A"/>`:''}`}
+  return''}
+function accBody(R,k,g,col,span,b,seed,pts){const {cx,y,er,my}=g,acc=PAL.accent.filter(a=>a!=='#141414'&&!near(a,col)),pick=()=>acc[Math.floor(R()*acc.length)];
+  if(k==='bowtie'){const by=my+er*3.2,sp=span(by);if(!sp||by>b-6||sp.half<er*3)return null;const c=pick(),s=er*2.7;
+    return `<path d="M${P2(cx,by)}L${P2(cx-s,by-s*.65)}V${r1(by+s*.65)}Z" fill="${c}"/><path d="M${P2(cx,by)}L${P2(cx+s,by-s*.65)}V${r1(by+s*.65)}Z" fill="${c}"/><rect x="${r1(cx-er*.5)}" y="${r1(by-er*.55)}" width="${r1(er)}" height="${r1(er*1.1)}" rx="1.5" fill="${dk(c,-.25)}"/>`}
+  if(k==='bib'){const t=my+er*2.4,bt=b-5;if(bt-t<15)return null;const h=Math.min(22,bt-t),mid=t+h/2,sp=span(mid);if(!sp)return null;const w=Math.min(34,sp.half*1.15);if(w<22)return null;
+    const n=String(1+((seed>>>4)%98));
+    return `<rect x="${r1(cx-w/2)}" y="${r1(t)}" width="${r1(w)}" height="${r1(h)}" rx="3" fill="#FFFFFF"/>`+[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,c])=>`<circle cx="${r1(cx+a*(w/2-3))}" cy="${r1(mid+c*(h/2-3))}" r="1.1" fill="#B9B9B9"/>`).join('')+`<text x="${r1(cx)}" y="${r1(mid+h*.22)}" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${r1(h*.62)}" fill="${PAL.ink}">${n}</text>`}
+  if(k==='scarf'){if(!pts)return null;const sy=my+er*2.2;if(sy>b-12)return null;const B=band(pts,sy-4.5,sy+4.5,3);if(!B)return null;const c=pick(),d=dk(c,-.2),fill=c==='#FFFFFF'?'#F1F1F1':c,tx=B.mx+B.hw*.42,u=(tx-B.mx)/B.hw,ty=sy+3*(1-u*u)+3,tl=Math.min(18,b-ty-2);
+    let stripe='';for(let x=B.lo+5;x<B.hi-3;x+=7){const v=(x-B.mx)/B.hw,dy=3*Math.max(0,1-v*v);stripe+=`M${P2(x,sy-4+dy)}l2 9`}
+    return `<path d="${poly(B.P)}" fill="${fill}"/><path d="${stripe}" stroke="${d}" stroke-width="2" opacity=".6"/><path d="M${P2(tx-4,ty-2)}h9l2 ${r1(tl)}h-9Z" fill="${fill}"/><path d="M${P2(tx-2,ty+tl-2)}v3M${P2(tx+1,ty+tl-2)}v3M${P2(tx+4,ty+tl-2)}v3" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>`}
+  if(k==='medal'){const my2=my+er*5,sp=span(my2);if(!sp||my2>b-9)return null;const r=er*2,ty=my-er*.2,ts=span(ty);if(!ts||ts.half<er*3)return null;
+    // the ribbon comes out from behind the neck at the edge of the body on both sides and meets at the medal
+    const lx=ts.lo+.8,rx=ts.hi-.8,rib=(x0,x1)=>`<path d="M${P2(x0,ty)}L${P2(x1,my2-r*.6)}" stroke="#3E6FD8" stroke-width="5" stroke-linecap="butt"/><path d="M${P2(x0,ty)}L${P2(x1,my2-r*.6)}" stroke="#FFFFFF" stroke-width="1.4" opacity=".85"/>`;
+    return rib(lx,cx-2)+rib(rx,cx+2)+`<circle cx="${r1(cx)}" cy="${r1(my2)}" r="${r1(r)}" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.5"/><path d="M${P2(cx,my2-r*.45)}l${r1(r*.15)} ${r1(r*.3)}h${r1(r*.32)}l${r1(-r*.26)} ${r1(r*.2)}l${r1(r*.1)} ${r1(r*.34)}l${r1(-r*.31)} ${r1(-r*.2)}l${r1(-r*.31)} ${r1(r*.2)}l${r1(r*.1)} ${r1(-r*.34)}l${r1(-r*.26)} ${r1(-r*.2)}h${r1(r*.32)}Z" fill="${GOLDD}"/>`}
+  return''}
 // ---------- one critter
 function critter(seed,opt={}){const R=rng(seed);
   const shapeName=opt.shape||'math';
@@ -270,6 +361,10 @@ function critter(seed,opt={}){const R=rng(seed);
   const fits=shapeName==='math'?(B.tip?[['none',6],['sprout',1],['tuft',.7],['antenna',.5]]:[['none',5],['sprout',1],['antenna',.8],['tuft',.9],['hat',.6]]):B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
   let tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
+  const AR=rng((seed>>>0)*977+13);let ak=opt.acc!==undefined?opt.acc:(AR()<ACC.rate&&ACC.list.length?ACC.list[Math.floor(AR()*ACC.list.length)]:'none');if(!ACCS[ak])ak='none';
+  // the old top hat is now the fitted one
+  if(tk==='hat'&&ak==='none'&&B.surf){ak='tophat';tk='none'}
+  if(ak!=='none'&&ACCS[ak].at==='head')tk='none';
   // toppers rest on the surface: hats on their brim contact points, others lean with the slope at the peak
   if(tk==='hat'&&B.surf&&!(B.crown&&B.crown.ok))tk='none';
   let top,faceY=B.faceY;const rest=tk==='hat'&&B.crown?Object.assign({},B.crown):B.peak;
@@ -287,12 +382,17 @@ function critter(seed,opt={}){const R=rng(seed);
   if(top){let ox=B.topX!=null?B.topX:cx,oy=B.top;if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){ox=B.headX;oy=B.surf(B.headX)}else if(rest){ox=rest.x;oy=rest.y}
     top=`<g class="top" data-ox="${r1(ox)}" data-oy="${r1(isFinite(oy)?oy:B.top)}">${top}</g>`}
   const fc=face(R,{lid:B.faceOn||col,mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
-  let body=B.svg+fc;
+  let accTop='',accIn='';
+  if(ak!=='none'){const g=FG,span=B.span||(y=>({lo:cx-Wb/2,hi:cx+Wb/2,mid:cx,half:Wb/2})),W=Math.max(60,Math.min(95,Wb));let a=null;
+    if(ACCS[ak].at==='head'){if(B.surf){const hs=B.span&&B.span(B.top+Hb*.12);a=accHead(AR,ak,{surf:B.surf,pts:B.pts,top:B.top,peak:B.peak,crown:B.crown,headX:B.headX,faceTop:g.y-g.hr,col,W,H:Hb,headHalf:hs?hs.half:W*.3})}}
+    else a=ACCS[ak].at==='face'?accFace(AR,ak,g,col,span,B.pts):accBody(AR,ak,g,col,span,b,seed,B.pts);
+    if(!a)ak='none';else if(ACCS[ak].at==='head'&&a.startsWith('<g class="top"'))accTop=a;else accIn=a}
+  let body=B.svg+fc+accIn;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const legStr=L.svg;
   if(opt.bare)return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${B.svg}</svg>`,shape:shapeName,color:col,legs:legKind};
   const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
-  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk,w:Wb,h:Hb,len}}
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}${accTop}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk,acc:ak,w:Wb,h:Hb,len}}
 // names come from how a typeling looks: its color, its build, its legs, what it wears. now and then a plain human name, sometimes with a description attached
 const NAMES={
   color:{'#E8343A':['Cherry','Radish','Ketchup','Chili','Ruby'],'#F39421':['Pumpkin','Mango','Carrot','Peach','Yam'],'#F6D44A':['Butter','Lemon','Custard','Banana','Mustard'],
@@ -391,5 +491,5 @@ function startLife(){if(typeof document==='undefined'||root.__critLife)return;ro
 if(typeof document!=='undefined'){const go=()=>{startBlinking();startLife()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 // call after putting a new critter on the page so it comes alive immediately
 function wake(){if(root.__critScan)root.__critScan()}
-root.CRITTERS={wake,NAMES,MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
+root.CRITTERS={ACC,ACCS,wake,NAMES,MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

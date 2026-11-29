@@ -77,7 +77,7 @@ svg{overflow:visible}
 .clock b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
 .yard{position:relative;margin-top:14px;height:240px;border-radius:24px;background:#BFE0F5;overflow:hidden}
 .yard .who{position:absolute;bottom:4%;width:84px;height:84px;transition:left .45s cubic-bezier(.2,1.2,.4,1)}
-.yard .who.me{width:104px;height:104px;z-index:20!important}
+.yard .who.me{width:100px;height:100px;bottom:12%;z-index:20!important}
 .yard .who.in{animation:popIn .45s cubic-bezier(.2,1.5,.4,1) both}
 .yard .who.jump .bob{animation:jump .5s cubic-bezier(.2,1.4,.4,1)}
 @keyframes popIn{from{transform:translateY(-40px) scale(.5);opacity:0}}
@@ -419,7 +419,7 @@ function layoutTrack(){const t=$('#track');if(!t)return;const W=t.clientWidth,H=
   TK={W,H,meW,oW,start:Math.max(meW*.9,W*.22),fin:W-30};
   paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.48,.66,.84],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
   // you run in the middle of the pack, a touch bigger than your neighbours; the tag points you out
-  if(ME.el)sizeR(ME,TK.oW*1.04,TK.H*(.36+.44*.52),95);Object.values(OTH).forEach(sizeOth);place()}
+  if(ME.el)sizeR(ME,TK.oW*1.3,TK.H*(.36+.44*.52),95);Object.values(OTH).forEach(sizeOth);place()}
 function makeR(R,seed){if(!R.el){R.el=document.createElement('div');R.el.className='runner';$('#runners').appendChild(R.el)}
   if(R.seed!==seed){R.seed=seed;R.el.innerHTML=`<div class="crit">${svgOf(seed)}</div>`;R.legs=[...R.el.querySelectorAll('.leg')];R.up=R.el.querySelector('.upper');R.bob=R.el.querySelector('.bob');R.foot=0}}
 function sizeR(R,w,gy,z){R.w=w;R.gy=gy;R.el.style.width=R.el.style.height=w.toFixed(1)+'px';R.el.style.zIndex=String(z)}
@@ -429,10 +429,10 @@ function clearPack(){Object.values(OTH).forEach(R=>R.el&&R.el.remove());OTH={}}
 // x of a runner: its front edge starts on the start line and runs the same distance to the finish
 function rx(R,p){return TK.start-R.w*.78+p*(TK.fin-TK.start)}
 function place(){[ME,...Object.values(OTH)].forEach(R=>{if(!R.el||!R.w)return;R.el.style.transform=`translate(${rx(R,R.d).toFixed(1)}px,${(R.gy-R.w*.93).toFixed(1)}px)`});
-  const tg=$('#youTag');if(!ME.w||!tg)return;const tw=tg.offsetWidth,th=tg.offsetHeight,x=rx(ME,ME.d)+ME.w*.5-tw/2,y=ME.gy-ME.w*.93+ME.w*headTop()-th+2;
+  const tg=$('#youTag');if(!ME.w||!tg)return;const tw=tg.offsetWidth,th=tg.offsetHeight,x=rx(ME,ME.d)+ME.w*.5-tw/2,y=ME.gy-ME.w*.93+ME.w*headTop()-th+9;
   tg.style.transform=`translate(${Math.max(4,Math.min(TK.W-tw-4,x)).toFixed(1)}px,${Math.max(4,y).toFixed(1)}px)`}
 // where your head starts inside the 200 unit drawing, so the tag sits right on top of it
-function headTop(){if(ME.topF==null||ME.topSeed!==ME.seed){try{const b=ME.el.querySelector('.upper').getBBox();ME.topF=Math.max(0,b.y/200);ME.topSeed=ME.seed}catch(e){return .1}}return ME.topF}
+function headTop(){if(ME.topF==null||ME.topSeed!==ME.seed){try{const body=[...ME.el.querySelectorAll('.upper path,.upper rect')].find(e=>e.getAttribute('fill')&&e.getAttribute('fill')!=='none'&&!e.closest('.eyes'));const b=(body||ME.el.querySelector('.upper')).getBBox();ME.topF=Math.max(0,b.y/200);ME.topSeed=ME.seed}catch(e){return .1}}return ME.topF}
 // the tag says where you are right now and flashes when you move up
 function tagRank(rank){const tg=$('#youTag');if(!tg)return;const txt=G&&G.run&&rank?`You · ${sfx(rank)}`:'You';
   if(tg.firstChild.textContent!==txt){const up=G&&G.rank&&rank<G.rank;tg.firstChild.textContent=txt;if(up){tg.classList.remove('pop');void tg.offsetWidth;tg.classList.add('pop','up');clearTimeout(tg._t);tg._t=setTimeout(()=>tg.classList.remove('up'),600)}}
@@ -648,12 +648,12 @@ function lobbyPeople(){const t=now(),me={id:'me',name:SV.name,me:true,ready:LREA
   const ais=aiRoster(roundNo(t)+1).filter(a=>aiHere(a,t)).map(a=>({id:a.id,name:a.name,seed:a.seed,ai:true,ready:t>=a.joinAt+1500+(hash(a.id)%5000),say:t>a.sayAt&&t<a.sayAt+6000?a.say:''}));
   return[me,...hum,...ais]}
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
-function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard'),W=yard.clientWidth||340;paintScene('#yardScene',W,yard.clientHeight,{horizon:.4,bunting:.09,seed:5});
+function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard'),W=yard.clientWidth||340;paintScene('#yardScene',W,yard.clientHeight,{horizon:.38,track:[.87,1.02],bunting:.09,seed:5});
   // critters gather in the yard: you in the middle, everyone else around you
   const want=new Set(ppl.map(p=>p.id));
   for(const id in yardEl)if(!want.has(id)){yardEl[id].remove();delete yardEl[id]}
   // everyone is on the field: you front and center, then rows that sit higher and smaller the further back they are
-  const shown=ppl,ot=shown.filter(p=>!p.me),ROWS=[{sz:80,bt:2},{sz:58,bt:22},{sz:42,bt:36},{sz:31,bt:46},{sz:23,bt:53}],rowOf={};
+  const shown=ppl,ot=shown.filter(p=>!p.me),ROWS=[{sz:78,bt:14},{sz:56,bt:31},{sz:41,bt:43},{sz:30,bt:52},{sz:22,bt:58}],rowOf={};
   {let k=0;ROWS.forEach((R,ri)=>{const cap=ri===0?Math.max(2,Math.floor((W-120)/(R.sz*.78))):Math.floor(W/(R.sz*.82));R.list=ot.slice(k,k+cap);k+=R.list.length;R.list.forEach(p=>rowOf[p.id]=ri)});
     const extra=ot.slice(k);ROWS[ROWS.length-1].list.push(...extra);extra.forEach(p=>rowOf[p.id]=ROWS.length-1)}
   for(const id in yardEl)if(!shown.some(p=>p.id===id)){yardEl[id].remove();delete yardEl[id]}

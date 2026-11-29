@@ -138,6 +138,8 @@ svg{overflow:visible}
 #cd.ready b{font-size:min(12vw,56px)}
 #cd.pop b{animation:cdpop .45s cubic-bezier(.2,1.5,.35,1)}
 @keyframes cdpop{from{transform:scale(1.5);opacity:0}}
+.fx{position:absolute;z-index:96;pointer-events:none}
+.fx svg{width:100%;height:100%;display:block}
 .cheer{position:absolute;font-size:22px;font-weight:900;color:var(--ink);pointer-events:none;animation:cheer .8s cubic-bezier(.2,1.4,.4,1) forwards;z-index:8}
 @keyframes cheer{0%{transform:scale(.5);opacity:0}25%{transform:scale(1.1);opacity:1}70%{opacity:1}100%{transform:translateY(-30px);opacity:0}}
 .panel{flex:none;margin:10px 10px calc(env(safe-area-inset-bottom) + 10px);padding:14px 16px 14px;border-radius:24px;background:var(--card);transition:background .15s}
@@ -417,14 +419,14 @@ let TK={W:300,H:200,start:90,fin:280};
 function layoutTrack(){const t=$('#track');if(!t)return;const W=t.clientWidth,H=t.clientHeight;if(!W||!H)return;
   const meW=Math.max(60,Math.min(130,H*.44,W*.28)),oW=meW*.6;
   TK={W,H,meW,oW,start:Math.max(meW*.9,W*.22),fin:W-30};
-  paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.48,.66,.84],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
+  paintScene('#lanes',W,H,{horizon:.2,track:[.27,1.02],lines:[.42,.54,.66,.78,.9],start:TK.start,fin:TK.fin-4,bunting:.06,seed:11});
   // you run in the middle of the pack, a touch bigger than your neighbours; the tag points you out
-  if(ME.el)sizeR(ME,TK.oW*1.3,TK.H*(.36+.44*.52),95);Object.values(OTH).forEach(sizeOth);place()}
+  if(ME.el)sizeR(ME,TK.oW*1.3,TK.H*.66,95);Object.values(OTH).forEach(sizeOth);place()}
 function makeR(R,seed){if(!R.el){R.el=document.createElement('div');R.el.className='runner';$('#runners').appendChild(R.el)}
   if(R.seed!==seed){R.seed=seed;R.el.innerHTML=`<div class="crit">${svgOf(seed)}</div>`;R.legs=[...R.el.querySelectorAll('.leg')];R.up=R.el.querySelector('.upper');R.bob=R.el.querySelector('.bob');R.foot=0}}
 function sizeR(R,w,gy,z){R.w=w;R.gy=gy;R.el.style.width=R.el.style.height=w.toFixed(1)+'px';R.el.style.zIndex=String(z)}
 // depth 0 is the far side of the pack, 1 the near side
-function sizeOth(R){if(TK.meW)sizeR(R,TK.oW*(.72+.42*R.depth),TK.H*(.36+.44*R.depth),10+Math.round(R.depth*60))}
+function sizeOth(R){if(TK.meW)sizeR(R,TK.oW*(.72+.42*R.depth),TK.H*(.37+.6*R.depth),10+Math.round(R.depth*60))}
 function clearPack(){Object.values(OTH).forEach(R=>R.el&&R.el.remove());OTH={}}
 // x of a runner: its front edge starts on the start line and runs the same distance to the finish
 function rx(R,p){return TK.start-R.w*.78+p*(TK.fin-TK.start)}
@@ -437,6 +439,21 @@ function headTop(){if(ME.topF==null||ME.topSeed!==ME.seed){try{const body=[...ME
 function tagRank(rank){const tg=$('#youTag');if(!tg)return;const txt=G&&G.run&&rank?`You · ${sfx(rank)}`:'You';
   if(tg.firstChild.textContent!==txt){const up=G&&G.rank&&rank<G.rank;tg.firstChild.textContent=txt;if(up){tg.classList.remove('pop');void tg.offsetWidth;tg.classList.add('pop','up');clearTimeout(tg._t);tg._t=setTimeout(()=>tg.classList.remove('up'),600)}}
   if(G)G.rank=rank}
+
+// ---------- effects: flat shapes, no words ----------
+const fx=(html,x,y,sz)=>{const e=document.createElement('div');e.className='fx';e.style.cssText=`left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;e.innerHTML=html;$('#track').appendChild(e);return e};
+const SHAPES=[c=>`<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${c}"/></svg>`,c=>`<svg viewBox="0 0 10 10"><path d="M5 0L10 9H0Z" fill="${c}"/></svg>`,c=>`<svg viewBox="0 0 10 10"><rect x="1" y="3" width="8" height="4" rx="2" fill="${c}"/></svg>`];
+function burst(){if(!ME.w)return;const cx=rx(ME,ME.d)+ME.w*.5,cy=ME.gy-ME.w*.62,n=12;
+  for(let i=0;i<n;i++){const a=-Math.PI*(.05+.9*i/(n-1)),d=ME.w*(.55+Math.random()*.45),sz=5+Math.random()*5,col=FLAGS[(Math.random()*FLAGS.length)|0];
+    const e=fx(SHAPES[i%3](col),cx-sz/2,cy-sz/2,sz),dx=Math.cos(a)*d,dy=Math.sin(a)*d;
+    e.animate([{transform:'translate(0,0) rotate(0) scale(.4)',opacity:1},{transform:`translate(${dx*.8}px,${dy*.8}px) rotate(${180+Math.random()*180}deg) scale(1)`,opacity:1,offset:.55},{transform:`translate(${dx}px,${dy+ME.w*.35}px) rotate(${360+Math.random()*180}deg) scale(.8)`,opacity:0}],{duration:700+Math.random()*200,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>e.remove()}}
+// on a streak, little flames flicker off your back
+const FLAME=(o,i)=>`<svg viewBox="0 0 20 28"><path d="M10 0C13 7 20 11 20 18A10 10 0 0 1 0 18C0 12 5 9 7 4C8 8 9 9 10 0Z" fill="${o}"/><path d="M10 11C12 15 15 16 15 20A5 5 0 0 1 5 20C5 17 8 15 10 11Z" fill="${i}"/></svg>`;
+let lastFlame=0;
+function flames(ts){if(!G||!G.run||G.done||G.streak<15||!ME.w||ts-lastFlame<70)return;lastFlame=ts;
+  const sz=ME.w*(.16+Math.random()*.1),x=rx(ME,ME.d)+ME.w*(.12+Math.random()*.18)-sz/2,y=ME.gy-ME.w*(.25+Math.random()*.45);
+  const e=fx(FLAME(Math.random()<.5?'#F39421':'#E8343A','#F6DE5C'),x,y,sz*1.4);
+  e.animate([{transform:'translate(0,0) scale(.3)',opacity:0},{transform:`translate(${-ME.w*.08}px,${-ME.w*.12}px) scale(1)`,opacity:1,offset:.3},{transform:`translate(${-ME.w*.32}px,${-ME.w*.38}px) scale(.4)`,opacity:0}],{duration:520,easing:'ease-out'}).onfinish=()=>e.remove()}
 
 // one step: the leg in front kicks forward, the back leg shoves, the body pops up a touch (from Keystep)
 function step(L,h){if(!L.el||!L.bob)return;const dur=190-70*h,swing=12+14*h,lift=2+2.5*h,hop=2.5+2.5*h,sq=.035;
@@ -522,10 +539,8 @@ function press(k){if(!G||G.done||now()<G.startAt)return;
     const pl=$('#panel');pl.classList.add('bad');setTimeout(()=>pl.classList.remove('bad'),180);pl.classList.remove('shake');void pl.offsetWidth;pl.classList.add('shake')}
   render()}
 function begin(){$('#race').classList.add('racing');G.run=true;G.t0=G.startAt;[ME,...Object.values(OTH)].forEach(R=>R.el&&R.el.classList.remove('set'));startLoop()}
-const CHEERS=['Nice!','Zoom!','Yes!','Speedy!','Clean!'];
-function lineDone(){const l=$('#ln');l.classList.remove('roll');void l.offsetWidth;l.classList.add('roll');
-  const c=document.createElement('div');c.className='cheer';c.textContent=G.streak>=15?'On fire!':CHEERS[Math.random()*CHEERS.length|0];
-  const L=ME;c.style.left=Math.max(10,Math.min(TK.W-120,rx(L,L.d)+L.w*1.05))+'px';c.style.top=Math.max(4,L.gy-L.w*.75)+'px';$('#track').appendChild(c);setTimeout(()=>c.remove(),850);
+// a finished line pops a burst of flat confetti off you
+function lineDone(){const l=$('#ln');l.classList.remove('roll');void l.offsetWidth;l.classList.add('roll');burst();
   [784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.09,.03),i*55))}
 const inp=$('#inp'),SENT='_';inp.value=SENT;
 inp.addEventListener('input',()=>{const v=inp.value;if(v.length<SENT.length)press('del');else for(const ch of v.slice(SENT.length))press(ch.toLowerCase());inp.value=SENT;inp.setSelectionRange(1,1)});
@@ -562,6 +577,7 @@ function loop(ts){if(!G||G.done){looping=false;return}
   for(const id in OTH)if(!here.has(id)){OTH[id].el.remove();delete OTH[id]}
   place();
   if(G.mode==='online'&&ts-lastSend>250){lastSend=ts;NET.beat()}
+  flames(ts);
   if(ts-lastR>150){lastR=ts;render()}
   requestAnimationFrame(loop)}
 function countdown(){const ms=G.startAt-now(),cd=$('#cd');let v;

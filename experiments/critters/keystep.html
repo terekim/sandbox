@@ -18,7 +18,7 @@ h1{font-weight:900;font-size:26px;letter-spacing:-.02em;margin:0}
 .track::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--ground)}
 .finish{position:absolute;top:24px;bottom:0;right:44px;width:12px;z-index:1;
   background:repeating-linear-gradient(var(--ink) 0 12px,#fff 12px 24px)}
-.racer{position:absolute;left:0;bottom:14px;width:150px;height:150px;z-index:2;transition:transform 110ms cubic-bezier(.2,.8,.3,1)}
+.racer{position:absolute;left:0;bottom:14px;width:150px;height:150px;z-index:2;transition:transform 140ms cubic-bezier(.3,1.5,.5,1)}
 .racer svg{width:100%;height:100%;overflow:visible}
 .bob,.upper,.leg,.shadow{transform-box:view-box}
 .bob{transform-origin:100px 184px;transition:transform 160ms ease-out}
@@ -34,7 +34,10 @@ h1{font-weight:900;font-size:26px;letter-spacing:-.02em;margin:0}
 button{font:900 14px var(--font);border:0;border-radius:14px;padding:10px 14px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 button.dark{background:var(--ink);color:#fff;box-shadow:none}
 button:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
-.hint{font-weight:700;font-size:13px;color:var(--mute)}
+.oomph{display:flex;align-items:center;gap:8px;font-weight:900;font-size:14px}
+.oomph output{color:var(--mute);font-weight:800;font-variant-numeric:tabular-nums}
+.oomph input{width:120px;accent-color:var(--ink)}
+.hint{flex-basis:100%;font-weight:700;font-size:13px;color:var(--mute)}
 #inp{position:absolute;opacity:0;width:1px;height:1px;left:0;top:0;pointer-events:none;font-size:16px}
 .done{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:rgba(255,248,238,.86);font-weight:900;font-size:22px;text-align:center}
 .done small{display:block;font-size:14px;color:var(--mute);font-weight:800;margin-top:4px}
@@ -46,6 +49,7 @@ button:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
   <section class="track" id="track"><div class="finish"></div><div class="racer" id="racer"></div><div class="done" id="done" hidden></div></section>
   <div class="text" id="text"></div>
   <div class="row"><button class="dark" id="again">New line</button><button id="who">New critter</button>
+    <label class="oomph" for="amp">Oomph <input type="range" id="amp" min="1" max="3" step="0.1" value="2"><output id="ampOut">2.0</output></label>
     <span class="hint">Every key is a step. Type fast and it breaks into a run. A wrong key makes it stumble.</span></div>
   <input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the line">
 </main>
@@ -56,25 +60,30 @@ const LINES=['the quick brown fox jumps over the lazy dog','little feet make qui
   'tap tap tap and off we go down the track','every key you press is one more step forward','pack a snack and keep your eyes on the finish'];
 const $=s=>document.getElementById(s),inp=$('inp');
 let line='',pos=0,bad=false,seed=Math.floor(Math.random()*1e6),hits=[],t0=0,foot=0,idle=0,x=0;
-let legs=[],upper=null,bob=null;
+let legs=[],upper=null,bob=null,shadow=null;
 function critter(){const c=CRITTERS.critter(seed>>>0);$('racer').innerHTML=c.svg;const r=$('racer');
-  legs=[...r.querySelectorAll('.leg')];upper=r.querySelector('.upper');bob=r.querySelector('.bob');}
+  legs=[...r.querySelectorAll('.leg')];upper=r.querySelector('.upper');bob=r.querySelector('.bob');shadow=r.querySelector('.shadow');}
 function newLine(){line=LINES[Math.floor(Math.random()*LINES.length)];pos=0;bad=false;hits=[];t0=0;x=0;place();render();$('done').hidden=true;stats();focus()}
 function trackLen(){return $('track').clientWidth-150-30}
 function place(){$('racer').style.transform=`translateX(${(x*trackLen()).toFixed(1)}px)`}
 function render(){$('text').innerHTML=[...line].map((ch,i)=>{const c=ch===' '?'&nbsp;':ch;return i<pos?`<span class="d">${c}</span>`:i===pos?`<span class="c${bad?' x':''}">${c}</span>`:`<span class="t">${c}</span>`}).join('')}
 // how hard we are going: keys per second over the last second, 0 = gentle scoot, 1 = full run
 function heat(){const now=performance.now();hits=hits.filter(t=>now-t<1000);return Math.max(0,Math.min(1,(hits.length-3)/7))}
+// oomph: how big each step is. 1 = subtle, 2 = default, 3 = cartoon
+let amp=2;
 function step(){
-  const h=heat(),dur=170-70*h,swing=14+18*h,lift=2+3*h;
+  const h=heat(),A=amp,dur=190-70*h,swing=Math.min(60,(12+14*h)*A),lift=(2+2.5*h)*A,hop=(2.5+2.5*h)*A,sq=.035*A;
   const a=legs[foot%legs.length],b=legs[(foot+1)%legs.length];foot++;
-  // swinging leg reaches forward (foot moves right), planted leg pushes back a touch
-  if(a)a.animate([{transform:'none'},{transform:`rotate(${-swing}deg) translateY(${-lift}px)`,offset:.45},{transform:'none'}],{duration:dur,easing:'ease-out'});
-  if(b&&b!==a)b.animate([{transform:'none'},{transform:`rotate(${swing*.35}deg)`,offset:.45},{transform:'none'}],{duration:dur,easing:'ease-out'});
-  if(!legs.length)bob.animate([{transform:'none'},{transform:'translateY(-8px) scale(.97,1.04)',offset:.4},{transform:'scale(1.04,.96)',offset:.8},{transform:'none'}],{duration:dur+40});
-  upper.animate([{transform:'none'},{transform:`translateY(${-2-3*h}px)`,offset:.4},{transform:'none'}],{duration:dur,easing:'ease-out'});
+  // swinging leg kicks forward (foot moves right) and up, planted leg shoves back
+  if(a)a.animate([{transform:'none'},{transform:`rotate(${-swing}deg) translateY(${-lift}px)`,offset:.4},{transform:'none'}],{duration:dur,easing:'cubic-bezier(.2,.9,.3,1)'});
+  if(b&&b!==a)b.animate([{transform:'none'},{transform:`rotate(${swing*.45}deg)`,offset:.4},{transform:'none'}],{duration:dur,easing:'ease-out'});
+  // whole body: stretch up off the ground, squash on landing. added on top of the lean
+  const air=legs.length?hop:hop*2.2;
+  bob.animate([{transform:'none'},{transform:`translateY(${-air}px) scale(${1-sq},${1+sq*1.4})`,offset:.35},{transform:`scale(${1+sq*1.3},${1-sq*1.2})`,offset:.75},{transform:'none'}],{duration:dur+30,easing:'ease-out',composite:'add'});
+  upper.animate([{transform:'none'},{transform:`rotate(${-1.5*A}deg)`,offset:.3},{transform:`rotate(${1.2*A}deg)`,offset:.7},{transform:'none'}],{duration:dur+30,easing:'ease-out'});
+  shadow&&shadow.animate([{transform:'none'},{transform:`scale(${1-.1*A})`,offset:.35},{transform:'none'}],{duration:dur+30});
   // lean into it the faster you go
-  bob.style.transform=`rotate(${(2+8*h).toFixed(1)}deg)`;clearTimeout(idle);idle=setTimeout(()=>{bob.style.transform='';$('pace').textContent='scoot'},420);
+  bob.style.transform=`rotate(${((2+8*h)*Math.min(A,2)/2*1.3).toFixed(1)}deg)`;clearTimeout(idle);idle=setTimeout(()=>{bob.style.transform='';$('pace').textContent='scoot'},420);
   $('pace').textContent=h>.55?'run':h>.15?'trot':'scoot';
 }
 function stumble(){$('racer').animate([{marginLeft:'0'},{marginLeft:'-5px'},{marginLeft:'4px'},{marginLeft:'-2px'},{marginLeft:'0'}],{duration:220});
@@ -87,7 +96,9 @@ function key(ch){if(pos>=line.length)return;if(!t0)t0=performance.now();
 inp.addEventListener('input',()=>{const v=inp.value;inp.value='';for(const ch of v)key(ch.toLowerCase())});
 function focus(){inp.focus({preventScroll:true})}
 $('track').addEventListener('click',focus);$('text').addEventListener('click',focus);
-$('again').onclick=newLine;$('who').onclick=()=>{seed=Math.floor(Math.random()*1e6);critter();place();focus()};
+$('again').onclick=newLine;
+$('amp').addEventListener('input',e=>{amp=+e.target.value;$('ampOut').textContent=amp.toFixed(1)});
+$('amp').addEventListener('change',focus);$('who').onclick=()=>{seed=Math.floor(Math.random()*1e6);critter();place();focus()};
 addEventListener('resize',place);
 window.__K={key,get pos(){return pos},get line(){return line}};
 critter();newLine();

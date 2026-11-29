@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { leave, now, send, useGame, type View as GameView } from "../game";
+import { now, send, useGame, type View as GameView } from "../game";
 import { C, F } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
@@ -64,7 +64,7 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
       </Text>
       {(pub || host) && <Btn label={full ? "Start" : "Start, bots fill the rest"} onPress={() => send({ t: "start" })} />}
       {!pub && <Btn kind="line" label="Share invite" onPress={share} />}
-      <Btn kind="ghost" label="Leave" onPress={() => { leave(); onLeave(); }} />
+      <Btn kind="ghost" label="Leave" onPress={onLeave} />
     </View>
   );
 }

@@ -4,7 +4,6 @@ import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { loadMe } from "../game";
@@ -12,8 +11,7 @@ import { C } from "../theme";
 import { Felt } from "../ui/Felt";
 import { Toast } from "../ui/Toast";
 
-// navigation paints nothing of its own, so the felt shows through every screen
-const THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: "transparent", card: "transparent" } };
+const THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.felt, card: C.felt } };
 
 export default function Layout() {
   const [fonts] = useFonts({ BricolageGrotesque_500Medium, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold, Fraunces_600SemiBold, Fraunces_800ExtraBold });
@@ -23,12 +21,15 @@ export default function Layout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.felt }}>
       <SafeAreaProvider>
         <StatusBar style="light" />
-        <Felt />
         {fonts && ready ? (
           <ThemeProvider value={THEME}>
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade" }} />
+            <Stack screenOptions={{ headerShown: false, animation: "default", contentStyle: { backgroundColor: C.felt } }}>
+              {/* no swipe back out of a game by accident: the table has its own Leave */}
+              <Stack.Screen name="practice" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="room/[code]" options={{ gestureEnabled: false }} />
+            </Stack>
           </ThemeProvider>
-        ) : <View style={{ flex: 1 }} />}
+        ) : <Felt />}
         <Toast />
       </SafeAreaProvider>
     </GestureHandlerRootView>

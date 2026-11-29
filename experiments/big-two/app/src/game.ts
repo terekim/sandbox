@@ -91,17 +91,18 @@ function onMessage(msg: any) {
 }
 
 // ---- connecting ----
+export const PRACTICE = "practice";
 export function practice(rule: "last" | "first" = "last") {
   leave();
   // engine.js is plain JS shared with the server, so its options aren't typed here
   const table: any = new Table({ code: "", mode: "private", rule, turnSeconds: 600, send: (id: string, msg: object) => { if (id === me.id) onMessage(msg); } } as any);
   table.join(me.id, me.name || "You");
   conn = {
-    room: "practice",
+    room: PRACTICE,
     send(msg) { setTimeout(() => table.handle(me.id, msg), 0); },
     close() { table.cancel(); table.send = () => {}; },
   };
-  setTimeout(() => table.start(), 0);
+  table.start();
 }
 
 export function join(room: string) {
@@ -138,6 +139,9 @@ export function leave() {
   store.view = null; store.reactions = []; store.status = "idle";
   emit();
 }
+
+// Close this room's game, unless something newer already replaced it (Next game mounts the new room first).
+export function leaveRoom(room: string) { if (conn && conn.room === room) leave(); }
 
 export const send = (msg: object) => conn && conn.send(msg);
 

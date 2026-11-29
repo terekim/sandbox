@@ -6,6 +6,7 @@ import { SERVER, me, newRoom, practice, quickRoom, setName, toast } from "../gam
 import { C, F } from "../theme";
 import { Btn } from "../ui/Btn";
 import { CardFace } from "../ui/CardView";
+import { Screen } from "../ui/Felt";
 
 export default function Home() {
   const [name, setNameText] = useState(me.name);
@@ -21,6 +22,7 @@ export default function Home() {
   };
 
   return (
+    <Screen>
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.wrap}>
       <View style={styles.fan}>
         {[44, 49, 50, 51].map((c, i) => (
@@ -43,6 +45,7 @@ export default function Home() {
       <Btn kind="ghost" label="Practice with bots" onPress={() => { saveName(); practice(); router.push("/practice"); }} />
       <Text style={styles.note}>{online ? "" : "Online rooms aren't switched on yet. Practice works."}</Text>
     </KeyboardAvoidingView>
+    </Screen>
   );
 }
 

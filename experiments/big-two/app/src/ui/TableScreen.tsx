@@ -3,7 +3,7 @@ import { Alert, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { REACTIONS, classify, describe, legal, suit } from "../../../engine.js";
-import { buzz, leave, now, send, useGame, type View as GameView } from "../game";
+import { buzz, now, send, useGame, type View as GameView } from "../game";
 import { C, F, PLACES, fmt } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
@@ -51,8 +51,8 @@ export function TableScreen({ onLeave, onNextGame }: Props) {
   const pass = () => { setSelected(new Set()); send({ t: "pass" }); };
 
   const askLeave = () => {
-    const inPlay = s.phase === "playing" && myPlace < 0;
-    const go = () => { leave(); onLeave(); };
+    const inPlay = s.phase === "playing" && myPlace < 0 && !!s.code; // practice leaves without asking
+    const go = onLeave; // the screen slides away first; the route closes the game when it unmounts
     if (!inPlay) return go();
     const msg = s.mode === "public" ? "Leave the game? You'll place last." : "Leave the table? A bot plays your cards.";
     if (Platform.OS === "web") { if (confirm(msg)) go(); return; }
@@ -106,7 +106,7 @@ export function TableScreen({ onLeave, onNextGame }: Props) {
         onWatch={() => setWatching(s.round)}
         onNext={() => { setWatching(s.round); onNextGame(); }}
       />
-      <ResultSheet s={s} onLeave={() => { leave(); onLeave(); }} onNext={onNextGame} />
+      <ResultSheet s={s} onLeave={onLeave} onNext={onNextGame} />
       <RulesSheet open={rules} onClose={() => setRules(false)} />
     </View>
   );

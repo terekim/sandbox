@@ -1,4 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
+import type { ReactNode } from "react";
 import { StyleSheet, View, useWindowDimensions } from "react-native";
 import { C } from "../theme";
 
@@ -15,6 +16,16 @@ export function Felt() {
       {RINGS.map(k => (
         <View key={k} style={{ position: "absolute", width: d * k, height: d * k, borderRadius: (d * k) / 2, left: (width - d * k) / 2, top: height * 0.38 - (d * k) / 2, backgroundColor: C.feltHi, opacity: 0.1 }} />
       ))}
+    </View>
+  );
+}
+
+// A screen on the felt. Every screen brings its own table, so a push slides one solid screen over another.
+export function Screen({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: C.felt }}>
+      <Felt />
+      {children}
     </View>
   );
 }

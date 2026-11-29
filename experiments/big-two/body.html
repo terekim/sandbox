@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Big Two Body Type</title>
+<meta name="description" content="Text faces to sit under Black Han Sans, set in the game's real interface." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@500;600;700&family=Archivo:wght@500;600;700;800&family=Instrument+Sans:wght@500;600;700&family=Gothic+A1:wght@500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* Pretendard (OFL), Latin subset, served with the game */
+  @font-face { font-family: Pretendard; src: url(fonts/Pretendard-Medium.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+  @font-face { font-family: Pretendard; src: url(fonts/Pretendard-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: Pretendard; src: url(fonts/Pretendard-ExtraBold.woff2) format("woff2"); font-weight: 800; font-display: swap; }
+</style>
+<style>
+  :root { --page: #f2efe8; --text: #1d1c1a; --muted-page: #6d6a63; --line-page: #dcd7cc;
+          --felt: #1b5449; --felt-hi: #2c7466; --felt-lo: #123d35; --sheet: #164a40; --red: #c8302a; --card: #fbf6ea; --ink: #fbf3e2;
+          --muted: #b8c3b4; --line: rgba(251,243,226,.16); --field: rgba(0,0,0,.18); --gold: #f2b43a; --gold-lo: #b57d12; --on-gold: #3a2402;
+          --sign: "Black Han Sans", "Arial Black", sans-serif; --page-ui: "Bricolage Grotesque", system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--page-ui); }
+  main { max-width: 1200px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font: 400 34px var(--sign); margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: var(--muted-page); font-size: 15px; line-height: 1.45; max-width: 720px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 660px) { .grid { grid-template-columns: 1fr; } }
+  .v { background: #fff; border: 1.5px solid var(--line-page); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .v.pick { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .v h2 { font: 800 16px var(--page-ui); margin: 0; }
+  .v p.why { margin: 0; color: var(--muted-page); font-size: 13px; line-height: 1.4; min-height: 36px; }
+  /* a slice of the game, set in the candidate face (--ui) */
+  .felt { background: radial-gradient(circle at 50% 38%, var(--felt-hi), var(--felt) 62%, var(--felt-lo)); border-radius: 16px; padding: 18px 16px; color: var(--ink); font-family: var(--ui); display: flex; flex-direction: column; gap: 12px; }
+  .title { font: 400 28px/32px var(--sign); }
+  .sub { color: var(--muted); font-size: 15px; margin-top: -4px; }
+  .btn { height: 48px; border-radius: 24px; display: grid; place-items: center; font: var(--w-heavy) 17px var(--ui); }
+  .btn.gold { background: var(--gold); color: var(--on-gold); box-shadow: 0 4px 0 var(--gold-lo); }
+  .btn.line { border: 2px solid var(--line); }
+  .row2 { display: flex; gap: 8px; }
+  .row2 .btn { flex: 1; }
+  .seat { height: 50px; border-radius: 16px; background: var(--field); border: 2px solid var(--line); display: flex; align-items: center; gap: 10px; padding: 0 10px; font: var(--w-bold) 16px var(--ui); }
+  .seat .you { margin-left: auto; color: var(--gold); font-size: 13px; }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #1a1a1a; font: var(--w-heavy) 14px var(--ui); flex: none; }
+  .res { display: flex; align-items: center; gap: 10px; }
+  .res .pl { width: 34px; font: 400 16px var(--sign); color: var(--muted); }
+  .res .who { flex: 1; font: var(--w-heavy) 16px var(--ui); }
+  .res .ch { font: 400 18px var(--sign); }
+  .hint { text-align: center; color: var(--muted); font: var(--w-bold) 13px var(--ui); }
+  .body { color: var(--muted); font-size: 15px; line-height: 21px; }
+  .body b { color: var(--ink); font-weight: var(--w-heavy); }
+  .note { margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line-page); font-size: 15px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Body type</h1>
+  <p class="lede">Black Han Sans sets the sign moments; the body face sets everything you read and tap. Each card is the same slice of the game: a sheet title, a sentence, a waiting room seat, results, the hint under your hand, buttons and a rules paragraph.</p>
+  <div class="grid" id="grid"></div>
+  <div class="note" id="note"></div>
+</main>
+<script>
+const FACES = [
+  { k: "bricolage", name: "Bricolage Grotesque (today)", why: "Quirky ink traps and soft, slightly wobbly shapes. Warm, but a different hand from Black Han's rigid cuts.", ui: "'Bricolage Grotesque', system-ui, sans-serif", heavy: 800, bold: 700 },
+  { k: "pretendard", name: "Pretendard", why: "The Korean interface face: plain, sturdy, flat cut, superb at small sizes, with Hangul built to sit beside Black Han Sans.", ui: "Pretendard, system-ui, sans-serif", heavy: 800, bold: 700 },
+  { k: "plex", name: "IBM Plex Sans", why: "Engineered, square shouldered, flat cuts like a printed menu. Has a Korean version too. A little cool.", ui: "'IBM Plex Sans', system-ui, sans-serif", heavy: 700, bold: 600 },
+  { k: "archivo", name: "Archivo", why: "A sturdy, compact grotesque with the weight of a painted price board. Close kin to the sign face; tight at small sizes.", ui: "Archivo, system-ui, sans-serif", heavy: 800, bold: 700 },
+  { k: "gothica1", name: "Gothic A1", why: "A Korean gothic; its Latin is plain and slightly mechanical, sound but forgettable.", ui: "'Gothic A1', system-ui, sans-serif", heavy: 800, bold: 700 },
+  { k: "instrument", name: "Instrument Sans", why: "Crisp, slightly condensed, editorial. Clean beside Black Han, but cooler than a diner.", ui: "'Instrument Sans', system-ui, sans-serif", heavy: 700, bold: 600 },
+];
+const seat = (l, c, name, you) => `<div class="seat"><span class="av" style="background:${c}">${l}</span>${name}${you ? '<span class="you">You</span>' : ""}</div>`;
+document.getElementById("grid").innerHTML = FACES.map(f => `<div class="v ${f.k === "pretendard" ? "pick" : ""}"><h2>${f.name}</h2><p class="why">${f.why}</p>
+  <div class="felt" style="--ui:${f.ui};--w-heavy:${f.heavy};--w-bold:${f.bold}">
+    <div class="title">You placed 2nd</div>
+    <div class="sub">Your place is locked in. Jump into a new game now, or stay and watch who ends up last.</div>
+    ${seat("T", "#9ccaf0", "Terence", true)}
+    <div class="res"><span class="pl" style="color:var(--gold)">1st</span><span class="av" style="background:#9fd3c3">M</span><span class="who">Mei</span><span class="ch" style="color:var(--gold)">+3</span></div>
+    <div class="res"><span class="pl">2nd</span><span class="av" style="background:#9ccaf0">T</span><span class="who">You</span><span class="ch" style="color:var(--gold)">+1</span></div>
+    <div class="hint">Beat the full house, or pass</div>
+    <div class="row2"><span class="btn line">Pass</span><span class="btn gold">Play pair</span></div>
+    <div class="body">Beat what's on the table with the <b>same number of cards</b>: a single, a pair, a triple, or a five card hand. Or pass.</div>
+  </div></div>`).join("");
+document.getElementById("note").innerHTML = `<b>My pick: Pretendard.</b> It shares Black Han Sans's flat cuts and sturdy build without competing with it, so the sign face does the shouting and the text just reads. It is the most legible at 13 to 15px, the sizes most of the interface uses, and its Hangul is drawn to sit beside Black Han Sans, so a Korean version would come for free. Free under the Open Font License; the app bundles its files. <b>Archivo</b> is the runner up if you want the text to feel more like the signs.`;
+</script>
+</body>
+</html>

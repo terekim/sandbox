@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Big Two Han Mark</title>
+<meta name="description" content="The Big Two mark redrawn in Black Han Sans's language: heavy, compact, flat ends." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Fraunces:opsz,wght@9..144,800&family=Black+Han+Sans&display=swap" rel="stylesheet" />
+<style>
+  :root { --page: #f2efe8; --text: #1d1c1a; --muted: #6d6a63; --line: #dcd7cc; --green: #1b5449; --green-hi: #2c7466; --green-lo: #123d35;
+          --red: #c8302a; --yellow: #f2b43a; --cream: #fbf6ea; --ink: #fbf3e2; --ui: "Bricolage Grotesque", system-ui, sans-serif; --han: "Black Han Sans", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font-family: var(--ui); }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-family: "Fraunces", serif; font-weight: 800; font-size: 34px; margin: 0 0 6px; }
+  .lede { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.45; max-width: 700px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  .v { background: #fff; border: 1.5px solid var(--line); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .v.pick { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+  .v h2 { font: 800 16px var(--ui); margin: 0; }
+  .v p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.4; min-height: 36px; }
+  .icons { display: flex; align-items: flex-end; gap: 10px; }
+  .ic { border-radius: 22.5%; background: var(--red); position: relative; display: grid; place-items: center; flex: none; box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+  .ic::after { content: ""; position: absolute; inset: 7%; border: 2px solid rgba(251,246,234,.55); border-radius: 18%; }
+  .ic.sm::after { border-width: 1.2px; }
+  .ic svg { width: 60%; aspect-ratio: 1; display: block; }
+  .felt { background: radial-gradient(circle at 50% 38%, var(--green-hi), var(--green) 62%, var(--green-lo)); border-radius: 16px; padding: 16px; color: var(--ink); display: flex; flex-direction: column; gap: 14px; }
+  .lock { display: flex; align-items: center; gap: 10px; }
+  .tile { width: 42px; height: 42px; border-radius: 7px; background: var(--red); display: grid; place-items: center; flex: none; }
+  .tile svg { width: 74%; aspect-ratio: 1; display: block; }
+  .name { font: 400 31px var(--han); line-height: 1; white-space: nowrap; letter-spacing: .01em; }
+  .back { width: 52px; height: 74px; border-radius: 6px; border: 2px solid var(--cream); position: relative; flex: none; padding: 5px; background-color: var(--red);
+    background-image: repeating-linear-gradient(0deg, rgba(251,246,234,.4) 0 1px, transparent 1px 5px), repeating-linear-gradient(90deg, rgba(251,246,234,.4) 0 1px, transparent 1px 5px);
+    background-origin: content-box; background-clip: content-box; }
+  .back .m { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--cream), 0 0 0 5px var(--red); display: grid; place-items: center; }
+  .back .m svg { width: 18px; aspect-ratio: 1; display: block; }
+  .row { display: flex; align-items: center; gap: 14px; }
+  .code { font: 400 34px var(--han); letter-spacing: .08em; }
+  .note { margin-top: 22px; padding: 16px 18px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); font-size: 15px; line-height: 1.5; }
+  .ref { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 0 0 20px; padding: 14px 16px; border-radius: 16px; background: #fff; border: 1.5px solid var(--line); }
+  .ref span { font: 400 44px var(--han); color: var(--text); }
+  .ref small { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The mark in Black Han Sans's language</h1>
+  <p class="lede">Heavy strokes, flat square cuts, legs that stop level on the baseline, a compact stance. Drawn on the same 100 grid, so it scales from the icon to a card back medallion.</p>
+  <div class="ref"><span>BIG TWO 빅투 KXTP</span><small>Black Han Sans, for reference: thick, low contrast, every end cut flat.</small></div>
+  <div class="grid" id="grid"></div>
+  <div class="note" id="note"></div>
+</main>
+<script>
+// Each mark: stroked paths with square ends, extended past the baseline and clipped flat at y 94,
+// so the legs end level like Black Han Sans's letters. The Figure is here for comparison.
+const MARKS = {
+  figure: { name: "Figure (today)", why: "Round ends. Lovely on its own, but softer than Black Han.", round: true, w: 13,
+    d: "M13 37 H87 M50 11 V44 M50 42 C45 63 33 79 18 89 M50 42 C55 63 67 79 82 89" },
+  han: { name: "Han", why: "Straight legs from one point, cut flat on the baseline. The most geometric.", w: 19,
+    d: "M6 38 H94 M50 5 V48 M50 44 L12 104 M50 44 L88 104" },
+  sweep: { name: "Han Sweep", why: "The left leg sweeps out of the stem, the right one kicks off lower, like the real character.", w: 19,
+    d: "M6 38 H94 M50 5 V48 M50 40 C50 64 36 84 10 104 M51 52 C58 72 70 88 92 104" },
+  compact: { name: "Han Compact", why: "Narrower stance and a heavier stroke, closest to Black Han's tight build.", w: 21,
+    d: "M10 37 H90 M50 5 V48 M50 44 L20 104 M50 44 L80 104" },
+};
+let n = 0;
+function mark(k, color = "#fbf6ea") {
+  const m = MARKS[k];
+  if (m.round) return `<svg viewBox="0 0 100 100" fill="none" stroke="${color}" stroke-width="${m.w}" stroke-linecap="round" stroke-linejoin="round"><path d="${m.d}"/></svg>`;
+  const id = "c" + (n++);
+  return `<svg viewBox="0 0 100 100"><defs><clipPath id="${id}"><rect x="0" y="0" width="100" height="94"/></clipPath></defs>
+    <g clip-path="url(#${id})" fill="none" stroke="${color}" stroke-width="${m.w}" stroke-linecap="butt" stroke-linejoin="miter"><path d="${m.d}"/></g></svg>`;
+}
+const ic = (k, s) => `<div class="ic ${s < 70 ? "sm" : ""}" style="width:${s}px;height:${s}px">${mark(k)}</div>`;
+document.getElementById("grid").innerHTML = Object.keys(MARKS).map(k => `<div class="v ${k === "sweep" ? "pick" : ""}">
+  <h2>${MARKS[k].name}</h2><p>${MARKS[k].why}</p>
+  <div class="icons">${ic(k, 96)}${ic(k, 56)}${ic(k, 36)}</div>
+  <div class="felt">
+    <div class="lock"><span class="tile">${mark(k)}</span><span class="name">BIG TWO</span></div>
+    <div class="row"><div class="back"><div class="m">${mark(k, "#f2b43a")}</div></div><span class="code">KXTP</span></div>
+  </div>
+</div>`).join("");
+document.getElementById("note").innerHTML = `<b>My pick: Han Sweep.</b> It has Black Han's weight and flat cuts, but the left leg still sweeps out of the stem and the right one starts lower, the way the character is really written. That keeps the little person, and the ㅊ feel, instead of turning into an arrow. <b>Han</b> is the purest geometric match; <b>Compact</b> sits tightest beside the letters but gets close to a plain A shape at small sizes.`;
+</script>
+</body>
+</html>

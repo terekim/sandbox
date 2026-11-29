@@ -121,7 +121,7 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
   const crown=isFinite(yl)&&isFinite(yr)?{x:hx,y:(yl+yr)/2+1.5,angle:clampA(raw,20),W:hatW,ok:!tip&&Math.abs(raw)<=14&&tSpan.half*2>=hatW*.5}:null;
   const peak={x:top[0],y:top[1]+1,angle:clampA(slope(top[0],5)*.8,30)};
   const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
-  return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip,
+  const bp=pts.filter((q,i)=>i%2===0);return{svg:`<path class="body" data-p="${bp.map(q=>r1(q[0])+','+r1(q[1])).join(' ')}" d="${smooth(bp)}" fill="${c}"/>`,top:top[1],topX:top[0],tip,
     faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:Ws,
     arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},crown,peak,surf:colTop,headX,W:Ws,H:Hs}}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
@@ -193,13 +193,17 @@ function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const 
 // ---------- legs and arms
 // each leg hangs from its hip so it can swing on its own (classes leg l / leg r)
 const hinge=(k,x,y,d)=>`<g class="leg ${k<0?'l':'r'}" style="transform-origin:${r1(x)}px ${r1(y)}px">${d}</g>`;
+// a leg runs hip to ankle through a soft knee (a quadratic bend), then the foot points forward.
+// data-g keeps the geometry so the life loop can flex the knee.
+function limb(hx,hy,ax,ay,bend,foot,stroke,w){const dx=ax-hx,dy=ay-hy,L=Math.hypot(dx,dy)||1,nx=dy/L,ny=-dx/L,kx=(hx+ax)/2+nx*bend,ky=(hy+ay)/2+ny*bend;
+  return `<path class="limb" data-g="${r1(hx)},${r1(hy)},${r1(ax)},${r1(ay)},${r1(bend)},${r1(foot)}" d="M${P2(hx,hy)}Q${P2(kx,ky)} ${P2(ax,ay)}l${r1(foot)} 0" fill="none" stroke="${stroke}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`}
 function legs(R,o){const {cx,b,W,col,len}=o,maxSp=o.maxSp||1e9,kind=o.kind,dip=Math.max(6,W*.1);if(kind==='none')return{svg:'',style:'none'};
   if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=Math.min(maxSp,W*(.14+R()*.1)),bend=(R()-.5)*10,foot=5+R()*3;
-    return{style:'line',color:lc,width:3.6,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
+    return{style:'line',color:lc,width:3.6,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,limb(cx+k*sp,b-dip,cx+k*sp,b+len,bend,foot,lc,3.6))).join('')}}
   if(kind==='walk'){const w=Math.max(9,W*.13),sp=Math.min(maxSp,W*.16);
-    return{style:'thick',color:col,width:w,svg:hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-dip)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-dip)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}}
+    return{style:'thick',color:col,width:w,svg:hinge(-1,cx-sp,b,limb(cx-sp,b-dip,cx-sp-len*.38,b+len,0,w*.9,col,w))+hinge(1,cx+sp,b,limb(cx+sp,b-dip,cx+sp+len*.38,b+len,0,w*.9,col,w))}}
   if(kind==='stub'){const w=Math.max(8,W*.11),sp=Math.min(maxSp,W*.18);
-    return{style:'thick',color:col,width:w,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}V${r1(b+len)}h${r1(w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
+    return{style:'thick',color:col,width:w,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,limb(cx+k*sp,b-dip,cx+k*sp,b+len,0,w*.7,col,w))).join('')}}
   return{svg:'',style:'none'}}
 // arms match the legs: line legs get line arms, thick legs get thick arms in the body color.
 // knobs (opt.armP): on, style 'match'|'line'|'thick', angle (deg: 0 down, 90 straight out, 160 up), length (visible px), bend (-1..1 elbow curve)
@@ -309,8 +313,13 @@ function lifeAdd(sv){const bob=sv.querySelector('.bob');if(!bob)return;const r=M
   [bob,up].forEach(e=>{if(e){e.style.transformBox='view-box';e.style.transformOrigin='100px 184px'}});
   if(top){top.style.transformBox='view-box';top.style.transformOrigin=`${top.dataset.ox}px ${top.dataset.oy}px`}
   const pupils=[...sv.querySelectorAll('.pupil')].map(p=>({el:p,tx:+p.dataset.tx||0,ty:+p.dataset.ty||0,lx:+p.dataset.lx||0,ly:+p.dataset.ly||0}));
+  // soft body: base outline, its middle and size
+  const bd=sv.querySelector('.body');let body=null;
+  if(bd&&bd.dataset.p){const P=bd.dataset.p.split(' ').map(q=>q.split(',').map(Number));let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+    const cx=(x0+x1)/2,cy=(y0+y1)/2,h=(y1-y0)/2,sz=Math.max(x1-x0,y1-y0);body={el:bd,P,cx,cy,h,sz,ang:P.map(([x,y])=>Math.atan2(y-cy,x-cx)),u:P.map(([x,y])=>{const l=Math.hypot(x-cx,y-cy)||1;return[(x-cx)/l,(y-cy)/l]}),w:P.map(([x,y])=>{const bt=Math.max(0,Math.min(1,(y-cy)/h));return 1-.85*bt*bt})}}
+  const limbs=[...sv.querySelectorAll('.limb')].map(el=>{const g=el.dataset.g.split(',').map(Number);return{el,g,len:Math.hypot(g[2]-g[0],g[3]-g[1])}});
   const now=performance.now();
-  LIFE.set(sv,{bob,up,top,pupils,legs:[...sv.querySelectorAll('.leg')],lids:[...sv.querySelectorAll('.lid')],
+  LIFE.set(sv,{odd:(LIFE.size&1),body,limbs,j:0,jv:0,rp1:r()*6,rp2:r()*6,rs1:.7+r()*.6,rs2:.5+r()*.5,bob,up,top,pupils,legs:[...sv.querySelectorAll('.leg')],lids:[...sv.querySelectorAll('.lid')],
     ph:r()*20,br:2.3+r()*1.3,amp:.016+r()*.014,sw:4.6+r()*3.4,swA:.7+r()*1.1,
     gx:0,gy:0,tgx:0,tgy:0,nextLook:now+400+r()*2600,nextFid:now+2200+r()*6500,tr:0,tv:0,last:0})}
 function lifeLook(L,now){const r=Math.random,p=L.pupils[0];if(!p)return;
@@ -318,14 +327,15 @@ function lifeLook(L,now){const r=Math.random,p=L.pupils[0];if(!p)return;
   if(Math.abs(L.tgx-L.gx)>.8&&r()<.4)blinkOnce(L.lids);
   L.nextLook=now+(r()<.25?250+r()*350:900+r()*2600)}
 function lifeFidget(L,now){const r=Math.random,k=r();
-  try{if(k<.28){L.bob.animate([{transform:'translateY(0)'},{transform:'translateY(2px) scale(1.05,.94)',offset:.18},{transform:'translateY(-11px) scale(.95,1.06)',offset:.48},{transform:'translateY(1px) scale(1.06,.93)',offset:.8},{transform:'translateY(0)'}],{duration:560,easing:'ease-out',composite:'add'})}
+  try{if(k<.28){setTimeout(()=>{L.jv-=9},90);setTimeout(()=>{L.jv+=16},440);L.bob.animate([{transform:'translateY(0)'},{transform:'translateY(2px) scale(1.05,.94)',offset:.18},{transform:'translateY(-11px) scale(.95,1.06)',offset:.48},{transform:'translateY(1px) scale(1.06,.93)',offset:.8},{transform:'translateY(0)'}],{duration:560,easing:'ease-out',composite:'add'})}
     else if(k<.52&&L.legs.length){const lg=L.legs[r()<.5?0:L.legs.length-1];lg.animate([{transform:'none'},{transform:'rotate(-12deg) translateY(-3px)',offset:.2},{transform:'none',offset:.4},{transform:'rotate(-10deg) translateY(-2px)',offset:.62},{transform:'none'}],{duration:620,easing:'ease-in-out'})}
-    else if(k<.72&&L.up){L.up.animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)',offset:.15},{transform:'rotate(5deg)',offset:.35},{transform:'rotate(-3deg)',offset:.55},{transform:'rotate(2deg)',offset:.75},{transform:'rotate(0)'}],{duration:520,easing:'ease-in-out',composite:'add'})}
-    else if(k<.88){L.bob.animate([{transform:'scale(1)'},{transform:'scale(.95,1.09)',offset:.4},{transform:'scale(.95,1.09)',offset:.6},{transform:'scale(1.04,.97)',offset:.85},{transform:'scale(1)'}],{duration:1100,easing:'ease-in-out',composite:'add'})}
+    else if(k<.72&&L.up){L.jv+=10;L.up.animate([{transform:'rotate(0)'},{transform:'rotate(-5deg)',offset:.15},{transform:'rotate(5deg)',offset:.35},{transform:'rotate(-3deg)',offset:.55},{transform:'rotate(2deg)',offset:.75},{transform:'rotate(0)'}],{duration:520,easing:'ease-in-out',composite:'add'})}
+    else if(k<.88){setTimeout(()=>{L.jv+=8},900);L.bob.animate([{transform:'scale(1)'},{transform:'scale(.95,1.09)',offset:.4},{transform:'scale(.95,1.09)',offset:.6},{transform:'scale(1.04,.97)',offset:.85},{transform:'scale(1)'}],{duration:1100,easing:'ease-in-out',composite:'add'})}
     else{const p=L.pupils[0];if(p){L.tgx=-1-p.lx+.1;L.tgy=0;setTimeout(()=>{L.tgx=1-p.lx-.1;blinkOnce(L.lids)},520);L.nextLook=now+1500}}}catch(e){}
   L.nextFid=now+3800+r()*8000}
+let FRAME=0;
 function lifeFrame(ts){
-  if(!document.hidden){for(const [sv,L] of LIFE){if(!sv.isConnected){LIFE.delete(sv);continue}
+  if(!document.hidden){FRAME++;for(const [sv,L] of LIFE){if(!sv.isConnected){LIFE.delete(sv);continue}if(L.vis===false){L.last=0;continue}
     const dt=L.last?Math.min(.05,(ts-L.last)/1000):.016;L.last=ts;const t=ts/1000+L.ph,TAU=Math.PI*2;
     // breathing: in slower than out, keeps its volume
     const bp=(t%L.br)/L.br,breath=bp<.58?.5-.5*Math.cos(Math.PI*bp/.58):.5+.5*Math.cos(Math.PI*(bp-.58)/.42);
@@ -340,11 +350,23 @@ function lifeFrame(ts){
     if(ts>L.nextLook)lifeLook(L,ts);
     const k=Math.min(1,dt*20);L.gx+=(L.tgx-L.gx)*k;L.gy+=(L.tgy-L.gy)*k;
     L.pupils.forEach(p=>{p.el.style.transform=`translate(${(L.gx*p.tx).toFixed(2)}px,${(L.gy*p.ty).toFixed(2)}px)`});
+    // soft body: a slow ripple around the outline plus a jiggle spring kicked by fidgets; the base stays planted
+    {const acc=-260*L.j-8*L.jv;L.jv+=acc*dt;L.j+=L.jv*dt}
+    const soft=root.__critSoft!==false&&((FRAME+L.odd)&1)===0;
+    if(L.body&&soft){const B=L.body,A=B.sz*.011,J=B.sz*.03*L.j,pts=[];
+      for(let i=0;i<B.P.length;i++){const a=B.ang[i],d=(A*(.6*Math.sin(2*a+t*TAU*.23*L.rs1+L.rp1)+.4*Math.sin(3*a-t*TAU*.17*L.rs2+L.rp2))+J*Math.cos(2*a))*B.w[i];
+        pts.push([B.P[i][0]+B.u[i][0]*d,B.P[i][1]+B.u[i][1]*d])}
+      B.el.setAttribute('d',smooth(pts))}
+    // knees give a little as the body settles on them
+    if(L.limbs.length&&soft){const flex=(breath*1.4+Math.max(0,-L.j)*6+Math.sin(t*TAU/L.sw)*.5);
+      L.limbs.forEach(m=>{const [hx,hy,ax,ay,b0,ft]=m.g,dx=ax-hx,dy=ay-hy,l=m.len||1,nx=dy/l,ny=-dx/l,bend=b0+flex*(l/30)*1.2,kx=(hx+ax)/2+nx*bend,ky=(hy+ay)/2+ny*bend;
+        m.el.setAttribute('d',`M${P2(hx,hy)}Q${P2(kx,ky)} ${P2(ax,ay)}l${r1(ft)} 0`)})}
     if(ts>L.nextFid)lifeFidget(L,ts)}}
   requestAnimationFrame(lifeFrame)}
 function startLife(){if(typeof document==='undefined'||root.__critLife)return;root.__critLife=1;
   try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return}catch(e){}
-  const scan=()=>document.querySelectorAll('.idle svg, svg.alive').forEach(sv=>{if(!LIFE.has(sv)&&sv.querySelector('.bob'))lifeAdd(sv)});
+  const scan=()=>{document.querySelectorAll('.idle svg, svg.alive').forEach(sv=>{if(!LIFE.has(sv)&&sv.querySelector('.bob'))lifeAdd(sv)});
+    for(const [sv,L] of LIFE){const r=sv.getBoundingClientRect();L.vis=r.width>0&&r.bottom>-40&&r.top<innerHeight+40&&r.right>-40&&r.left<innerWidth+40}};
   scan();setInterval(scan,400);requestAnimationFrame(lifeFrame)}
 if(typeof document!=='undefined'){const go=()=>{startBlinking();startLife()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()}
 root.CRITTERS={MOUTH,MOUTHS,EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};

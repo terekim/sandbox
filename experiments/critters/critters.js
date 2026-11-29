@@ -14,40 +14,59 @@ function smooth(pts){const n=pts.length;let d=`M${r1(pts[0][0])} ${r1(pts[0][1])
     d+=`C${r1(p1[0]+(p2[0]-p0[0])/6)} ${r1(p1[1]+(p2[1]-p0[1])/6)} ${r1(p2[0]-(p3[0]-p1[0])/6)} ${r1(p2[1]-(p3[1]-p1[1])/6)} ${r1(p2[0])} ${r1(p2[1])}`}
   return d+'Z'}
 // ---------- bodies: each returns {svg, top, bottom, half(y), faceY, flatBottom}
+// helpers for clean silhouettes
+const P2=(x,y)=>`${r1(x)} ${r1(y)}`;
+// polygon with rounded corners (one radius per corner)
+function roundPoly(pts,rads){const n=pts.length;let d='';
+  for(let i=0;i<n;i++){const p=pts[i],a=pts[(i-1+n)%n],c=pts[(i+1)%n],r=rads[i],da=Math.hypot(a[0]-p[0],a[1]-p[1]),dc=Math.hypot(c[0]-p[0],c[1]-p[1]);
+    d+=(i?'L':'M')+P2(p[0]+(a[0]-p[0])*r/da,p[1]+(a[1]-p[1])*r/da)+'Q'+P2(p[0],p[1])+' '+P2(p[0]+(c[0]-p[0])*r/dc,p[1]+(c[1]-p[1])*r/dc)}
+  return d+'Z'}
+// every body: {svg (unrotated), top, faceY, arm:{y,half}} plus optional W/H overrides, rot, tip, topX, faceX, faceOn, faceW, noTopper
 const BODIES={
-  blob(R,c,cx,b,W,H){const n=2.2+R()*1.4,ph=R()*6,a=.04+R()*.05,pts=[];const cy=b-H/2;
-    for(let i=0;i<40;i++){const t=i/40*Math.PI*2,ct=Math.cos(t),st=Math.sin(t),w=1+a*Math.sin(2*t+ph)+a*.6*Math.sin(3*t+ph*2);
-      pts.push([cx+W/2*Math.sign(ct)*Math.pow(Math.abs(ct),2/n)*w,cy+H/2*Math.sign(st)*Math.pow(Math.abs(st),2/n)*w])}
-    return{svg:`<path d="${smooth(pts)}" fill="${c}"/>`,top:b-H,faceY:cy-H*.12}},
-  cloud(R,c,cx,b,W,H){const k=3+Math.floor(R()*2);let s=`<rect x="${r1(cx-W*.42)}" y="${r1(b-H*.62)}" width="${r1(W*.84)}" height="${r1(H*.5)}" rx="${r1(H*.2)}" fill="${c}"/>`;
-    for(let i=0;i<k;i++){const u=k===1?.5:i/(k-1),x=cx-W*.32+u*W*.64,rr=H*(.28+.1*Math.sin(u*Math.PI))*(1+R()*.12);s+=`<circle cx="${r1(x)}" cy="${r1(b-H*.62+rr*.2-Math.sin(u*Math.PI)*H*.12)}" r="${r1(rr)}" fill="${c}"/>`}
-    s+=`<circle cx="${r1(cx-W*.42)}" cy="${r1(b-H*.4)}" r="${r1(H*.26)}" fill="${c}"/><circle cx="${r1(cx+W*.42)}" cy="${r1(b-H*.4)}" r="${r1(H*.26)}" fill="${c}"/>`;
-    return{svg:s,top:b-H,faceY:b-H*.55}},
-  drop(R,c,cx,b,W,H){const lean=(R()-.5)*W*.35,tip=[cx+lean,b-H];
-    return{tip:true,topX:tip[0],svg:`<path d="M${r1(tip[0])} ${r1(tip[1])}C${r1(cx+W*.15)} ${r1(b-H*.72)} ${r1(cx+W*.5)} ${r1(b-H*.5)} ${r1(cx+W*.5)} ${r1(b-H*.28)}A${r1(W*.5)} ${r1(H*.28)} 0 0 1 ${r1(cx-W*.5)} ${r1(b-H*.28)}C${r1(cx-W*.5)} ${r1(b-H*.5)} ${r1(cx-W*.15)} ${r1(b-H*.72)} ${r1(tip[0])} ${r1(tip[1])}Z" fill="${c}"/>`,top:b-H,faceY:b-H*.38}},
-  arch(R,c,cx,b,W,H){const rr=W/2;let s=`<path d="M${r1(cx-W/2)} ${r1(b)}V${r1(b-H+rr)}A${r1(rr)} ${r1(rr)} 0 0 1 ${r1(cx+W/2)} ${r1(b-H+rr)}V${r1(b)}Z" fill="${c}"/>`;
-    if(R()<.5){for(let i=0;i<3;i++){const y=b-H*(.25+i*.22);[-1,1].forEach(k=>s+=`<circle cx="${r1(cx+k*W*.47)}" cy="${r1(y)}" r="${r1(W*(.07+R()*.04))}" fill="${c}"/>`)}}
-    return{svg:s,top:b-H,faceY:b-H+rr*.95,flat:true}},
-  ghost(R,c,cx,b,W,H){const rr=W/2,n=3+Math.floor(R()*2),zig=H*.09;let d=`M${r1(cx-W/2)} ${r1(b-H+rr)}A${r1(rr)} ${r1(rr)} 0 0 1 ${r1(cx+W/2)} ${r1(b-H+rr)}V${r1(b)}`;
-    for(let i=n*2-1;i>=0;i--){const x=cx-W/2+W*i/(n*2);d+=`L${r1(x)} ${r1(i%2?b-zig:b)}`}
-    return{svg:`<path d="${d}Z" fill="${c}"/>`,top:b-H,faceY:b-H+rr*.95,flat:true,noLegs:true}},
-  pear(R,c,cx,b,W,H){const r2=W/2,r1_=W*(.28+R()*.08);
-    return{svg:`<circle cx="${r1(cx)}" cy="${r1(b-r2)}" r="${r1(r2)}" fill="${c}"/><circle cx="${r1(cx)}" cy="${r1(b-H+r1_)}" r="${r1(r1_)}" fill="${c}"/><path d="M${r1(cx-r1_)} ${r1(b-H+r1_)}L${r1(cx-r2*.92)} ${r1(b-r2)}H${r1(cx+r2*.92)}L${r1(cx+r1_)} ${r1(b-H+r1_)}Z" fill="${c}"/>`,top:b-H,faceY:b-H+r1_*1.1}},
-  pill(R,c,cx,b,W,H){const tilt=(R()-.5)*14;return{svg:`<rect x="${r1(cx-W/2)}" y="${r1(b-H)}" width="${r1(W)}" height="${r1(H)}" rx="${r1(W/2)}" fill="${c}" transform="rotate(${r1(tilt)} ${cx} ${b})"/>`,top:b-H,faceY:b-H+W*.55,rot:tilt}},
-  tile(R,c,cx,b,W,H){const crust=R()<.5,tilt=(R()-.5)*16,s=Math.min(W,H)*1.0,rx=s*.16;let g='';
-    if(crust)g+=`<rect x="${r1(cx-s/2-6)}" y="${r1(b-s-6)}" width="${r1(s+12)}" height="${r1(s+12)}" rx="${r1(rx+5)}" fill="${shade(c,-.28)}"/>`;
-    g+=`<rect x="${r1(cx-s/2)}" y="${r1(b-s)}" width="${r1(s)}" height="${r1(s)}" rx="${r1(rx)}" fill="${c}"/>`;
-    return{svg:`<g transform="rotate(${r1(tilt)} ${cx} ${b-s/2})">${g}</g>`,top:b-s,faceY:b-s*.5,rot:tilt,rotC:[cx,b-s/2],flat:true}},
-  leaf(R,c,cx,b,W,H){const side=R()<.5?-1:1;
-    return{svg:`<path d="M${r1(cx+side*W*.3)} ${r1(b-H)}C${r1(cx+side*W*.55)} ${r1(b-H*.6)} ${r1(cx+W*.5)} ${r1(b-H*.2)} ${r1(cx)} ${r1(b)}C${r1(cx-W*.55)} ${r1(b-H*.2)} ${r1(cx-W*.45)} ${r1(b-H*.6)} ${r1(cx+side*W*.3)} ${r1(b-H)}Z" fill="${c}"/>`,top:b-H,faceY:b-H*.32,tip:true,topX:cx+side*W*.3,faceX:side*W*.14}},
-  mushroom(R,c,cx,b,W,H){const capW=W*1.15,capH=H*(.42+R()*.1),stemW=W*(.5+R()*.12),stemTop=b-H+capH*.75,stemC=R()<.6?'#F5E6CF':shade(c,.55);
-    let s=`<rect x="${r1(cx-stemW/2)}" y="${r1(stemTop)}" width="${r1(stemW)}" height="${r1(b-stemTop)}" rx="${r1(stemW*.32)}" fill="${stemC}"/>`;
-    s+=`<path d="M${r1(cx-capW/2)} ${r1(b-H+capH)}Q${r1(cx-capW/2)} ${r1(b-H)} ${r1(cx)} ${r1(b-H)}Q${r1(cx+capW/2)} ${r1(b-H)} ${r1(cx+capW/2)} ${r1(b-H+capH)}Z" fill="${c}"/>`;
-    if(R()<.65){const n=3+Math.floor(R()*2);for(let i=0;i<n;i++){const u=(i+.5)/n;s+=`<circle cx="${r1(cx-capW*.38+u*capW*.76)}" cy="${r1(b-H+capH*(.35+(i%2)*.25))}" r="${r1(capW*(.05+R()*.03))}" fill="#FFFFFF" opacity=".85"/>`}}
-    return{svg:s,top:b-H,faceY:stemTop+(b-stemTop)*.42,faceOn:stemC,narrowFace:true,flat:true,noTopper:true}},
-  onion(R,c,cx,b,W,H){const rr=Math.min(W,H)*.5,cy=b-rr,tipH=rr*(.45+R()*.3),lean=(R()-.5)*rr*.5;
-    return{svg:`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(rr)}" fill="${c}"/><path d="M${r1(cx-rr*.62)} ${r1(cy-rr*.78)}Q${r1(cx-rr*.1)} ${r1(cy-rr*1.05)} ${r1(cx+lean)} ${r1(cy-rr-tipH)}Q${r1(cx+rr*.1)} ${r1(cy-rr*1.05)} ${r1(cx+rr*.62)} ${r1(cy-rr*.78)}Z" fill="${c}"/>`,top:cy-rr-tipH,topX:cx+lean,faceY:cy+rr*.05,tip:true}},
+  // soft squarish pebble, a touch heavier at the bottom
+  pebble(R,c,cx,b,W,H){const e=2/(2.5+R()),taper=.05+R()*.07,ph=R()*6,cy=b-H/2,pts=[];
+    for(let i=0;i<72;i++){const t=i/72*Math.PI*2,co=Math.cos(t),si=Math.sin(t),k=1+taper*si+.02*Math.sin(3*t+ph);
+      pts.push([cx+W/2*Math.sign(co)*Math.pow(Math.abs(co),e)*k,cy+H/2*Math.sign(si)*Math.pow(Math.abs(si),e)])}
+    return{svg:`<path d="${smooth(pts)}" fill="${c}"/>`,top:b-H,faceY:cy-H*.1,arm:{y:cy+H*.06,half:W*.5}}},
+  // wide dome on a flat base
+  dome(R,c,cx,b,W,H){W*=1.18;H*=.8;const hs=H*(.12+R()*.18),rc=Math.min(W*.08,hs*.8),ry=H-hs;
+    const d=`M${P2(cx-W/2+rc,b)}H${r1(cx+W/2-rc)}Q${P2(cx+W/2,b)} ${P2(cx+W/2,b-rc)}V${r1(b-hs)}A${r1(W/2)} ${r1(ry)} 0 0 0 ${P2(cx-W/2,b-hs)}V${r1(b-rc)}Q${P2(cx-W/2,b)} ${P2(cx-W/2+rc,b)}Z`;
+    return{svg:`<path d="${d}" fill="${c}"/>`,top:b-H,faceY:b-H*.5,arm:{y:b-H*.3,half:W*.5},W,H}},
+  // gumdrop bell: round head, sides flaring to a wide flat base
+  bell(R,c,cx,b,W,H){W*=1.05;const rt=Math.min(W*(.28+R()*.06),H*.42),ty=b-H+rt,fl=W/2,rb=W*.07;
+    const d=`M${P2(cx-rt,ty)}A${r1(rt)} ${r1(rt)} 0 0 1 ${P2(cx+rt,ty)}C${P2(cx+rt,b-H*.42)} ${P2(cx+fl,b-H*.32)} ${P2(cx+fl,b-rb)}Q${P2(cx+fl,b)} ${P2(cx+fl-rb,b)}H${r1(cx-fl+rb)}Q${P2(cx-fl,b)} ${P2(cx-fl,b-rb)}C${P2(cx-fl,b-H*.32)} ${P2(cx-rt,b-H*.42)} ${P2(cx-rt,ty)}Z`;
+    return{svg:`<path d="${d}" fill="${c}"/>`,top:b-H,faceY:ty+rt*.25,arm:{y:b-H*.3,half:W*.42},W}},
+  // peanut: smooth pinch near the top, bigger bottom lobe
+  peanut(R,c,cx,b,W,H){W=Math.min(W,H*.8);const cy=b-H/2,s0=-.2-R()*.12,dep=.13+R()*.08,pts=[];
+    for(let i=0;i<72;i++){const t=i/72*Math.PI*2,co=Math.cos(t),si=Math.sin(t),g=(1-dep*Math.exp(-Math.pow((si-s0)/.28,2)))*(1+.07*si);pts.push([cx+W/2*co*g,cy+H/2*si])}
+    return{svg:`<path d="${smooth(pts)}" fill="${c}"/>`,top:b-H,faceY:cy-H*.27,arm:{y:cy+H*.16,half:W*.48},W}},
+  // tall capsule, always taller than wide
+  capsule(R,c,cx,b,W,H){W=Math.min(W,H/1.55);const tilt=(R()-.5)*14;
+    return{svg:`<rect x="${r1(cx-W/2)}" y="${r1(b-H)}" width="${r1(W)}" height="${r1(H)}" rx="${r1(W/2)}" fill="${c}"/>`,top:b-H,faceY:b-H+W*.62,rot:tilt,arm:{y:b-H*.42,half:W*.5},W}},
+  // soft square
+  tile(R,c,cx,b,W,H){const tilt=(R()-.5)*14,s=Math.min(W,H)*1.02,rx=s*(.2+R()*.08);
+    return{svg:`<rect x="${r1(cx-s/2)}" y="${r1(b-s)}" width="${r1(s)}" height="${r1(s)}" rx="${r1(rx)}" fill="${c}"/>`,top:b-s,faceY:b-s*.5,rot:tilt,rotC:[cx,b-s/2],arm:{y:b-s*.4,half:s*.5},W:s,H:s}},
+  // tidy cloud: flat base, three puffs on top, one each side
+  cloud(R,c,cx,b,W,H){W*=1.1;H=Math.min(H,W*.9);const top=b-H,rc=W*.21,rs=W*.17,lift=R()*.15;
+    let s=`<rect x="${r1(cx-W*.38)}" y="${r1(b-H*.62)}" width="${r1(W*.76)}" height="${r1(H*.62)}" rx="${r1(W*.12)}" fill="${c}"/>`;
+    s+=`<circle cx="${r1(cx)}" cy="${r1(top+rc)}" r="${r1(rc)}" fill="${c}"/>`;
+    [-1,1].forEach(k=>{s+=`<circle cx="${r1(cx+k*W*.22)}" cy="${r1(top+rc*(1.35+(k>0?lift:0)))}" r="${r1(rc*.86)}" fill="${c}"/><circle cx="${r1(cx+k*(W/2-rs))}" cy="${r1(b-H*.4)}" r="${r1(rs)}" fill="${c}"/>`});
+    return{svg:s,top,faceY:b-H*.48,arm:{y:b-H*.28,half:W*.42},W,H}},
+  // rounded triangle, point up
+  triangle(R,c,cx,b,W,H){W*=1.15;const lean=(R()-.5)*W*.16,rt=W*.16,rb=W*.11;
+    return{svg:`<path d="${roundPoly([[cx+lean,b-H],[cx+W/2,b],[cx-W/2,b]],[rt,rb,rb])}" fill="${c}"/>`,top:b-H+rt*.4,topX:cx+lean,tip:true,faceY:b-H*.33,faceX:lean*.3,arm:{y:b-H*.24,half:W*.37},W}},
+  // mushroom: big domed cap with a curled rim, short wide stem, face on the stem
+  mushroom(R,c,cx,b,W,H){H=Math.max(H,72);const capW=W*1.3,capH=H*(.46+R()*.08),yr=b-H+capH,stemW=capW*(.56+R()*.08),stemTop=yr-capH*.3,stemC='#F5E6CF',lip=capH*.16;
+    let s=`<rect x="${r1(cx-stemW/2)}" y="${r1(stemTop)}" width="${r1(stemW)}" height="${r1(b-stemTop)}" rx="${r1(stemW*.24)}" fill="${stemC}"/>`;
+    s+=`<path d="M${P2(cx-capW/2+lip,yr)}Q${P2(cx-capW/2,yr)} ${P2(cx-capW/2,yr-lip)}C${P2(cx-capW/2,b-H+capH*.25)} ${P2(cx-capW*.28,b-H)} ${P2(cx,b-H)}C${P2(cx+capW*.28,b-H)} ${P2(cx+capW/2,b-H+capH*.25)} ${P2(cx+capW/2,yr-lip)}Q${P2(cx+capW/2,yr)} ${P2(cx+capW/2-lip,yr)}Q${P2(cx,yr-capH*.24)} ${P2(cx-capW/2+lip,yr)}Z" fill="${c}"/>`;
+    if(R()<.7){const f=R()<.5?-1:1;[[-.24,.45,.085],[.06,.27,.1],[.27,.56,.07]].forEach(([u,v,k])=>s+=`<circle cx="${r1(cx+f*u*capW)}" cy="${r1(b-H+v*capH)}" r="${r1(k*capW)}" fill="#FFFFFF"/>`)}
+    return{svg:s,top:b-H,faceY:yr+(b-yr)*.38,faceOn:stemC,faceW:Math.min(stemW*1.3,80),noTopper:true,arm:{y:yr+(b-yr)*.55,half:stemW/2},H}},
+  // scalloped cookie
+  scallop(R,c,cx,b,W,H){const Rr=Math.min(W,H)*.54,k=6+Math.floor(R()*3),a=.11,ph=R()*Math.PI,cy=b-Rr*(1-a*.3),n=k*12,pts=[];
+    for(let i=0;i<n;i++){const t=i/n*Math.PI*2,r=Rr*(1-a+a*Math.abs(Math.cos(k*t/2+ph)));pts.push([cx+r*Math.cos(t),cy+r*Math.sin(t)])}
+    return{svg:`<path d="${smooth(pts)}" fill="${c}"/>`,top:cy-Rr,faceY:cy-Rr*.08,arm:{y:cy+Rr*.15,half:Rr*.95},W:Rr*2,H:Rr*2}},
 };
+const SHAPES=[['pebble',2],['dome',1.1],['bell',1.1],['peanut',1.1],['capsule',1],['tile',1],['cloud',1],['triangle',1.1],['mushroom',1],['scallop',1]];
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
@@ -90,17 +109,26 @@ function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const 
 // ---------- legs and arms
 // each leg hangs from its hip so it can swing on its own (classes leg l / leg r)
 const hinge=(k,x,y,d)=>`<g class="leg ${k<0?'l':'r'}" style="transform-origin:${r1(x)}px ${r1(y)}px">${d}</g>`;
-function legs(R,o){const {cx,b,W,col,len}=o,kind=o.kind;if(kind==='none')return'';
+function legs(R,o){const {cx,b,W,col,len}=o,kind=o.kind,dip=Math.max(6,W*.1);if(kind==='none')return{svg:'',style:'none'};
   if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=W*(.14+R()*.1),bend=(R()-.5)*10,foot=5+R()*3;
-    return [-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-2)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}
+    return{style:'line',color:lc,width:3.6,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
   if(kind==='walk'){const w=Math.max(9,W*.13),sp=W*.16;
-    return hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-4)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-4)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}
+    return{style:'thick',color:col,width:w,svg:hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-dip)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-dip)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}}
   if(kind==='stub'){const w=Math.max(8,W*.11),sp=W*.18;
-    return [-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-4)}V${r1(b+len)}h${r1(w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}
-  return''}
-function arms(R,o){const {cx,y,half,col,kind}=o;if(kind==='none')return'';const lc=o.legCol;
-  if(kind==='wave'){return `<path d="M${r1(cx-half+3)} ${r1(y)}l-12 10M${r1(cx+half-3)} ${r1(y)}l12 -14" fill="none" stroke="${lc}" stroke-width="3.4" stroke-linecap="round"/>`}
-  return `<path d="M${r1(cx-half+3)} ${r1(y)}l-11 12M${r1(cx+half-3)} ${r1(y)}l11 12" fill="none" stroke="${lc}" stroke-width="3.4" stroke-linecap="round"/>`}
+    return{style:'thick',color:col,width:w,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}V${r1(b+len)}h${r1(w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
+  return{svg:'',style:'none'}}
+// arms match the legs: line legs get line arms, thick legs get thick arms in the body color
+function arms(R,o){let {cx,y,half,kind,st}=o;if(kind==='none'||!st||st.style==='none')return'';
+  const line=st.style==='line',lw=line?3.6:st.width*.82,L=line?26+R()*8:24+R()*8,x0=half-Math.min(8,half*.3);
+  const one=(k,pose)=>{const x=cx+k*x0;let c,e;
+    if(pose==='up'){c=[x+k*L*.6,y-L*.02];e=[x+k*L*.55,y-L*.78]}
+    else if(pose==='out'){c=[x+k*L*.55,y+L*.02];e=[x+k*L*.92,y+L*.38]}
+    else{c=[x+k*L*.5,y+L*.22];e=[x+k*L*.38,y+L*.9]}
+    return `<path d="M${P2(x,y)}Q${P2(c[0],c[1])} ${P2(e[0],e[1])}" fill="none" stroke="${st.color}" stroke-width="${r1(lw)}" stroke-linecap="round"/>`};
+  if(!line&&kind==='down')kind='out';
+  if(kind==='wave')return one(-1,line?'down':'out')+one(1,'up');
+  if(kind==='out')return one(-1,'out')+one(1,'out');
+  return one(-1,'down')+one(1,'down')}
 // ---------- toppers
 function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=>a!==col);
   if(kind==='sprout'){const fc=acc[Math.floor(R()*acc.length)];let s=`<path d="M${r1(cx)} ${r1(top+2)}V${r1(top-20)}" stroke="#4E9A4A" stroke-width="3" stroke-linecap="round"/><path d="M${r1(cx)} ${r1(top-8)}q8 -2 10 -9q-8 0 -10 9" fill="#4E9A4A"/>`;
@@ -114,32 +142,33 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
   if(kind==='lashes')return [-1,1].map(k=>[0,1,2].map(i=>`<path d="M${r1(cx+k*W*.36)} ${r1(top+W*.32+i*7)}l${r1(k*14)} ${r1(-4+i*4)}" stroke="${shade(col,-.3)}" stroke-width="2.6" stroke-linecap="round"/>`).join('')).join('');
   return''}
 // ---------- one critter
-// (the leaf body is parked: it is defined but not in the random pool until it gets a better shape)
 function critter(seed,opt={}){const R=rng(seed);
-  const shapeName=opt.shape||pickW(R,[['blob',3],['cloud',1.2],['drop',1.2],['arch',1.2],['ghost',.8],['pear',1.2],['pill',1],['tile',.8],['onion',1.1],['mushroom',1]]);
+  const shapeName=opt.shape||pickW(R,SHAPES);
   const col=opt.color||PAL.body[Math.floor(R()*PAL.body.length)],dark=PAL.dark.has(col);
   const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
-  const sh=BODIES[shapeName];const H0=60+R()*55;let W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));if(shapeName==='leaf'||shapeName==='drop')W0=Math.max(W0,H0*.78);
-  if(shapeName==='ghost'||shapeName==='arch')legKind=legKind==='walk'?'stub':legKind;
-  let len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
-  if(shapeName==='ghost'){legKind='none';len=0}
-  const b=ground-len;const B=sh(R,col,cx,b,W0,H0);
+  const sh=BODIES[shapeName];const H0=60+R()*55,W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));
+  const len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
+  const b=ground-len;const B=sh(R,col,cx,b,W0,H0),Wb=B.W||W0,Hb=B.H||H0;
   const faceX=cx+(B.faceX||0);
-  const legStr=legs(R,{cx,b,W:W0,col,len,kind:legKind});
-  const armKind=R()<.22?pickW(R,[['down',1],['wave',1]]):'none';const legCol=PAL.leg[0];
-  const armStr=arms(R,{cx,y:b-H0*.42,half:W0*.5,col,kind:armKind,legCol});
+  const L=legs(R,{cx,b,W:Wb,col,len,kind:legKind});
+  // arms: opt.arms true/false forces them, otherwise about half the critters with legs get them
+  const armRoll=R(),armPose=pickW(R,[['down',1.2],['out',1],['wave',.7]]);
+  const armKind=(opt.arms===true||(opt.arms!==false&&armRoll<.5))?armPose:'none';
+  const A=B.arm||{y:b-Hb*.42,half:Wb*.5};
+  const armStr=arms(R,{cx,y:A.y,half:A.half,kind:armKind,st:L});
   const fits=B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
   const tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
-  const top=topper(R,{cx:B.topX!=null&&B.tip?B.topX:cx,top:B.top,W:W0,col,kind:tk});
-  const fc=face(R,{cx:faceX,y:B.faceY,W:B.narrowFace?Math.min(W0,70):W0,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
-  let body=B.svg+(tk==='lashes'?'':'')+fc;
+  const top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
+  const fc=face(R,{cx:faceX,y:B.faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
+  let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
-  const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(W0*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
+  const legStr=L.svg;
+  const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
   return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper">${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
 const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
   let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
-root.CRITTERS={EYES,GOOGLY,critter,PAL,rng,critterName};
+root.CRITTERS={EYES,GOOGLY,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

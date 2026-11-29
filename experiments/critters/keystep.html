@@ -49,7 +49,7 @@ button:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
   <section class="track" id="track"><div class="finish"></div><div class="racer" id="racer"></div><div class="done" id="done" hidden></div></section>
   <div class="text" id="text"></div>
   <div class="row"><button class="dark" id="again">New line</button><button id="who">New critter</button>
-    <label class="oomph" for="amp">Oomph <input type="range" id="amp" min="1" max="3" step="0.1" value="2"><output id="ampOut">2.0</output></label>
+    <label class="oomph" for="amp">Oomph <input type="range" id="amp" min="0.5" max="3" step="0.1" value="1"><output id="ampOut">1.0</output></label>
     <span class="hint">Every key is a step. Type fast and it breaks into a run. A wrong key makes it stumble.</span></div>
   <input id="inp" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Type the line">
 </main>
@@ -70,7 +70,7 @@ function render(){$('text').innerHTML=[...line].map((ch,i)=>{const c=ch===' '?'&
 // how hard we are going: keys per second over the last second, 0 = gentle scoot, 1 = full run
 function heat(){const now=performance.now();hits=hits.filter(t=>now-t<1000);return Math.max(0,Math.min(1,(hits.length-3)/7))}
 // oomph: how big each step is. 1 = subtle, 2 = default, 3 = cartoon
-let amp=2;
+let amp=1;
 function step(){
   const h=heat(),A=amp,dur=190-70*h,swing=Math.min(60,(12+14*h)*A),lift=(2+2.5*h)*A,hop=(2.5+2.5*h)*A,sq=.035*A;
   const a=legs[foot%legs.length],b=legs[(foot+1)%legs.length];foot++;

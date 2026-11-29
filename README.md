@@ -25,7 +25,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 | [typo-derby](experiments/typo-derby/) | The daily typing derby. Race the gang on one shared track a day, or practice offline. Installable as a PWA. |
 | [typo-derby-flat](experiments/typo-derby-flat/) | Typo Derby restyled: a new cast of hand-inked blobs and a chunky, rounded UI. Same game, separate PWA. |
 | [critters](experiments/critters/) | Roll a critter and keep it. Bodies are generated from math, every critter gets googly eyes and two legs, and your collection saves on your device or travels with a save link. |
-| [typelings](experiments/typelings/) | A typing race of critters. Race as one of your kept critters; every key you type is a step. Quick races, a daily story and online lobbies. |
+| [typelings](experiments/typelings/) | Little legs. Big words. A typing race where your typing moves your typeling through a pack of twenty. Quick races, a daily story and online lobbies. |
 | [type-a-saurus](experiments/type-a-saurus/) | Typing race with hand-drawn blob runners and little stories to type. Quick races, a daily story, and online lobbies filled out by AI typists. Installable, works offline. |
 | [typo-derby-doodle](experiments/typo-derby-doodle/) | The blob gang in a calm, editorial layout: big character hero, open paper, thin rules, Bricolage Grotesque type. |
 

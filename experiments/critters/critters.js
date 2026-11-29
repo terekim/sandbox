@@ -107,6 +107,8 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
   if(!best&&!last)continue;
   // no overly pointy shapes: the sharpest corner, measured over 9px either side, must stay wide
   if(!last&&sharpest(pts,9)<SHAPEP.minCorner)continue;
+  // everyone stands on two legs: the base has to be wide enough for them
+  const base=spanAt(pts,b-Math.max(5,Hs*.06));if(!last&&(!base||base.half<Math.max(10,Ws*.14)))continue;
   const top=pts.reduce((m,q)=>q[1]<m[1]?q:m,pts[0]),nearTop=spanAt(pts,top[1]+Hs*.08)||{half:0};
   // where a hat rests: brim contact points on the outline either side, tilted to match
   const colTop=x=>{let m=Infinity;for(let i=0;i<pts.length;i++){const q=pts[i],r=pts[(i+1)%pts.length];if((q[0]-x)*(r[0]-x)<=0&&q[0]!==r[0])m=Math.min(m,q[1]+(x-q[0])/(r[0]-q[0])*(r[1]-q[1]))}return m};
@@ -242,7 +244,7 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
 function critter(seed,opt={}){const R=rng(seed);
   const shapeName=opt.shape||'math';
   const col=opt.color||PAL.body[Math.floor(R()*PAL.body.length)],dark=PAL.dark.has(col);
-  const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
+  const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4]]);
   const sh=BODIES[shapeName];const H0=60+R()*55,W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));
   let len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
   const b=ground-len;if(opt.shapeP)MATHP=opt.shapeP;else MATHP=SHAPEP;const B=sh(R,col,cx,b,W0,H0),Wb=B.W||W0,Hb=B.H||H0;

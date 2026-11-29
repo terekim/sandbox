@@ -144,6 +144,8 @@ svg{overflow:visible}
 #ln .rest{color:var(--ink)}
 #ln.roll{animation:roll .25s cubic-bezier(.2,.8,.3,1)}
 @keyframes roll{from{transform:translateY(14px);opacity:.4}}
+#tapHint{display:none;margin-top:10px;padding:12px;border-radius:14px;background:var(--ink);color:#fff;text-align:center;font-size:17px;font-weight:800;animation:nudge 1.4s ease-in-out infinite}
+#race.nokb #tapHint{display:block}
 #ln2{margin-top:4px;font-size:15px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hint{font-size:15px;color:var(--mute);margin-top:6px}
 
@@ -227,7 +229,7 @@ svg{overflow:visible}
   <section id="track"><div id="lanes"></div><div id="runners"></div><div id="cd" class="off"><b id="cdN"></b></div></section>
   <section class="panel" id="panel">
     <div class="meta"><span id="m1"></span><span id="m2"></span></div>
-    <div id="ln"></div><div id="ln2"></div>
+    <div id="ln"></div><div id="ln2"></div><div id="tapHint">Tap here to bring up your keyboard</div>
   </section>
 </div>
 <input id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-label="Type the story here">
@@ -343,7 +345,7 @@ function dailyStory(d=new Date()){const m=d.getMonth(),day=d.getDate(),wd=d.getD
 function show(id){['start','lobby','results'].forEach(p=>$('#'+p).classList.toggle('off',p!==id));if(id)$('#'+id).scrollTop=0}
 // How much of the screen the keyboard covers. Normally the visual viewport shrinks and tells us;
 // inside a frame iOS does not, so on a touch phone with the field focused we assume the bottom 45%.
-const COARSE=matchMedia('(pointer:coarse)').matches;
+const COARSE=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&innerWidth<900);
 let TALL=innerHeight,TW=innerWidth;addEventListener('resize',()=>{if(innerWidth===TW)TALL=Math.max(TALL,innerHeight);else{TW=innerWidth;TALL=innerHeight}});
 function kbCover(){const vv=window.visualViewport;if(vv&&innerHeight-vv.height>80)return 0;if(innerHeight<TALL*.75)return 0;
   return COARSE&&innerWidth<700&&document.activeElement===$('#inp')?Math.round(innerHeight*.45):0}
@@ -480,7 +482,8 @@ function render(){if(!G)return;
   $('#ln').classList.toggle('miss',G.miss);
   $('#ln2').textContent=G.done?'':nx?nx:'the end';
   const focused=document.activeElement===$('#inp');
-  $('#m1').innerHTML=waiting?'Fingers on the keys…':!focused&&!G.done&&COARSE?'Tap to type':`line ${G.li+1} of ${G.lines.length}${nx?'':' · the punchline'}`;
+  $('#race').classList.toggle('nokb',!focused&&!G.done&&COARSE);
+  $('#m1').innerHTML=waiting?'Fingers on the keys…':`line ${G.li+1} of ${G.lines.length}${nx?'':' · the punchline'}`;
   $('#m2').innerHTML=G.streak>=15?`<span class="hot">${G.streak} in a row</span>`:'';
   const st=standings();$('#hPlace').textContent=G.run?sfx(st.findIndex(r=>r.me)+1):'–';$('#hWpm').textContent=wpmNow();
   $('#hTime').textContent=`${Math.floor(G.t/60)}:${String(Math.floor(G.t%60)).padStart(2,'0')}`}
@@ -592,7 +595,7 @@ function simLobby(mode,story,seed,practice){G=null;$('#race').classList.add('off
   const roster=aiRoster(0,{seed,open:t+300,span:3600,n:5+(seed%3)}).map((a,i)=>({...a,readyAt:a.joinAt+500+i*350}));
   SIM={mode,story,seed,practice,end:t+12000,roster};enterLobby()}
 function simGo(){const S=SIM;if(!S)return;SIM=null;clearTimeout(simT);newRace(S.mode,S.story,{startAt:now()+3700,ai:S.roster,practice:S.practice})}
-function simTick(){clearTimeout(simT);if(!SIM)return;if(now()>=SIM.end)return simGo();simT=setTimeout(simTick,100)}
+function simTick(){clearTimeout(simT)}  // quick and daily never start on their own: your Ready up tap is what opens the keyboard
 function goHome(){G=null;SIM=null;clearTimeout(simT);inp.blur();clearLobby();$('#race').classList.add('off');drawStart();show('start');placeInp()}
 
 // ---------- online: a lobby on a shared clock (public Nostr relays through Trystero, no server) ----------
@@ -634,10 +637,10 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?8:32,yard=$('#yard'
       const x=left?W/2-62-((k+1)*(W/2-62)/(half+.4)):W/2+30+((k-half)*(W/2-70)/(others.length-half+.4));el.style.left=Math.max(-8,Math.min(W-76,x))+'px';el.style.zIndex=String(2-(k%2))}
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;
-  const left=SIM?SIM.end-t:roundStart(roundNo(t)+1)-t,sec=Math.max(0,Math.ceil(left/1000));
+  const left=SIM?Infinity:roundStart(roundNo(t)+1)-t,sec=Math.max(0,Math.ceil(left/1000));
   $('#lobEye').textContent=SIM?(SIM.mode==='daily'?`Daily · ${dailyStory().title}`:'Quick race'):'Online';
   $('#lobTitle').textContent=SIM?'Gathering racers':'Waiting for racers';
-  $('#lobCount').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+  $('#lobCount').textContent=SIM?(LREADY?'Go!':'You'):`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;$('#lobClockEye').textContent=SIM?'Starts with':'Starts in';
   $('#lobState').textContent=left<4000?'get set':LREADY?'you are ready':'waiting';
   $('#plist').innerHTML=ppl.map(p=>{const nw=!SEEN.has(p.id);SEEN.add(p.id);
     return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.say?esc(p.say):p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('');

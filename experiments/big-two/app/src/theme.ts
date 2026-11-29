@@ -1,20 +1,21 @@
 // Colors and type, the same values as the web version.
+// The diner: a tea green tabletop, signage red, egg tart yellow, paper cards.
 export const C = {
-  felt: "#0e3a31",
-  feltHi: "#175446",
-  feltLo: "#082a23",
-  ink: "#f4efe3",
-  muted: "rgba(244,239,227,0.62)",
-  line: "rgba(244,239,227,0.14)",
-  card: "#fbf7ee",
-  cardEdge: "#e3dccb",
-  red: "#c92a35",
+  felt: "#1b5449",
+  feltHi: "#2c7466",
+  feltLo: "#123d35",
+  ink: "#fbf3e2",
+  muted: "rgba(251,243,226,0.62)",
+  line: "rgba(251,243,226,0.16)",
+  card: "#fbf6ea",
+  cardEdge: "#e6dcc6",
+  red: "#c8302a",
   black: "#1c1d22",
-  gold: "#f3c14b",
-  goldLo: "#b88a1c",
-  goldInk: "#2a1d02",
-  back: "#9d2533",
-  sheet: "#12463b",
+  gold: "#f2b43a",
+  goldLo: "#b57d12",
+  goldInk: "#3a2402",
+  back: "#c8302a",
+  sheet: "#164a40",
 };
 
 export const F = {
@@ -23,9 +24,10 @@ export const F = {
   uiHeavy: "BricolageGrotesque_800ExtraBold",
   face: "Fraunces_600SemiBold",
   faceHeavy: "Fraunces_800ExtraBold",
+  sign: "Nunito_900Black", // rounded ends, like the mark: room codes and the Pass stamp
 };
 
-const AVATARS = ["#f3c14b", "#f08a6c", "#8fd0c1", "#b9a5f0", "#f2a7c3", "#9ccaf0", "#d8e28a"];
+const AVATARS = ["#f2b43a", "#e98a72", "#9fd3c3", "#fbf6ea", "#f2a7c3", "#9ccaf0", "#d8e28a"];
 export const colorOf = (name: string) =>
   AVATARS[[...name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) % AVATARS.length];
 

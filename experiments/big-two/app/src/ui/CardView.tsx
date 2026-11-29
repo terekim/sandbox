@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
 import { RANKS, rank, suit } from "../../../engine.js";
+import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { C, F } from "../theme";
+import { Da } from "./Mark";
 
 // ︎ keeps iOS from drawing the suits as emoji.
 export const SUIT = ["♦︎", "♣︎", "♥︎", "♠︎"];
@@ -21,8 +23,31 @@ export function CardFace({ c, w, mini }: { c: number; w: number; mini?: boolean 
   );
 }
 
+// The diner back: signage red, a paper edge, a window lattice, and 大 in a medallion.
 export function CardBack({ w }: { w: number }) {
-  return <View style={{ width: w, height: w * 1.42, borderRadius: Math.max(3, w * 0.18), backgroundColor: C.back, borderWidth: 1.5, borderColor: C.card }} />;
+  const h = w * 1.42;
+  const edge = Math.max(1.5, w * 0.06);
+  const inset = edge + w * 0.08;
+  const gap = Math.max(2.6, w * 0.085);
+  const iw = w - inset * 2, ih = h - inset * 2;
+  const lines = [];
+  for (let x = gap; x < iw; x += gap) lines.push(<Line key={"x" + x} x1={inset + x} y1={inset} x2={inset + x} y2={inset + ih} stroke={C.card} strokeOpacity={0.4} strokeWidth={Math.max(0.6, w * 0.012)} />);
+  for (let y = gap; y < ih; y += gap) lines.push(<Line key={"y" + y} x1={inset} y1={inset + y} x2={inset + iw} y2={inset + y} stroke={C.card} strokeOpacity={0.4} strokeWidth={Math.max(0.6, w * 0.012)} />);
+  const m = w * 0.27; // medallion radius
+  return (
+    <View style={{ width: w, height: h }}>
+      <Svg width={w} height={h}>
+        <Rect x={edge / 2} y={edge / 2} width={w - edge} height={h - edge} rx={Math.max(2.5, w * 0.12)} fill={C.back} stroke={C.card} strokeWidth={edge} />
+        <Rect x={inset} y={inset} width={iw} height={ih} fill="none" stroke={C.card} strokeOpacity={0.55} strokeWidth={Math.max(0.7, w * 0.015)} />
+        {lines}
+        <Circle cx={w / 2} cy={h / 2} r={m * 1.22} fill={C.back} />
+        <Circle cx={w / 2} cy={h / 2} r={m} fill={C.back} stroke={C.card} strokeWidth={Math.max(1, w * 0.035)} />
+      </Svg>
+      <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
+        <Da size={m * 1.25} color={C.gold} />
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

@@ -153,14 +153,19 @@ const BOT_NAMES = ["Mei", "Kwan", "Lok", "Suki", "Tak", "Wing", "Fai", "Ying", "
 // `send(playerId, message)` delivers to a person. Timers are injected so tests can run them instantly.
 export class Table {
   constructor({ code = "", mode = "private", send = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = t => clearTimeout(t),
-                now = Date.now, random = Math.random, turnSeconds = 30, lobbySeconds = 30, botDelay = [700, 1400], rule = "last", seats = 4 } = {}) {
-    Object.assign(this, { code, mode, send, setTimer, clearTimer, now, random, turnSeconds, lobbySeconds, botDelay });
+                now = Date.now, random = Math.random, turnSeconds = 30, botDelay = [700, 1400], rule = "last", seats = 4,
+                lobbySeconds = 12, lobbyExtend = 8, lobbyMax = 30, nextSeconds = 9, onChange = () => {} } = {}) {
+    // Public tables: the deal comes lobbySeconds after the first person sits; each newcomer pushes it to at least
+    // lobbyExtend seconds away, but never past lobbyMax after the first. Four people deal at once.
+    Object.assign(this, { code, mode, send, setTimer, clearTimer, now, random, turnSeconds, botDelay,
+                          lobbySeconds, lobbyExtend, lobbyMax, nextSeconds, onChange });
     this.rule = mode === "public" ? "last" : RULES.includes(rule) ? rule : "last";
     this.size = mode === "public" ? 4 : SIZES.includes(seats) ? seats : 4;
     this.seats = this.empty(); // { id, name, bot, away, score }
     this.phase = "waiting";
     this.round = 0;
     this.timer = null;
+    this.task = null; // the one pending timer, by name, so a server can keep it in an alarm and run it after a restart
     this.startsAt = 0;
     this.history = [];
   }
@@ -175,6 +180,7 @@ export class Table {
 
   join(id, name) {
     name = String(name || "Player").replace(/\s+/g, " ").trim().slice(0, 14) || "Player";
+    if (this.mode === "public" && rude(name)) name = "Player"; // strangers see public names
     let i = this.seatOf(id);
     if (i >= 0) { // coming back
       const s = this.seats[i];
@@ -184,7 +190,8 @@ export class Table {
       return i;
     }
     if (this.phase !== "waiting") {
-      // mid game a newcomer takes over a bot's seat, cards and score included
+      if (this.mode === "public") return -1; // strangers start fresh tables, never a bot's half played hand
+      // mid game a newcomer takes over a bot's seat, cards and score included (friend rooms)
       i = this.seats.findIndex(s => s && s.bot && !s.wasHuman);
       if (i < 0) return -1;
       Object.assign(this.seats[i], { id, name, bot: false, away: false });
@@ -197,7 +204,12 @@ export class Table {
     this.seats[i] = { id, name, bot: false, away: false, score: 0 };
     if (this.mode === "public") {
       if (this.humans().length === this.size) this.start();
-      else if (!this.startsAt) { this.startsAt = this.now() + this.lobbySeconds * 1000; this.schedule(this.lobbySeconds * 1000, () => this.start()); }
+      else {
+        const now = this.now();
+        if (!this.startsAt) { this.firstAt = now; this.startsAt = now + this.lobbySeconds * 1000; }
+        else this.startsAt = Math.min(this.firstAt + this.lobbyMax * 1000, Math.max(this.startsAt, now + this.lobbyExtend * 1000));
+        this.schedule(this.startsAt - now, { k: "start" });
+      }
     }
     this.broadcast();
     return i;
@@ -216,7 +228,7 @@ export class Table {
       if (!this.humans().length) { this.cancel(); this.startsAt = 0; }
     } else {
       s.away = true; s.wasHuman = true; s.bot = true; // a bot plays for you until you come back
-      if (!this.humans().length) { this.cancel(); this.phase = "waiting"; this.seats = this.empty(); this.startsAt = 0; return; }
+      if (!this.humans().length) { this.cancel(); this.phase = "waiting"; this.seats = this.empty(); this.startsAt = 0; this.onChange(this); return; }
       if (this.phase === "playing" && this.turn === i) this.queueTurn();
     }
     this.broadcast();
@@ -315,7 +327,7 @@ export class Table {
     this.turn = -1;
     this.lead = null;
     if (this.mode === "public") { this.nextAt = 0; } // one round is one public game; people queue again from the results
-    else { this.nextAt = this.now() + 9000; this.schedule(9000, () => this.again()); }
+    else { this.nextAt = this.now() + this.nextSeconds * 1000; this.schedule(this.nextSeconds * 1000, { k: "again" }); }
     this.broadcast();
   }
 
@@ -329,8 +341,8 @@ export class Table {
     this.history.push({ round: this.round, winner: this.seats[winner].name });
     this.phase = "over";
     this.turn = -1;
-    this.nextAt = this.now() + 9000;
-    this.schedule(9000, () => this.again());
+    this.nextAt = this.now() + this.nextSeconds * 1000;
+    this.schedule(this.nextSeconds * 1000, { k: "again" });
     this.broadcast();
   }
 
@@ -347,10 +359,10 @@ export class Table {
     if (s.bot) {
       const [lo, hi] = this.botDelay;
       this.deadline = 0;
-      this.schedule(lo + this.random() * (hi - lo), () => this.botPlay(seat));
+      this.schedule(lo + this.random() * (hi - lo), { k: "bot", seat });
     } else {
       this.deadline = this.now() + this.turnSeconds * 1000;
-      this.schedule(this.turnSeconds * 1000, () => this.timeout(seat));
+      this.schedule(this.turnSeconds * 1000, { k: "timeout", seat });
     }
   }
 
@@ -368,8 +380,40 @@ export class Table {
     else this.act(seat, { cards: [this.hands[seat][0]] });
   }
 
-  schedule(ms, fn) { this.cancel(); this.timer = this.setTimer(fn, ms); }
-  cancel() { if (this.timer) this.clearTimer(this.timer); this.timer = null; }
+  schedule(ms, task) {
+    this.cancel();
+    this.task = task; this.taskAt = this.now() + ms;
+    this.timer = this.setTimer(() => this.fire(), ms);
+  }
+  cancel() { if (this.timer) this.clearTimer(this.timer); this.timer = null; this.task = null; }
+  // run the pending timer (a server's alarm calls this too)
+  fire() {
+    const t = this.task;
+    this.timer = null; this.task = null;
+    if (!t) return;
+    if (t.k === "start") this.start();
+    else if (t.k === "again") this.again();
+    else if (t.k === "bot") this.botPlay(t.seat);
+    else if (t.k === "timeout") this.timeout(t.seat);
+  }
+
+  // ---- saving: everything but the connections, so a restarted server picks the game up where it was ----
+  save() {
+    const keep = ["code", "mode", "rule", "size", "seats", "phase", "round", "startsAt", "firstAt", "history", "hands", "dealtTo",
+      "firstCard", "turn", "firstPlay", "passed", "last", "result", "order", "nextAt", "deadline", "task", "taskAt"];
+    const out = {};
+    for (const k of keep) if (this[k] !== undefined) out[k] = this[k];
+    out.lead = this.lead ? { seat: this.lead.seat, cards: this.lead.cards } : null;
+    return JSON.parse(JSON.stringify(out));
+  }
+  static restore(data, options) {
+    const t = new Table({ ...options, code: data.code, mode: data.mode, rule: data.rule, seats: data.size });
+    Object.assign(t, data);
+    if (data.lead) t.lead = { ...data.lead, combo: classify(data.lead.cards) };
+    t.task = null;
+    if (data.task) { const wait = Math.max(0, data.taskAt - t.now()); t.schedule(wait, data.task); }
+    return t;
+  }
 
   // ---- messages from people ----
   handle(id, msg) {
@@ -423,6 +467,7 @@ export class Table {
 
   broadcast() {
     this.seats.forEach((s, i) => { if (s && !s.bot) this.send(s.id, this.view(i)); });
+    this.onChange(this);
   }
 
   broadcastRaw(msg) {
@@ -431,3 +476,14 @@ export class Table {
 }
 
 export const REACTIONS = ["😂", "😤", "👏", "🙏", "😈", "🫠"];
+
+// A plain filter for names strangers see. Letters only, common number swaps undone, so "sh1t" and "s.h.i.t" match too.
+// Only words that don't hide inside ordinary names (so no "cock" for Hancock, "rape" for Grapes, "dick" for Dickson).
+const RUDE = ["fuck", "shit", "cunt", "nigg", "faggot", "nazi", "hitler", "porn", "pussy", "whore", "slut", "bitch",
+  "retard", "penis", "vagina", "jizz", "wank", "chink", "kike", "rapist"];
+export function rude(name) {
+  const plain = String(name).toLowerCase()
+    .replace(/[0@4]/g, m => ({ 0: "o", "@": "a", 4: "a" })[m]).replace(/[1!|]/g, "i").replace(/3/g, "e").replace(/[5$]/g, "s").replace(/7/g, "t")
+    .replace(/[^a-z]/g, "");
+  return RUDE.some(w => plain.includes(w));
+}

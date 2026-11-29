@@ -85,7 +85,7 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, paddingHorizontal: 24, gap: 12, justifyContent: "center" },
   label: { textAlign: "center", fontFamily: F.uiHeavy, fontSize: 14, letterSpacing: 2, color: C.muted, textTransform: "uppercase" },
-  code: { textAlign: "center", fontFamily: F.faceHeavy, fontSize: 64, letterSpacing: 8, color: C.ink, marginBottom: 4 },
+  code: { textAlign: "center", fontFamily: F.sign, fontSize: 60, letterSpacing: 8, color: C.ink, marginBottom: 4 },
   seat: { height: 54, borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: C.line, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 },
   taken: { borderStyle: "solid", backgroundColor: "rgba(0,0,0,0.16)" },
   seatName: { fontFamily: F.uiBold, fontSize: 16, color: C.ink },

@@ -10,6 +10,7 @@ import { Btn } from "./Btn";
 import { slotOf } from "../nav";
 import { CardBack, CardFace, SUIT } from "./CardView";
 import { Hand } from "./Hand";
+import { Sign } from "./Sign";
 import { FinishedSheet, ResultSheet, RulesSheet } from "./Sheets";
 
 type Props = { onLeave: () => void };
@@ -70,7 +71,7 @@ export function TableScreen({ onLeave }: Props) {
   return (
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + 8 }}>
       <View style={styles.top}>
-        <Text style={styles.title}>{title}</Text>
+        <View style={styles.brand}><Sign size={22} word={false} /><Text style={styles.title}>{title}</Text></View>
         <IconBtn label="?" onPress={() => setRules(true)} />
         <IconBtn label="✕" onPress={askLeave} />
       </View>
@@ -135,12 +136,12 @@ function Opponent({ seat, s }: { seat: number; s: GameView }) {
         <Animated.View entering={FadeIn.duration(200)} style={styles.place}><Text style={styles.placeText}>{PLACES[out]}</Text></Animated.View>
       ) : (
         <View style={styles.backs}>
-          {Array.from({ length: Math.min(p.count, 6) }, (_, i) => <View key={i} style={{ marginLeft: i ? -8 : 0 }}><CardBack w={13} /></View>)}
+          {Array.from({ length: Math.min(p.count, 5) }, (_, i) => <View key={i} style={{ marginLeft: i ? -13 : 0 }}><CardBack w={21} /></View>)}
           <Text style={[styles.count, p.count <= 2 && { color: C.gold }]}>{p.count}</Text>
         </View>
       )}
       {s.mode !== "public" && <Text style={styles.score}>{fmt(p.score)}</Text>}
-      {p.passed && <Animated.View entering={FadeIn.duration(140)} style={styles.passTag}><Text style={styles.passText}>Pass</Text></Animated.View>}
+      {p.passed && <Animated.View entering={FadeIn.duration(140)} style={styles.passTag}><Text style={styles.passText}>PASS</Text></Animated.View>}
     </View>
   );
 }
@@ -170,7 +171,7 @@ function MeRow({ s, mine }: { s: GameView; mine: boolean }) {
         {s.mode !== "public" && <Text style={styles.score}>{fmt(p.score)}</Text>}
       </View>
       <View style={{ flex: 1, marginLeft: 6 }}>{mine && s.deadline && s.code ? <TurnBar deadline={s.deadline} /> : null}</View>
-      {p.passed && <View style={[styles.passTag, { position: "relative", top: 0 }]}><Text style={styles.passText}>Pass</Text></View>}
+      {p.passed && <View style={[styles.passTag, { position: "relative", top: 0, left: 0 }]}><Text style={styles.passText}>PASS</Text></View>}
     </View>
   );
 }
@@ -226,21 +227,22 @@ function Floating({ pos, e, width }: { pos: number; e: string; width: number }) 
 
 const styles = StyleSheet.create({
   top: { height: 48, flexDirection: "row", alignItems: "center", paddingHorizontal: 10, gap: 4 },
-  title: { fontFamily: F.uiHeavy, fontSize: 15, color: C.muted, marginRight: "auto", paddingLeft: 6 },
+  title: { fontFamily: F.uiHeavy, fontSize: 15, color: C.muted },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   iconText: { fontSize: 19, color: C.muted, fontFamily: F.uiBold },
   opp: { position: "absolute", width: 96, alignItems: "center", gap: 3 },
   oppName: { fontFamily: F.uiBold, fontSize: 13, color: C.ink, maxWidth: 96 },
-  backs: { flexDirection: "row", alignItems: "center", height: 26 },
+  backs: { flexDirection: "row", alignItems: "center", height: 32 },
   count: { marginLeft: 6, fontFamily: F.uiHeavy, fontSize: 14, color: C.ink },
   score: { fontFamily: F.uiBold, fontSize: 12, color: C.muted },
   place: { height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: C.gold, justifyContent: "center" },
   placeText: { fontFamily: F.uiHeavy, fontSize: 13, color: C.goldInk },
-  passTag: { position: "absolute", top: 30, backgroundColor: C.ink, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },
-  passText: { fontFamily: F.uiHeavy, fontSize: 12, color: C.black },
+  passTag: { position: "absolute", top: 2, left: 62, backgroundColor: C.card, borderRadius: 3, borderWidth: 1.5, borderColor: C.red, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: "-5deg" }] },
+  passText: { fontFamily: F.sign, fontSize: 13, letterSpacing: 1.2, color: C.red },
+  brand: { flexDirection: "row", alignItems: "center", gap: 8, marginRight: "auto", paddingLeft: 6 },
   bar: { width: 56, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.08)", overflow: "hidden" },
   barFill: { height: 3, backgroundColor: C.gold, borderRadius: 2 },
-  pile: { position: "absolute", left: 0, right: 0, top: "40%", alignItems: "center", gap: 10 },
+  pile: { position: "absolute", left: 0, right: 0, top: "49%", alignItems: "center", gap: 10 },
   pileWhat: { fontFamily: F.uiBold, fontSize: 14, color: C.muted, minHeight: 20 },
   leadHint: { fontFamily: F.face, fontSize: 22, color: C.muted },
   me: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingBottom: 2 },

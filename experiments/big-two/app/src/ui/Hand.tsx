@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { C } from "../theme";
 import { CardFace } from "./CardView";
 
 export const handLayout = (width: number) => {
@@ -73,7 +74,7 @@ function HandCard({ c, cw, left, up, dim }: { c: number; cw: number; left: numbe
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }] }));
   return (
     <Animated.View style={[{ position: "absolute", bottom: 4, left: 0 }, style]} pointerEvents="none">
-      <View style={up ? { borderRadius: cw * 0.12 + 2, borderWidth: 2.5, borderColor: "#f3c14b", margin: -2.5 } : null}>
+      <View style={up ? { borderRadius: cw * 0.12 + 2, borderWidth: 2.5, borderColor: C.gold, margin: -2.5 } : null}>
         <CardFace c={c} w={cw} />
       </View>
       {dim && <View style={{ position: "absolute", left: 0, top: 0, width: cw, height: cw * 1.42, borderRadius: cw * 0.12, backgroundColor: "rgba(0,0,0,0.07)" }} />}

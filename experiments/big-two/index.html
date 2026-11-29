@@ -349,14 +349,19 @@ function remote(room, name) {
     ws = new WebSocket(url);
     ws.onopen = () => { tries = 0; ping = setInterval(() => ws.readyState === 1 && ws.send('{"t":"ping"}'), 20000); };
     ws.onmessage = e => { try { onMessage(JSON.parse(e.data)); } catch (err) { console.error(err); } };
-    ws.onclose = e => {
+    // retry on close or on error, once per attempt (a failed reconnect can fire only "error"), for about a minute
+    let again = false;
+    const retry = code => {
+      if (again) return;
+      again = true;
       clearInterval(ping);
-      if (closed || e.code === 4000 || e.code === 4001) return;
-      tries++;
-      if (tries > 6) { toast("Lost the connection"); return goHome(); }
-      toast("Reconnecting…");
-      setTimeout(open, Math.min(4000, 400 * tries));
+      if (closed || code === 4000 || code === 4001) return;
+      if (++tries > 20) { toast("Lost the connection"); return goHome(); }
+      if (tries === 1 || tries % 5 === 0) toast("Reconnecting…");
+      setTimeout(open, Math.min(5000, 300 * tries));
     };
+    ws.onerror = () => retry();
+    ws.onclose = e => retry(e.code);
   }
   open();
   return {
@@ -390,6 +395,12 @@ $("create").onclick = async () => {
   try { const { code } = await api("/new"); enter(code); }
   catch { toast("Couldn't make a room"); }
 };
+// how many people are playing, under Play online
+async function showOnline() {
+  if (!SERVER || !$("home").classList.contains("on")) return;
+  try { const { online } = await api("/online"); $("homeNote").textContent = online > 0 ? `${online} playing now` : ""; } catch {}
+}
+if (SERVER) { showOnline(); setInterval(showOnline, 20000); }
 $("code").oninput = () => { $("code").value = $("code").value.toUpperCase().replace(/[^A-Z]/g, ""); };
 $("join").onclick = () => {
   const code = $("code").value.trim().toUpperCase();
@@ -399,7 +410,9 @@ $("join").onclick = () => {
 $("code").onkeydown = e => { if (e.key === "Enter") $("join").click(); };
 $("practice").onclick = () => { leave(); state = null; conn = local(myName()); };
 
+let lastRoom = "";
 function enter(code) {
+  lastRoom = code;
   leave();
   state = null;
   history.replaceState(null, "", code.length === 4 ? `?room=${code}${SERVER && new URLSearchParams(location.search).get("server") ? "&server=" + encodeURIComponent(SERVER) : ""}` : location.pathname + (new URLSearchParams(location.search).get("server") ? "?server=" + encodeURIComponent(SERVER) : ""));
@@ -424,7 +437,11 @@ function show(id) { document.querySelectorAll(".screen").forEach(s => s.classLis
 let state = null, clockSkew = 0, selected = new Set(), sortBy = store.get("sort", "rank");
 
 function onMessage(msg) {
-  if (msg.t === "full") { toast("That table is full"); return goHome(); }
+  if (msg.t === "full") {
+    // a public table filled first: quietly find the next one; a friend's room really is full
+    if (state === null && /^P[A-Z0-9]{7}$/.test(new URLSearchParams(location.search).get("room") || lastRoom)) return nextGame();
+    toast("That table is full"); return goHome();
+  }
   if (msg.t === "nope") { toast(msg.why); return; }
   if (msg.t === "react") return showReact(msg.seat, msg.e);
   if (msg.t !== "state") return;

@@ -49,7 +49,11 @@ const BODIES={
 const SHAPES=[['pebble',2],['dome',1.2],['capsule',1.2],['tile',1.1],['triangle',1.2],['scallop',1.1]];
 // ---------- math shapes: generated outlines, then measured so face, arms, legs and hat land on the real shape
 // knobs (opt.shapeP): gen 'blend'|'super'|'fourier'|'mix', complexity 0..1, smooth 0..1, wild 0..1, sym true/false
-const SHAPEP={gen:'mix',complexity:1,smooth:.5,wild:1,sym:false};
+const SHAPEP={gen:'mix',complexity:1,smooth:.5,wild:1,sym:false,minCorner:128};
+// sharpest corner of a closed outline, in degrees (180 = flat, small = spiky)
+function sharpest(pts,d){const n=pts.length;let seg=0;for(let i=0;i<n;i++)seg+=Math.hypot(pts[(i+1)%n][0]-pts[i][0],pts[(i+1)%n][1]-pts[i][1]);
+  const k=Math.max(1,Math.round(d/(seg/n)));let mn=180;for(let i=0;i<n;i++){const p=pts[i],a=pts[(i-k+n)%n],c=pts[(i+k)%n],ax=a[0]-p[0],ay=a[1]-p[1],cx=c[0]-p[0],cy=c[1]-p[1];
+    const ang=Math.acos(Math.max(-1,Math.min(1,(ax*cx+ay*cy)/(Math.hypot(ax,ay)*Math.hypot(cx,cy)+1e-9))))*180/Math.PI;if(ang<mn)mn=ang}return mn}
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 const SDF={circle:(x,y,c)=>Math.hypot(x-c.x,y-c.y)-c.r,
   ellipse:(x,y,c)=>{const dx=(x-c.x)/c.rx,dy=(y-c.y)/c.ry;return(Math.hypot(dx,dy)-1)*Math.min(c.rx,c.ry)},
@@ -97,10 +101,14 @@ BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP);
   const asp=(x1-x0)/(y1-y0),Hs=Math.min(H*1.05,128,b-40),Ws=Math.max(56,Math.min(124,Hs*asp));
   const pts=u.map(([x,y])=>[cx+((x-x0)/(x1-x0)-.5)*Ws,b-Hs+(y-y0)/(y1-y0)*Hs]);
   // the face block: eyes need about 10 eye radii of width, the mouth 8, from just above the eyes to below the mouth
-  const er=Math.max(3.4,Math.min(5.6,Ws*.046)),hr=er*GOOGLY.size*GOOGLY.height;
+  const er=Math.max(3.4,Math.min(5.6,Ws*.046)),hr=er*GOOGLY.size*EYE_H[1];
   const fits=(fy,fx)=>{for(let y=fy-hr-er;y<=fy+hr+5.4*er;y+=2){if(y>b-3)return false;const sp=spanAt(pts,y),need=(y<=fy+hr?10:8)*er/2;if(!sp||sp.lo>fx-need||sp.hi<fx+need)return false}return true};
   let best=null;for(let i=0;i<=24;i++){const y=b-Hs+Hs*(.15+.5*i/24),sp=spanAt(pts,y);if(!sp||!fits(y,sp.mid))continue;const sc=sp.half*(1-.45*i/24);if(!best||sc>best.sc)best={y,s:sp,sc}}
   if(!best&&!last)continue;
+  // no overly pointy shapes: the sharpest corner, measured over 9px either side, must stay wide
+  if(!last&&sharpest(pts,9)<SHAPEP.minCorner)continue;
+  // everyone stands on two legs: the base has to be wide enough for them
+  const base=spanAt(pts,b-Math.max(5,Hs*.06));if(!last&&(!base||base.half<Math.max(10,Ws*.14)))continue;
   const top=pts.reduce((m,q)=>q[1]<m[1]?q:m,pts[0]),nearTop=spanAt(pts,top[1]+Hs*.08)||{half:0};
   // where a hat rests: brim contact points on the outline either side, tilted to match
   const colTop=x=>{let m=Infinity;for(let i=0;i<pts.length;i++){const q=pts[i],r=pts[(i+1)%pts.length];if((q[0]-x)*(r[0]-x)<=0&&q[0]!==r[0])m=Math.min(m,q[1]+(x-q[0])/(r[0]-q[0])*(r[1]-q[1]))}return m};
@@ -120,6 +128,8 @@ function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
 const EYES=['dot','oval','shine','bean','googly','sleepy','glance','beady','odd'];
 // googly knobs: size = white radius vs a dot eye, height = tall vs wide (1 = round), round = corner roundness (1 = oval, lower = squarer), gap = space between whites (x white radius), pupil = pupil vs white, look = where pupils point (-1..1)
+// each critter's eye whites vary from a perfect circle (1) to a little taller than the old standard (1.5)
+const EYE_H=[1,1.5];
 const GOOGLY={size:1.8,height:1.35,round:1,gap:0,pupil:.3,lookX:.4,lookY:0};
 function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),g=er*1.55;let e='';
   const pair=f=>[-1,1].map(f).join('');
@@ -137,7 +147,7 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='odd')e=`<circle cx="${r1(cx-g*.95)}" cy="${r1(y)}" r="${r1(er*.8)}" fill="${ink}"/><circle cx="${r1(cx+g*1.15)}" cy="${r1(y-er*.15)}" r="${r1(er*1.3)}" fill="${ink}"/>`;
   return `<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${e}</g>`}
 // ---------- mouths. knobs (opt.mouthP): type (or 'mix'), width, open, curve, offset (gap below the eyes), weight (line), tilt (deg)
-const MOUTH={type:'mix',width:1,open:.5,curve:.6,offset:1,weight:2.6,tilt:0};
+const MOUTH={type:'smile',width:.5,open:.5,curve:0,offset:1,weight:3,tilt:0};
 const MOUTHS=['smile','grin','toothy','buck','fang','laugh','tongue','smirk','cat','o','ooh','wavy','flat','frown','kiss','grimace','none'];
 const MOUTH_MIX=[['smile',3],['grin',1.5],['toothy',1],['buck',.9],['fang',.9],['laugh',.8],['tongue',1],['smirk',1.2],['cat',1],['o',.6],['ooh',.5],['wavy',.8],['flat',.5],['frown',.35],['kiss',.4],['grimace',.5],['none',1.5]];
 function mouth(m,cx,eyeBottom,er,P,ink,dark){if(m==='none')return'';
@@ -169,11 +179,12 @@ function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF'
   // every critter gets the standard googly eyes. The old face draws stay in the same order so a kept seed keeps its body, color and legs.
   const {cx,y,W,dark}=o,narrow=false,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.4,Math.min(5.6,W*.046)),gap=W*(.11+R()*.08);
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
-  const wr=er*GOOGLY.size,hr=wr*GOOGLY.height,off=wr*(1+GOOGLY.gap/2);
-  let s=stdEyes('googly',cx,y,W,ink);
+  const eh=o.eyeP&&o.eyeP.height?o.eyeP.height:EYE_H[0]+R()*(EYE_H[1]-EYE_H[0]);
+  const wr=er*GOOGLY.size,hr=wr*eh,off=wr*(1+GOOGLY.gap/2);
+  let s=stdEyes('googly',cx,y,W,ink,{height:eh});
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
-  const m=o.mouthP&&o.mouthP.type!=='mix'?o.mouthP.type:pickW(R,MOUTH_MIX);
+  const mt=(o.mouthP&&o.mouthP.type)||MOUTH.type,m=mt==='mix'?pickW(R,MOUTH_MIX):mt;
   s+=mouth(m,cx,y+hr,er,Object.assign({},MOUTH,o.mouthP||{}),ink,dark);
   return s}
 function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const [v,w] of arr){if((x-=w)<=0)return v}return arr[0][0]}
@@ -236,7 +247,7 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
 function critter(seed,opt={}){const R=rng(seed);
   const shapeName=opt.shape||'math';
   const col=opt.color||PAL.body[Math.floor(R()*PAL.body.length)],dark=PAL.dark.has(col);
-  const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
+  const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4]]);
   const sh=BODIES[shapeName];const H0=60+R()*55,W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));
   let len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
   const b=ground-len;if(opt.shapeP)MATHP=opt.shapeP;else MATHP=SHAPEP;const B=sh(R,col,cx,b,W0,H0),Wb=B.W||W0,Hb=B.H||H0;
@@ -257,11 +268,11 @@ function critter(seed,opt={}){const R=rng(seed);
   if(tk==='hat'&&B.surf&&!(B.crown&&B.crown.ok))tk='none';
   let top,faceY=B.faceY;const rest=tk==='hat'&&B.crown?Object.assign({},B.crown):B.peak;
   if(rest&&tk==='hat'){// keep the brim clear of the eyes: nudge the face down, lift the hat for the rest
-    const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),hr=er*GOOGLY.size*GOOGLY.height,eyeHalf=er*GOOGLY.size*2;
+    const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),hr=er*GOOGLY.size*EYE_H[1],eyeHalf=er*GOOGLY.size*2;
     const ang=rest.angle,t=Math.abs(Math.tan(ang*Math.PI/180)),brimLow=rest.y+t*(Math.abs(faceX-rest.x)+eyeHalf)+5;
     const need=brimLow+hr+2-faceY;if(need>0){const mv=B.surf?0:Math.min(need,Hb*.2);faceY+=mv;if(need-mv>5){faceY=B.faceY;tk='none'}else if(need>mv)rest.y-=need-mv}}
   if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){// no room above the eyes: go without
-    const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),eyeTop=faceY-er*GOOGLY.size*GOOGLY.height;
+    const fw=B.faceW||Wb,er=Math.max(3.4,Math.min(5.6,fw*.046)),eyeTop=faceY-er*GOOGLY.size*EYE_H[1];
     const lo=Math.max(...[-8,0,8].map(d=>{const y=B.surf(B.headX+d);return isFinite(y)?y:-1e9}));
     if(lo>eyeTop-5){tk='none';top=''}else top=perch(R,tk,B.surf,B.headX,Wb,col)}
   else if(rest&&tk!=='none'){const jaunty=tk==='hat'?(((seed*2654435761)>>>0)%1000/1000-.5)*12:0,ang=rest.angle+jaunty;

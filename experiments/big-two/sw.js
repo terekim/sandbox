@@ -1,9 +1,12 @@
-const CACHE = 'bigtwo-v6';
+const CACHE = 'bigtwo-v7';
 
 const FILES = [
   './',
   './index.html',
   './engine.js',
+  './fonts/Pretendard-Medium.woff2',
+  './fonts/Pretendard-Bold.woff2',
+  './fonts/Pretendard-ExtraBold.woff2',
   './manifest.json',
   './img/icon-180.png',
   './img/icon-192.png',

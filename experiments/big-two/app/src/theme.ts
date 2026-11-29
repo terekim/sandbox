@@ -19,9 +19,10 @@ export const C = {
 };
 
 export const F = {
-  ui: "BricolageGrotesque_500Medium",
-  uiBold: "BricolageGrotesque_700Bold",
-  uiHeavy: "BricolageGrotesque_800ExtraBold",
+  // Pretendard (OFL), a Latin cut bundled in assets/fonts: everything read as a sentence or tapped
+  ui: "Pretendard-Medium",
+  uiBold: "Pretendard-Bold",
+  uiHeavy: "Pretendard-ExtraBold",
   sign: "BlackHanSans_400Regular", // heavy, flat cut sign lettering: the logo, room codes and the Pass stamp
 };
 

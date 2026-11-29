@@ -1,4 +1,3 @@
-import { BricolageGrotesque_500Medium, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque";
 import { BlackHanSans_400Regular } from "@expo-google-fonts/black-han-sans";
 import { useFonts } from "expo-font";
 import { DarkTheme, Stack, ThemeProvider } from "expo-router";
@@ -14,7 +13,12 @@ import { Toast } from "../ui/Toast";
 const THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.felt, card: C.felt } };
 
 export default function Layout() {
-  const [fonts] = useFonts({ BricolageGrotesque_500Medium, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold, BlackHanSans_400Regular });
+  const [fonts] = useFonts({
+    "Pretendard-Medium": require("../../assets/fonts/Pretendard-Medium.otf"),
+    "Pretendard-Bold": require("../../assets/fonts/Pretendard-Bold.otf"),
+    "Pretendard-ExtraBold": require("../../assets/fonts/Pretendard-ExtraBold.otf"),
+    BlackHanSans_400Regular,
+  });
   const [ready, setReady] = useState(false);
   useEffect(() => { loadMe().then(() => setReady(true)); }, []);
   return (

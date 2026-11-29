@@ -50,7 +50,7 @@ export default function Home() {
       <View style={styles.row}>
         <TextInput value={code} onChangeText={t => setCode(t.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} placeholder="CODE" placeholderTextColor={C.muted}
           autoCapitalize="characters" autoCorrect={false} editable={online} style={[styles.field, styles.code]} />
-        <Btn kind="line" label="Join" disabled={!online || code.length !== 4} style={{ alignSelf: "auto" }}
+        <Btn kind="line" label="Join" disabled={!online || code.length !== 4} style={{ alignSelf: "auto", width: 96 }}
           onPress={() => { saveName(); router.push(`/room/${code}`); }} />
       </View>
       <Btn kind="ghost" label="Practice with bots" onPress={() => { saveName(); practice(); router.push("/practice"); }} />
@@ -66,6 +66,6 @@ const styles = StyleSheet.create({
   sub: { fontFamily: F.ui, fontSize: 16, color: C.muted, textAlign: "center", marginBottom: 12 },
   field: { height: 52, borderRadius: 16, borderWidth: 2, borderColor: C.line, backgroundColor: "rgba(0,0,0,0.18)", color: C.ink, fontFamily: F.uiBold, fontSize: 17, paddingHorizontal: 18 },
   row: { flexDirection: "row", gap: 10 },
-  code: { flex: 1, textAlign: "center", letterSpacing: 4 },
+  code: { flex: 1, minWidth: 0, textAlign: "center", letterSpacing: 4 },
   note: { fontFamily: F.ui, fontSize: 13, color: C.muted, textAlign: "center", minHeight: 18 },
 });

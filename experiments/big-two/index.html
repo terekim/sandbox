@@ -12,8 +12,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet" />
 <style>
+  /* Pretendard (OFL), a Latin cut served with the game: everything read as a sentence or tapped */
+  @font-face { font-family: Pretendard; src: url(fonts/Pretendard-Medium.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+  @font-face { font-family: Pretendard; src: url(fonts/Pretendard-Bold.woff2) format("woff2"); font-weight: 600 700; font-display: swap; }
+  @font-face { font-family: Pretendard; src: url(fonts/Pretendard-ExtraBold.woff2) format("woff2"); font-weight: 800 900; font-display: swap; }
   :root {
     /* the diner: tea green tabletop, signage red, egg tart yellow, paper cards (the Big Two design system) */
     --felt: #1b5449;
@@ -32,7 +36,7 @@
     --gold-lo: #b57d12;
     --on-gold: #3a2402;
     --back: #c8302a;
-    --ui: "Bricolage Grotesque", system-ui, sans-serif;
+    --ui: Pretendard, system-ui, sans-serif;
     --sign: "Black Han Sans", "Arial Black", sans-serif; /* sign moments and card ranks */
     --cw: 60px; /* hand card width, set from the screen size */
   }

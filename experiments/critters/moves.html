@@ -1,0 +1,138 @@
+<title>Critter Moves</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+<script src="critters.js"></script>
+<style>
+/* the critters' cream world: move picker, a parade strip they walk across, then a wall of critters moving in place */
+:root{--bg:#FBF1E4;--card:#FFF8EE;--ink:#141414;--mute:#8A7F72;--line:#EADCC8;--track:#E6D6BF;--ground:#EFE2CF;
+  --font:Nunito,ui-rounded,system-ui,sans-serif;color-scheme:light;--k:1}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--font)}
+main{max-width:920px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-weight:900;font-size:26px;letter-spacing:-.02em;margin:0}
+.hint{font-weight:700;font-size:13px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:900 14px var(--font);border:0;border-radius:14px;padding:10px 14px;cursor:pointer;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+button:focus-visible,input:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
+.speed{display:flex;align-items:center;gap:8px;margin-left:auto;font-weight:900;font-size:14px}
+.speed output{color:var(--mute);font-weight:800;min-width:38px;font-variant-numeric:tabular-nums}
+input[type=range]{width:130px;accent-color:var(--ink)}
+.note{font-weight:700;font-size:13px;color:var(--mute);margin:10px 2px 0;min-height:18px}
+/* parade */
+.parade{position:relative;height:190px;margin-top:12px;background:var(--card);border-radius:24px;overflow:hidden}
+.parade::after{content:"";position:absolute;left:0;right:0;bottom:0;height:30px;background:var(--ground)}
+.walker{position:absolute;left:0;bottom:10px;width:150px;height:150px;z-index:1;animation:travel var(--trip) linear infinite}
+.walker svg{width:100%;height:100%;overflow:visible}
+@keyframes travel{from{transform:translateX(-160px)}to{transform:translateX(var(--w,900px))}}
+/* wall */
+.wall{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+@media (max-width:640px){.wall{grid-template-columns:repeat(3,minmax(0,1fr))}.speed{margin-left:0}}
+.cell{aspect-ratio:1;max-width:100%;background:var(--card);border-radius:18px;display:grid;place-items:center;position:relative}
+.cell svg{width:96%;height:96%;overflow:visible}
+.cell span{position:absolute;top:7px;left:9px;font-size:11px;font-weight:800;color:var(--mute)}
+
+/* ---------- the moves. every timing is scaled by --k (speed slider) */
+.eyes{animation:blink 4s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.bob,.upper,.leg,.shadow{transform-box:view-box}
+.bob{transform-origin:100px 184px}.upper{transform-origin:100px 184px}
+
+/* waddle: rock side to side, lifting the unweighted foot */
+.m-waddle{--t:calc(.72s * var(--k))}
+.m-waddle .bob{animation:waddle var(--t) ease-in-out infinite}
+.m-waddle .leg{animation:lift var(--t) ease-in-out infinite}
+.m-waddle .leg.r{animation-delay:calc(var(--t) * -.5)}
+@keyframes waddle{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes lift{0%,30%,70%,100%{transform:none}50%{transform:translateY(-5px)}}
+
+/* walk: legs swing from the hip, body rises as each leg passes under */
+.m-walk{--t:calc(.8s * var(--k))}
+.m-walk .leg{animation:swing var(--t) ease-in-out infinite}
+.m-walk .leg.r{animation-delay:calc(var(--t) * -.5)}
+.m-walk .upper{animation:rise calc(var(--t) / 2) ease-in-out infinite}
+@keyframes swing{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-16deg)}}
+@keyframes rise{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+
+/* run: lean in, big fast strides, bouncy body */
+.m-run{--t:calc(.42s * var(--k))}
+.m-run .bob{transform:rotate(7deg)}
+.m-run .leg{animation:stride var(--t) ease-in-out infinite}
+.m-run .leg.r{animation-delay:calc(var(--t) * -.5)}
+.m-run .upper{animation:bounce calc(var(--t) / 2) ease-in-out infinite}
+@keyframes stride{0%,100%{transform:rotate(30deg)}50%{transform:rotate(-30deg)}}
+@keyframes bounce{0%,100%{transform:none}50%{transform:translateY(-6px) scale(.98,1.03)}}
+
+/* hop: squash, launch, stretch, land */
+.m-hop{--t:calc(.9s * var(--k))}
+.m-hop .bob{animation:hop var(--t) cubic-bezier(.3,0,.4,1) infinite}
+.m-hop .shadow{animation:shrink var(--t) cubic-bezier(.3,0,.4,1) infinite}
+@keyframes hop{0%,100%{transform:scale(1.08,.9)}15%{transform:scale(.94,1.08) translateY(-4px)}45%{transform:translateY(-24px)}75%{transform:scale(.96,1.05) translateY(-4px)}88%{transform:scale(1.1,.88)}}
+@keyframes shrink{0%,100%,88%{transform:none}45%{transform:scale(.55);opacity:.5}}
+
+/* scoot: tiny quick steps, a little jitter */
+.m-scoot{--t:calc(.28s * var(--k))}
+.m-scoot .bob{transform:rotate(3deg)}
+.m-scoot .leg{animation:shuffle var(--t) linear infinite}
+.m-scoot .leg.r{animation-delay:calc(var(--t) * -.5)}
+.m-scoot .upper{animation:jit calc(var(--t) / 2) linear infinite}
+@keyframes shuffle{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg) translateY(-2px)}}
+@keyframes jit{0%,100%{transform:none}50%{transform:translateY(-1.5px)}}
+
+/* float: for ghosts, no legs */
+.m-float{--t:calc(1.6s * var(--k))}
+.m-float .bob{animation:float var(--t) ease-in-out infinite}
+.m-float .shadow{animation:fshadow var(--t) ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(-4px) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+@keyframes fshadow{0%,100%{transform:scale(.85)}50%{transform:scale(.65);opacity:.6}}
+
+@media (prefers-reduced-motion:reduce){.walker,.bob,.upper,.leg,.shadow,.eyes{animation:none!important}}
+</style>
+
+<main>
+  <header><h1>Critter moves</h1><span class="hint">Pick a move. Best fit matches each critter to its legs.</span></header>
+  <div class="bar">
+    <div class="seg" id="seg" role="group" aria-label="Move"></div>
+    <label class="speed" for="spd">Speed <input type="range" id="spd" min="0.5" max="2" step="0.05" value="1"><output id="spdOut">1.00×</output></label>
+  </div>
+  <p class="note" id="note"></p>
+  <section class="parade" id="parade" aria-label="Critters walking across"></section>
+  <section class="wall" id="wall"></section>
+  <div class="bar"><button id="shuffle">Shuffle critters</button></div>
+</main>
+
+<script>
+(()=>{
+const MOVES=[
+  {id:'best',name:'Best fit',note:'Stick legs walk, chunky legs waddle, long legs run, stubby legs scoot, no legs hop, ghosts float.'},
+  {id:'waddle',name:'Waddle',note:'Rocks side to side and lifts the free foot. Reads cute and heavy.'},
+  {id:'walk',name:'Walk',note:'Legs swing from the hip, body rises a little on each step.'},
+  {id:'run',name:'Run',note:'Leans in with big fast strides and a bouncy body.'},
+  {id:'hop',name:'Hop',note:'Squash, launch, stretch, land. Works for every critter, legs or not.'},
+  {id:'scoot',name:'Scoot',note:'Tiny quick steps with a little jitter. Busy and nervous.'}
+];
+const TRIP={waddle:13,walk:10,run:4.5,hop:8,scoot:11,float:12};
+const best=c=>c.shape==='ghost'?'float':c.legs==='none'?'hop':c.legs==='stub'?'waddle':c.legs==='walk'?'run':c.legs==='stick'?'walk':'scoot';
+let mode='best',base=Math.floor(Math.random()*1e6),k=1;
+const $=s=>document.getElementById(s);
+$('seg').innerHTML=MOVES.map(m=>`<button data-m="${m.id}" aria-pressed="${m.id===mode}">${m.name}</button>`).join('');
+const list=n=>Array.from({length:n},(_,i)=>{const s=(base+i*7919)>>>0,c=CRITTERS.critter(s);return{c,move:mode==='best'?best(c):(mode!=='hop'&&c.shape==='ghost'?'float':mode)}});
+function draw(){
+  const P=$('parade'),w=P.clientWidth+20;P.style.setProperty('--w',w+'px');
+  P.innerHTML=list(5).map((x,i)=>{const trip=TRIP[x.move]*k*(w/900);
+    return `<div class="walker m-${x.move}" style="--trip:${trip.toFixed(2)}s;animation-delay:-${(trip*i/5).toFixed(2)}s">${x.c.svg}</div>`}).join('');
+  $('wall').innerHTML=list(17).slice(5).map(x=>`<div class="cell m-${x.move}"><span>${mode==='best'?x.move:''}</span>${x.c.svg}</div>`).join('');
+  document.querySelectorAll('.eyes').forEach(e=>e.style.animationDelay=(-Math.random()*4)+'s');
+  document.querySelectorAll('.cell .bob,.cell .upper').forEach(e=>e.style.animationDelay=(-Math.random()*1.2).toFixed(2)+'s');
+  $('note').textContent=MOVES.find(m=>m.id===mode).note;
+  $('seg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+}
+$('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;draw()});
+$('spd').addEventListener('input',e=>{const v=+e.target.value;k=1/v;document.documentElement.style.setProperty('--k',k);$('spdOut').textContent=v.toFixed(2)+'×';draw()});
+$('shuffle').onclick=()=>{base=Math.floor(Math.random()*1e6);draw()};
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,150)});
+draw();
+})();
+</script>

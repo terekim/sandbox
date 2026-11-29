@@ -88,13 +88,15 @@ function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF'
   return s}
 function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const [v,w] of arr){if((x-=w)<=0)return v}return arr[0][0]}
 // ---------- legs and arms
+// each leg hangs from its hip so it can swing on its own (classes leg l / leg r)
+const hinge=(k,x,y,d)=>`<g class="leg ${k<0?'l':'r'}" style="transform-origin:${r1(x)}px ${r1(y)}px">${d}</g>`;
 function legs(R,o){const {cx,b,W,col,len}=o,kind=o.kind;if(kind==='none')return'';
   if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=W*(.14+R()*.1),bend=(R()-.5)*10,foot=5+R()*3;
-    return [-1,1].map(k=>`<path d="M${r1(cx+k*sp)} ${r1(b-2)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+    return [-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-2)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}
   if(kind==='walk'){const w=Math.max(9,W*.13),sp=W*.16;
-    return `<path d="M${r1(cx-sp)} ${r1(b-4)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/><path d="M${r1(cx+sp)} ${r1(b-4)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`}
+    return hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-4)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-4)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}
   if(kind==='stub'){const w=Math.max(8,W*.11),sp=W*.18;
-    return [-1,1].map(k=>`<path d="M${r1(cx+k*sp)} ${r1(b-4)}V${r1(b+len)}h${r1(k*w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}
+    return [-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-4)}V${r1(b+len)}h${r1(k*w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}
   return''}
 function arms(R,o){const {cx,y,half,col,kind}=o;if(kind==='none')return'';const lc=o.legCol;
   if(kind==='wave'){return `<path d="M${r1(cx-half+3)} ${r1(y)}l-12 10M${r1(cx+half-3)} ${r1(y)}l12 -14" fill="none" stroke="${lc}" stroke-width="3.4" stroke-linecap="round"/>`}
@@ -133,8 +135,8 @@ function critter(seed,opt={}){const R=rng(seed);
   const fc=face(R,{cx:faceX,y:B.faceY,W:B.narrowFace?Math.min(W0,70):W0,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let body=B.svg+(tk==='lashes'?'':'')+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
-  const shadow=`<ellipse cx="100" cy="${ground+3}" rx="${r1(W0*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
-  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob">${legStr}${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
+  const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(W0*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper">${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
 const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;

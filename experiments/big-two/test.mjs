@@ -109,6 +109,79 @@ function fakeClock() {
   check("turn timer moves the game on", true);
 }
 
+
+// play to the last: every round gives four places, points 3 1 -1 -3
+{
+  const clock = fakeClock();
+  const t = new Table({ code: "LAST", send: () => {}, ...clock, rule: "last" });
+  t.join("me", "Me"); t.handle("me", { t: "start" });
+  let ok = true, why = "", lastRes = null;
+  for (let r = 0; r < 30 && ok; r++) {
+    let sawOneOut = false;
+    clock.runUntil(() => { if (t.phase === "playing" && t.order.length === 1) sawOneOut = true; return t.phase === "over"; });
+    const res = t.result;
+    if (!res || res.rule !== "last") { ok = false; why = "no result"; break; }
+    if (new Set(res.order).size !== 4) { ok = false; why = "order " + res.order; }
+    if (res.order.slice(0, 3).some(i => res.left[i] !== 0)) { ok = false; why = "a placed player still holds cards"; }
+    if (res.left[res.order[3]] === 0) { ok = false; why = "last place has no cards"; }
+    if (res.change.reduce((a, b) => a + b, 0) !== 0) { ok = false; why = "points don't add to zero"; }
+    if (!sawOneOut) { ok = false; why = "the round ended when the first went out"; }
+    lastRes = res;
+    clock.runUntil(() => t.phase === "playing");
+  }
+  check("play to the last: 30 rounds each give four places", ok, why);
+  check("places score 3 1 -1 -3", JSON.stringify(lastRes.order.map(i => lastRes.change[i])) === "[3,1,-1,-3]");
+}
+
+// Hong Kong rules still end at the first one out
+{
+  const clock = fakeClock();
+  const t = new Table({ code: "HK", send: () => {}, ...clock, rule: "first" });
+  t.join("me", "Me"); t.handle("me", { t: "start" });
+  clock.runUntil(() => t.phase === "over");
+  check("first out ends the round at once", t.result.rule === "first" && t.result.left.filter(n => n === 0).length === 1);
+}
+
+// the host picks the rule in a friends room; public games are always play to the last
+{
+  const t = new Table({ code: "PICK", send: () => {} });
+  t.join("host", "H"); t.join("guest", "G");
+  t.handle("guest", { t: "rule", rule: "first" });
+  check("only the host picks the rule", t.rule === "last");
+  t.handle("host", { t: "rule", rule: "first" });
+  check("host switches to first out", t.rule === "first");
+  const p = new Table({ code: "PUB", mode: "public", rule: "first", send: () => {} });
+  check("public tables always play to the last", p.rule === "last");
+  t.cancel(); p.cancel();
+}
+
+// a trick won by someone who just went out passes the lead to the next person still in
+{
+  const clock = fakeClock();
+  const t = new Table({ code: "OUT", send: () => {}, ...clock });
+  t.join("me", "Me"); t.handle("me", { t: "start" });
+  t.cancel();
+  t.hands = [[0, 51], [1, 2], [3, 4], [5, 6]]; t.turn = 0; t.firstPlay = false; t.lead = null; t.order = [];
+  t.hands[0] = [51]; t.act(0, { cards: [51] }); // seat 0 plays the 2♠ and goes out
+  t.cancel();
+  check("going out keeps the round going", t.phase === "playing" && t.order[0] === 0 && t.turn === 1);
+  t.act(1, { pass: true }); t.cancel(); t.act(2, { pass: true }); t.cancel(); t.act(3, { pass: true }); t.cancel();
+  check("everyone passes: the next person still in leads", t.lead === null && t.turn === 1);
+}
+
+// a public player who presses Leave places last, even if a bot then plays their cards well
+{
+  const clock = fakeClock();
+  const t = new Table({ code: "PQ", mode: "public", send: () => {}, ...clock });
+  t.join("a", "A"); t.join("b", "B"); t.join("c", "C"); t.join("d", "D");
+  const quitter = t.seats[t.turn].id;
+  t.handle(quitter, { t: "leave" });
+  clock.runUntil(() => t.phase === "over");
+  const res = t.result;
+  check("someone who quits a public game places last", res && res.order[3] === t.seatOf(quitter));
+  check("a public game doesn't deal again by itself", (clock.run(50), t.phase === "over"));
+}
+
 // bot sanity: never makes an illegal move over many random spots
 {
   let bad = 0;

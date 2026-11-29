@@ -16,6 +16,8 @@ export function Toast() {
 }
 
 const styles = StyleSheet.create({
-  toast: { position: "absolute", alignSelf: "center", backgroundColor: C.ink, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 10 },
+  // a paper ticket from the same counter as the Pass stamp
+  toast: { position: "absolute", alignSelf: "center", backgroundColor: C.card, borderRadius: 4, borderWidth: 1.5, borderColor: C.red, paddingHorizontal: 14, paddingVertical: 8,
+    shadowColor: "#000", shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
   text: { fontFamily: F.uiHeavy, fontSize: 14, color: C.black },
 });

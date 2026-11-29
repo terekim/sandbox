@@ -140,7 +140,7 @@ function Opponent({ seat, s }: { seat: number; s: GameView }) {
           <Text style={[styles.count, p.count <= 2 && { color: C.gold }]}>{p.count}</Text>
         </View>
       )}
-      {s.mode !== "public" && <Text style={styles.score}>{fmt(p.score)}</Text>}
+      {s.mode !== "public" && p.score !== 0 && <Text style={styles.score}>{fmt(p.score)}</Text>}
       {p.passed && <Animated.View entering={FadeIn.duration(140)} style={[styles.passTag, pos === 3 ? styles.passTagInner : styles.passTagOuter]}><Text style={styles.passText}>PASS</Text></Animated.View>}
     </View>
   );
@@ -168,8 +168,10 @@ function MeRow({ s, mine }: { s: GameView; mine: boolean }) {
       <Avatar name={p.name} turn={mine} />
       <View>
         <Text style={[styles.meName, mine && { color: C.gold }]}>{p.name}</Text>
-        {s.mode !== "public" && <Text style={styles.score}>{fmt(p.score)}</Text>}
+        {s.mode !== "public" && p.score !== 0 && <Text style={styles.score}>{fmt(p.score)}</Text>}
       </View>
+      {/* 3. your turn, said on a little red sign */}
+      {mine && <Animated.View entering={FadeIn.duration(140)} style={styles.turnTab}><Text style={styles.turnText}>YOUR TURN</Text></Animated.View>}
       <View style={{ flex: 1, marginLeft: 6 }}>{mine && s.deadline && s.code ? <TurnBar deadline={s.deadline} /> : null}</View>
       {p.passed && <View style={[styles.passTag, { position: "relative", top: 0, left: 0 }]}><Text style={styles.passText}>PASS</Text></View>}
     </View>
@@ -194,7 +196,7 @@ function Pile({ s, width }: { s: GameView; width: number }) {
         {lead?.cards.map((c, i) => <Flying key={key + c} c={c} w={cw} i={i} fx={from[0]} fy={from[1]} n={lead.cards.length} />)}
         {!lead && hint ? <Text style={styles.leadHint}>{hint}</Text> : null}
       </View>
-      <Text style={styles.pileWhat}>{label}</Text>
+      {label ? <View style={styles.ticket}><Text style={styles.ticketText}>{label}</Text></View> : <View style={{ height: 26 }} />}
     </View>
   );
 }
@@ -246,6 +248,11 @@ const styles = StyleSheet.create({
   barFill: { height: 3, backgroundColor: C.gold, borderRadius: 2 },
   pile: { position: "absolute", left: 0, right: 0, top: "49%", alignItems: "center", gap: 10 },
   pileWhat: { fontFamily: F.uiBold, fontSize: 14, color: C.muted, minHeight: 20 },
+  ticket: { backgroundColor: C.card, borderRadius: 3, paddingHorizontal: 10, paddingVertical: 4, transform: [{ rotate: "-1.5deg" }],
+    shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  ticketText: { fontFamily: F.sign, fontSize: 14, color: C.black, letterSpacing: 0.3 },
+  turnTab: { backgroundColor: C.red, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, marginLeft: 4 },
+  turnText: { fontFamily: F.sign, fontSize: 13, letterSpacing: 0.8, color: C.card },
   leadHint: { fontFamily: F.uiBold, fontSize: 19, color: C.muted }, // a sentence: the text face
   me: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingBottom: 2 },
   meName: { fontFamily: F.uiHeavy, fontSize: 15, color: C.ink },

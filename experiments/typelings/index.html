@@ -108,6 +108,8 @@ svg{overflow:visible}
 .pc.new{animation:pcIn .35s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes pcIn{from{transform:scale(.88);opacity:0}}
 .stick{position:sticky;bottom:0;margin-top:auto;padding:16px 0 4px;background:linear-gradient(rgba(244,245,247,0),var(--bg) 30%)}
+/* once you are ready the keyboard is up: the button stays put at the bottom instead of riding up over the lobby */
+#lobby.ready .stick{position:static}
 .lnote{margin-top:8px;font-size:13px;color:var(--mute);text-align:center;line-height:1.4}
 #readyBtn{padding:22px 16px;font-size:22px}
 #readyBtn.done{background:var(--go)}
@@ -740,7 +742,7 @@ const NET={id:Math.random().toString(36).slice(2,10),peers:{},room:null,bc:null,
   got(d){if(!d||d.v!==1||d.id===this.id||typeof d.name!=='string')return;d.name=d.name.slice(0,16);d.seed=(+d.seed)>>>0;d.seen=now();this.peers[d.id]=d},
   prune(){for(const k in this.peers)if(now()-this.peers[k].seen>7000&&this.peers[k].ph!=='done')delete this.peers[k];for(const k in this.peers)if(now()-this.peers[k].seen>RACE_MAX)delete this.peers[k]}};
 function openLobby(){G=null;SIM=null;NET.join();enterLobby();lobbyTick()}
-function enterLobby(){LREADY=false;clearLobby();$('#race').classList.add('off');show('lobby');
+function enterLobby(){LREADY=false;$('#lobby').classList.remove('ready');clearLobby();$('#race').classList.add('off');show('lobby');
   const rb=$('#readyBtn');rb.className='btn primary';rb.disabled=true;rb.textContent='Ready up';drawLobby();if(SIM)simTick()}
 let lobT=0;
 function lobbyTick(){clearTimeout(lobT);if($('#lobby').classList.contains('off')||SIM)return;
@@ -803,7 +805,7 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
     return `<div class="pc${p.me?' me':''}${nw?' new':''}"${p.me?' id="meCard"':''}><span class="av">${svgOf(p.seed)}</span><span class="nm">${esc(p.name)}<small>${p.me?'you · tap to rename':p.ai?'AI':'racer'}</small></span><span class="rd${p.ready?' y':''}">${p.ready?CHECK:''}</span></div>`}).join('')};
   const rb=$('#readyBtn');if(!LREADY)rb.disabled=SIM?ppl.length<2:false;placeInp();
   $('#lobNote').textContent=SIM?(SIM.mode==='daily'?"Everyone gets today's story and the same AI racers.":'Ready up to start. Racers marked AI are simulated.'):'Ready up to bring up your keyboard. The race starts when the clock hits zero.'}
-function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();if(SIM)setTimeout(simGo,120)}
+function doReady(){const rb=$('#readyBtn');if(rb.disabled||LREADY)return;LREADY=true;tone(880,.08,.03);rb.className='btn primary done';rb.textContent='Ready!';NET.beat();drawLobby();$('#lobby').classList.add('ready');if(SIM)simGo()}
 $('#readyBtn').addEventListener('click',()=>{inp.focus({preventScroll:true});doReady()});
 $('#plist').addEventListener('click',e=>{if(e.target.closest('#meCard')){rename();drawLobby()}});
 $('#lobLeave').onclick=()=>{NET.leave();goHome()};

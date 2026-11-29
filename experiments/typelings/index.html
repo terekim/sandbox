@@ -94,13 +94,15 @@ svg{overflow:visible}
 @keyframes jump{40%{transform:translateY(-16px) scale(.95,1.06)}75%{transform:scale(1.06,.94)}}
 .joined{margin-top:12px;font-size:14px;color:var(--mute);display:flex;justify-content:space-between}
 .plist{margin-top:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.pc{display:flex;align-items:center;gap:6px;padding:5px 7px 5px 5px;border-radius:14px;background:var(--card);min-width:0}
+.pc{position:relative;display:flex;align-items:center;gap:6px;padding:5px 6px 5px 5px;border-radius:14px;background:var(--card);min-width:0}
 .pc.me{box-shadow:inset 0 0 0 2px var(--me);cursor:pointer}
 .pc .av{width:32px;height:32px;flex:none;border-radius:10px;background:var(--bg)}
 .pc .av svg{width:100%;height:100%}
-.pc .nm{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .nm{flex:1;min-width:0;font-size:12.5px;letter-spacing:-.01em;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.pc .nm small{margin-top:1px;white-space:nowrap}
+@media (max-width:370px){.plist{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pc .nm small{display:block;font-size:10px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;font-weight:800}
-.pc .rd{flex:none;width:16px;height:16px;border-radius:50%;background:var(--line);display:grid;place-items:center}
+.pc .rd{position:absolute;left:25px;top:26px;width:15px;height:15px;border-radius:50%;background:var(--line);display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
 .pc .rd.y{background:var(--go)}
 .pc .rd svg{width:9px;height:9px}
 .pc.new{animation:pcIn .35s cubic-bezier(.2,1.4,.4,1) both}
@@ -544,15 +546,14 @@ function others(){const hum=G.mode!=='online'?[]:Object.values(NET.peers).filter
 
 // ---------- AI typists ----------
 // Generated from the round number, so every real player in a round sees the same AI racers.
-const AI_NAMES=[...C.NAMES.twin,...C.NAMES.cozy,...C.NAMES.human];
 const AI_SAY=['has anyone seen kevin','i forgot my good shoes','we should do this more often','are we there yet','someone is humming','is that a real flag','i have a cramp already','who invited the geese','my backspace is worn out','thats my lucky bunting','i was told there was cake','do we have to type fast','my thumbs are cold','i think i left the oven on','can we start without gary','i drink water now','the grass is very green today','my typeling is shy','i stretched for this','please go slow','my mom is watching','kevin isnt here yet','is this the line for snacks','gl everyone except gary','i only know the home row','warming up my thumbs','first race and my last','who keeps saying synergy','i brought orange slices','do we get medals','im here for the bunting','lets keep it casual','no pressure but i trained','just happy to be here','where is the finish line','i type with my elbows','hydrated and humble','i peaked in the warm up','my keyboard is sticky','anyone else nervous','this is cardio right','i read the terms'];
 function pickSay(r,u){if(u.size>=AI_SAY.length)return'';let k;do{k=Math.floor(r()*AI_SAY.length)}while(u.has(k));u.add(k);return AI_SAY[k]}
 function aiRoster(round,o={}){
   const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),saidL=new Set(),out=[];
-  for(let i=0;i<n;i++){let nm;do{nm=AI_NAMES[Math.floor(r()*AI_NAMES.length)]}while(used.has(nm));used.add(nm);
+  for(let i=0;i<n;i++){let nm,sd,tries=0;do{sd=Math.floor(r()*4294967295);nm=C.critterName(sd)}while(used.has(nm)&&++tries<40);used.add(nm);
     const tier=r(),wpm=tier<.3?28+r()*17:tier<.75?45+r()*25:70+r()*35;
     const joinAt=o.n?open+span*(i+.2+r()*.6)/n:open+r()*span,leaves=!o.n&&i>=3&&r()<.18;
-    out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:(r(),nm),seed:Math.floor(r()*4294967295),
+    out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:nm,seed:sd,
       wpm,err:.008+r()*.05,tseed:Math.floor(r()*1e9),joinAt,leaveAt:leaves?joinAt+4000+r()*20000:Infinity,
       say:r()<.6?pickSay(r,saidL):'',sayAt:joinAt+(o.n?600:1500)+r()*(o.n?9000:9000)})}
   return out}

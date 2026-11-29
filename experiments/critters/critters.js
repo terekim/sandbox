@@ -292,13 +292,29 @@ function critter(seed,opt={}){const R=rng(seed);
   const legStr=L.svg;
   if(opt.bare)return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${B.svg}</svg>`,shape:shapeName,color:col,legs:legKind};
   const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
-  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
-// names: short and friendly, now and then a painfully ordinary human name
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper"><g${drop?` transform="translate(0 ${r1(drop)})"`:''}>${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk,w:Wb,h:Hb,len}}
+// names come from how a typeling looks: its color, its build, its legs, what it wears. now and then a plain human name, sometimes with a description attached
 const NAMES={
-  twin:['Momo','Lulu','Kiki','Coco','Toto','Bobo','Mimi','Fifi','Dodo','Nono','Pipi','Lolo','Juju','Bibi','Gigi','Titi'],
-  cozy:['Pip','Bean','Mochi','Noodle','Dumpling','Tater','Waffle','Pudding','Gumdrop','Nugget','Biscuit','Pickle','Muffin','Peanut','Button','Pebble','Sprout','Toast','Bun','Fig','Plum','Olive','Puff','Nibbles','Bubbles','Wiggles','Squish','Bloop','Sprinkle','Crumb'],
-  human:['Gary','Linda','Doug','Brenda','Kevin','Steve','Carol','Dennis','Phil','Barb','Gerald','Janet','Todd','Wendy','Ron','Sharon','Greg','Pam','Dave','Nancy','Frank','Deb','Larry','Sue','Walt','Marge','Gail','Bruce','Lorraine','Hank']};
-function critterName(seed){const R=rng(seed*31+7),k=R(),pool=k<.35?NAMES.twin:k<.7?NAMES.cozy:NAMES.human;return pool[Math.floor(R()*pool.length)]}
+  color:{'#E8343A':['Cherry','Radish','Ketchup','Chili','Ruby'],'#F39421':['Pumpkin','Mango','Carrot','Peach','Yam'],'#F6D44A':['Butter','Lemon','Custard','Banana','Mustard'],
+    '#6A9E45':['Pickle','Pea','Kale','Basil','Celery'],'#3FB3A4':['Mint','Seafoam','Jade','Lagoon'],'#57A6DC':['Puddle','Sky','Bluebell','Splash'],'#3E6FD8':['Blueberry','Denim','Navy','Inky'],
+    '#4F4497':['Grape','Plum','Jam','Prune'],'#B57BE0':['Lilac','Lavender','Taro','Violet'],'#EE7BAA':['Gumball','Taffy','Shrimp','Ham'],'#2E2E2E':['Pepper','Licorice','Sesame','Espresso','Coal']},
+  trait:{hat:['Dapper','Swanky','Mister Hat','Topper'],antenna:['Beep','Radio','Bleep','Zap'],big:['Moose','Boulder','Chunk','Tank'],small:['Pip','Peanut','Crumb','Button','Pebble'],
+    tall:['Noodle','Stretch','Beanpole','Slim','Twig'],round:['Dumpling','Bun','Meatball','Potato','Loaf'],legs:['Stilts','Legs','Strider','Stilty'],stub:['Stumpy','Waddles','Nub','Tater'],
+    sprout:['Sprout','Seedling','Bud'],tuft:['Fluff','Scruff','Tufty']},
+  adj:{hat:'Fancy',big:'Big',small:'Tiny',tall:'Tall',round:'Round',legs:'Leggy',stub:'Short'},
+  human:['Gary','Linda','Doug','Brenda','Kevin','Steve','Carol','Dennis','Phil','Barb','Gerald','Janet','Todd','Wendy','Ron','Sharon','Greg','Pam','Dave','Nancy','Frank','Deb','Larry','Sue','Walt','Marge','Gail','Bruce','Hank']};
+function traitsOf(c){const t=[],tot=c.h+c.len,r=c.h/c.w;
+  if(c.topper==='hat')t.push('hat');if(c.topper==='antenna')t.push('antenna');
+  if(tot>136)t.push('big');else if(tot<97)t.push('small');
+  if(r>1.18)t.push('tall');else if(r<.86)t.push('round');
+  if(c.legs==='stick'&&c.len>30)t.push('legs');else if(c.legs==='stub')t.push('stub');
+  if(c.topper==='sprout')t.push('sprout');if(c.topper==='tuft')t.push('tuft');return t}
+function critterName(seed){const R=rng(seed*31+7),c=critter(seed),t=traitsOf(c),k=R(),one=a=>a[Math.floor(R()*a.length)];
+  const adj=t.filter(x=>NAMES.adj[x]),col=NAMES.color[c.color];
+  if(k<.3&&col)return one(col);
+  if(k<.62&&t.length)return one(NAMES.trait[one(t)]);
+  if(k<.88&&adj.length)return NAMES.adj[one(adj)]+' '+one(NAMES.human);
+  return k<.88&&col?one(col):one(NAMES.human)}
 // blinking: the lid drops fast, holds a beat, lifts a little slower. Every typeling keeps its own uneven rhythm, now and then a double blink.
 function blinkOnce(lids){lids.forEach(l=>{try{l.animate([{transform:'scaleY(0)',easing:'cubic-bezier(.55,0,.9,.45)'},{transform:'scaleY(1)',offset:.3,easing:'linear'},{transform:'scaleY(1)',offset:.42,easing:'cubic-bezier(.15,.6,.35,1)'},{transform:'scaleY(0)'}],{duration:230})}catch(e){}})}
 function startBlinking(){if(typeof document==='undefined'||root.__critBlink)return;root.__critBlink=1;

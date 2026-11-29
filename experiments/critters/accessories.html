@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Typeling Accessories</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+<script src="critters.js"></script>
+<style>
+:root{--bg:#F3F4F6;--card:#FFFFFF;--ink:#141414;--mute:#7A8794;--line:#E2E6EA;--sky:#DCEFFB;--grass:#9BCB7A;color-scheme:light}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:920px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+h1{font-weight:900;font-size:26px;letter-spacing:-.02em;margin:0}
+.hint{font-weight:700;font-size:14px;color:var(--mute);margin:4px 0 0}
+.group{margin-top:14px}
+.group b{display:block;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 6px 2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:900 14px Nunito,system-ui,sans-serif;border:0;border-radius:999px;padding:9px 14px;cursor:pointer;background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+button:focus-visible{outline:3px solid #57A6DC;outline-offset:2px}
+.bar{display:flex;gap:8px;margin-top:16px;align-items:center}
+.bar .go{background:var(--ink);color:#fff;box-shadow:none;padding:12px 20px;font-size:16px}
+.bar span{font-weight:800;font-size:13px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+@media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cell{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(var(--sky) 0 58%,var(--grass) 58%);aspect-ratio:1}
+.cell svg{position:absolute;inset:4% 4% 0;width:92%;height:96%;overflow:visible}
+.cell span{position:absolute;left:10px;top:8px;font-size:12px;font-weight:900;background:rgba(255,255,255,.85);padding:3px 8px;border-radius:999px}
+.cell i{position:absolute;right:10px;top:8px;font-size:12px;font-weight:800;font-style:normal;color:#3B4A57}
+@keyframes spin{to{transform:scaleX(-1)}}
+.prop{transform-box:fill-box;transform-origin:50% 50%;animation:spin .35s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){.prop{animation:none}}
+</style></head>
+<body><main>
+<h1>Accessories</h1>
+<p class="hint">Pick one to see it on many typelings, or Mix to see them all at random. Tap a typeling to give it a different look.</p>
+<div id="groups"></div>
+<div class="bar"><button class="go" id="shuffle">Shuffle typelings</button><span id="note"></span></div>
+<section class="grid" id="grid"></section>
+</main>
+<script>
+(()=>{
+const C=window.CRITTERS,$=s=>document.querySelector(s);
+const LABEL={party:'Party hat',crown:'Crown',beanie:'Beanie',cap:'Cap',cowboy:'Cowboy hat',bow:'Bow',propeller:'Propeller',halo:'Halo',
+  shades:'Shades',specs:'Specs',monocle:'Monocle',stache:'Mustache',bandaid:'Bandaid',sweatband:'Sweatband',bowtie:'Bow tie',bib:'Race bib',scarf:'Scarf',medal:'Medal'};
+const GROUPS=[['Head',k=>C.ACCS[k].at==='head'],['Face',k=>C.ACCS[k].at==='face'],['Body',k=>C.ACCS[k].at==='body']];
+let pick='mix',base=Math.floor(Math.random()*1e9);
+const keys=Object.keys(C.ACCS);
+$('#groups').innerHTML=`<div class="group"><div class="chips"><button data-k="mix">Mix</button><button data-k="none">None</button></div></div>`+
+  GROUPS.map(([g,f])=>`<div class="group"><b>${g}</b><div class="chips">${keys.filter(f).map(k=>`<button data-k="${k}">${LABEL[k]}</button>`).join('')}</div></div>`).join('');
+// find a typeling that can wear it (flat hats need a level head)
+function dress(seed,k){for(let i=0;i<40;i++){const s=(seed+i*104729)>>>0,c=C.critter(s,{acc:k});if(k==='none'||c.acc===k)return{s,c}}return{s:seed,c:C.critter(seed,{acc:'none'})}}
+function cell(i){const seed=(base+i*7919)>>>0,k=pick==='mix'?keys[(i+Math.floor(base/7))%keys.length]:pick,{s,c}=dress(seed,k);
+  return `<div class="cell idle" data-i="${i}"><span>${k==='none'?'Nothing':LABEL[k]}</span><i>${C.critterName(s)}</i>${c.svg}</div>`}
+function draw(){const n=pick==='mix'?keys.length:12;$('#grid').innerHTML=Array.from({length:n},(_,i)=>cell(i)).join('');
+  document.querySelectorAll('#groups button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===pick));
+  $('#note').textContent=pick==='mix'?`${keys.length} accessories`:'';C.wake&&C.wake()}
+$('#groups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=b.dataset.k;draw()});
+$('#shuffle').onclick=()=>{base=Math.floor(Math.random()*1e9);draw()};
+$('#grid').addEventListener('click',e=>{const el=e.target.closest('.cell');if(!el)return;const i=+el.dataset.i;base=(base+1000003)>>>0;el.outerHTML=cell(i);C.wake&&C.wake()});
+draw();
+})();
+</script></body></html>

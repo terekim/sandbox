@@ -61,7 +61,7 @@ ol.lines li:last-child{color:var(--grass);font-weight:900}
 
 <header class="top wrap">
   <h1>Story Picks</h1>
-  <p class="lede">Score each daily story. Love and Okay make the cut, Cut gets dropped. New ones are marked; the rest are already in the game. Keys 1, 2, 3 score the story you last touched.</p>
+  <p class="lede">Score each daily story. Love and Okay make the cut, Cut gets dropped. Regulars are stories with the recurring cast: the neighbor, the pigeon, the tomato and the hallway mirror. Keys 1, 2, 3 score the story you last touched.</p>
 </header>
 <div class="bar"><div class="wrap">
   <div class="prog"><div class="track" aria-hidden="true"><i class="l" id="pl"></i><i class="o" id="po"></i><i class="c" id="pc"></i></div><b id="count">Loading…</b></div>
@@ -76,7 +76,8 @@ ol.lines li:last-child{color:var(--grass);font-weight:900}
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
-const GROUPS=[['all','All'],['weekday','Weekdays'],['month','Months'],['season','Seasons'],['holiday','Holidays'],['quick','Quick race']];
+const GROUPS=[['all','All'],['weekday','Weekdays'],['month','Months'],['season','Seasons'],['holiday','Holidays'],['any','Any day']];
+const ROUND=2;
 const STATES=[['todo','To score'],['all','All'],['3','Love'],['2','Okay'],['1','Cut']];
 const LABEL={1:'Cut',2:'Okay',3:'Love'};
 let stories=[],scores={},group='all',state='todo',db=null,stay=new Set(),last=null,ready=false;
@@ -92,7 +93,7 @@ function progress(){const n=stories.length||1,c=v=>stories.filter(s=>scores[s.id
 function visible(s){if(group!=='all'&&s.group!==group)return false;if(stay.has(s.id))return true;const v=scores[s.id];
   return state==='all'||(state==='todo'?!v:String(v||'')===state)}
 function card(s){const v=scores[s.id]||0;
-  return `<article class="story" data-id="${esc(s.id)}" data-s="${v}" tabindex="-1"><div class="meta"><span class="tag${s.live?'':' new'}">${s.live?'In the game':'New'}</span><span class="id">${esc(s.slot)}</span></div>
+  return `<article class="story" data-id="${esc(s.id)}" data-s="${v}" tabindex="-1"><div class="meta"><span class="tag${s.cast?' new':''}">${s.cast?'Regulars':'Daily'}</span><span class="id">${esc(s.slot)}</span></div>
   <ol class="lines">${s.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
   <div class="score">${[[1,'c'],[2,'o'],[3,'l']].map(([k,c])=>`<button class="${c}" data-v="${k}" aria-pressed="${v===k}">${LABEL[k]}<kbd>${k}</kbd></button>`).join('')}</div></article>`}
 function render(){chips();progress();
@@ -116,7 +117,7 @@ render();
   if(!db){ready=true;$('#count').textContent='Open this page in Claude to score';return}
   const t=setTimeout(()=>{$('#note').textContent='The stories are taking a while to load. They may be out of date.'},10000);
   db.collection('stories').orderBy('order').onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(t);$('#note').textContent=''}ready=true;
-      stories=sn.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Array.isArray(s.lines));render()},
+      stories=sn.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Array.isArray(s.lines)&&s.round===ROUND);render()},
     e=>{clearTimeout(t);ready=true;$('#note').textContent='Stories could not load right now.';progress()});
   db.collection('scores').onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=d.data()&&d.data().score;if(v)m[d.id]=v});scores=m;render()},()=>{})})();
 })();

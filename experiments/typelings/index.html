@@ -66,6 +66,8 @@ svg{overflow:visible}
 .shuffle{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:900;padding:12px 16px;border-radius:16px;background:var(--bg);flex:none}
 .shuffle svg{width:20px;height:20px}
 .shuffle:active{transform:scale(.96)}
+.puff{position:absolute;z-index:3;border-radius:50%;background:#fff;pointer-events:none}
+.stage .hero svg{will-change:transform}
 .modes{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .modes .btn.primary{grid-column:1/-1;padding:22px 16px;font-size:24px}
 .foot{margin-top:auto;padding-top:18px;text-align:center;font-size:13px;color:var(--faint)}
@@ -381,7 +383,33 @@ function drawStart(){ensureMe();
   $('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:"today's story";
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
   $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:SV.raced?'':'Not feeling this one? Shuffle until you love it.'}
-function rollNew(){SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();$('#hero').innerHTML=svgOf(SV.seed);$('#meName').textContent=SV.name;wave();tone(700+Math.random()*120,.06,.03)}
+// shuffle: the old typeling crouches and pops away, the new one springs up out of a puff of dust
+let shuf=null;
+function rollNew(){
+  if(shuf){shuf.finish();shuf=null}
+  SV.seed=newSeed();SV.name=C.critterName(SV.seed);save();
+  const hero=$('#hero'),old=hero.querySelector('svg'),btn=$('#newCrit'),name=$('#meName'),seed=SV.seed,nm=SV.name;let done=false,anims=[];
+  const swap=()=>{if(done)return;done=true;hero.innerHTML=svgOf(seed);name.textContent=nm};
+  const land=()=>{const sv=hero.querySelector('svg');if(!sv)return;sv.style.transformOrigin='50% 92%';
+    anims.push(sv.animate([{transform:'translateY(6%) scale(.15,.1)',opacity:0},{transform:'translateY(-7%) scale(.86,1.18)',opacity:1,offset:.38},{transform:'scale(1.14,.86)',offset:.62},{transform:'scale(.96,1.05)',offset:.8},{transform:'none'}],{duration:560,easing:'cubic-bezier(.25,.8,.35,1)'}));
+    dust();tone(880,.07,.03)};
+  // the button and dice react straight away
+  anims.push(btn.animate([{transform:'scale(1)'},{transform:'scale(.92)',offset:.35},{transform:'scale(1.04)',offset:.7},{transform:'scale(1)'}],{duration:320,easing:'ease-out'}));
+  const dice=btn.querySelector('svg');if(dice)anims.push(dice.animate([{transform:'rotate(0)'},{transform:'rotate(200deg) scale(.85)',offset:.5},{transform:'rotate(360deg)'}],{duration:420,easing:'cubic-bezier(.3,.7,.3,1)'}));
+  // the name rolls over to the new one
+  const n1=name.animate([{transform:'none',opacity:1},{transform:'translateY(-10px)',opacity:0}],{duration:140,easing:'ease-in'});anims.push(n1);
+  n1.onfinish=()=>{if(!done)name.textContent=nm;anims.push(name.animate([{transform:'translateY(10px)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.2,.8,.3,1)'}))};
+  tone(520,.05,.025);
+  if(old){old.style.transformOrigin='50% 92%';
+    const out=old.animate([{transform:'none'},{transform:'translateY(3%) scale(1.12,.84)',offset:.35},{transform:'translateY(-4%) scale(.5,.6) rotate(-14deg)',opacity:.7,offset:.75},{transform:'translateY(-2%) scale(0) rotate(-30deg)',opacity:0}],{duration:240,easing:'cubic-bezier(.5,0,.75,.2)',fill:'forwards'});
+    anims.push(out);out.onfinish=()=>{swap();land()}}
+  else{swap();land()}
+  shuf={finish(){anims.forEach(a=>{try{a.finish()}catch(e){}});swap();name.textContent=nm;const sv=hero.querySelector('svg');if(sv)sv.getAnimations().forEach(a=>a.finish())}};
+  setTimeout(()=>{if(shuf&&done)shuf=null},900)}
+function dust(){const st=$('#stage'),h=$('#hero');if(!st||!h)return;const sr=st.getBoundingClientRect(),hr=h.getBoundingClientRect(),fx0=hr.left-sr.left+hr.width/2,fy=hr.top-sr.top+hr.height*.95;
+  for(let i=0;i<7;i++){const k=i<3.5?-1:1,sz=8+Math.random()*9,e=document.createElement('div');e.className='puff';e.style.cssText=`left:${(fx0-sz/2).toFixed(1)}px;top:${(fy-sz/2).toFixed(1)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;st.appendChild(e);
+    const dx=k*(hr.width*(.18+Math.random()*.3)),dy=-(2+Math.random()*9);
+    e.animate([{transform:'translate(0,0) scale(.3)',opacity:.95},{transform:`translate(${(dx*.7).toFixed(1)}px,${(dy*.7).toFixed(1)}px) scale(1)`,opacity:.9,offset:.45},{transform:`translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(1.25)`,opacity:0}],{duration:520+Math.random()*180,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>e.remove()}}
 function wave(){const h=$('#hero .bob');if(h)h.animate([{transform:'none'},{transform:'translateY(-14px) scale(.96,1.05)',offset:.4},{transform:'scale(1.05,.95)',offset:.75},{transform:'none'}],{duration:480,easing:'ease-out'})}
 function rename(){const n=prompt('Name your typeling',SV.name);if(n!=null){const v=n.replace(/[^\w .'-]/g,'').slice(0,16);if(v){SV.name=v;save();$('#meName').textContent=v;if(NET.on)NET.beat()}}}
 $('#newCrit').onclick=rollNew;$('#hero').onclick=()=>{wave();tone(760,.06,.03)};$('#meName').onclick=rename;

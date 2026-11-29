@@ -62,8 +62,7 @@ const K=[
   {id:'lookY', name:'Look up or down',min:-1,max:1,  step:.05, help:'Up to down'}
 ];
 const D=Object.assign({},CRITTERS.GOOGLY),P=Object.assign({},D);
-// start from your ask: a little more apart, smaller pupils
-P.gap=.45;P.pupil=.34;P.height=1.3;P.round=1;
+
 let base=Math.floor(Math.random()*1e6);
 const $=s=>document.getElementById(s);
 $('knobs').innerHTML=K.map(k=>`<div class="knob"><label for="k_${k.id}">${k.name}</label><output id="o_${k.id}"></output>
@@ -79,7 +78,7 @@ function draw(){const s=seeds(),o={eyes:'googly',eyeP:P};
   $('code').textContent=JSON.stringify(Object.fromEntries(K.map(k=>[k.id,+(+P[k.id]).toFixed(2)])));}
 K.forEach(k=>$('k_'+k.id).addEventListener('input',e=>{P[k.id]=+e.target.value;draw()}));
 $('shuffle').onclick=()=>{base=Math.floor(Math.random()*1e6);draw()};
-$('reset').onclick=()=>{Object.assign(P,D,{gap:.45,pupil:.34,height:1.3,round:1});K.forEach(k=>$('k_'+k.id).value=P[k.id]);draw()};
+$('reset').onclick=()=>{Object.assign(P,D);K.forEach(k=>$('k_'+k.id).value=P[k.id]);draw()};
 $('copy').onclick=()=>{const t=$('code').textContent;try{navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='Copied'},()=>{});}catch(e){}
   const r=document.createRange();r.selectNodeContents($('code'));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);setTimeout(()=>$('copy').textContent='Copy values',1400)};
 draw();

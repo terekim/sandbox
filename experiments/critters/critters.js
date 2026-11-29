@@ -53,7 +53,7 @@ function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
 const EYES=['dot','oval','shine','bean','googly','sleepy','glance','beady','odd'];
 // googly knobs: size = white radius vs a dot eye, height = tall vs wide (1 = round), round = corner roundness (1 = oval, lower = squarer), gap = space between whites (x white radius), pupil = pupil vs white, look = where pupils point (-1..1)
-const GOOGLY={size:1.75,height:1,round:1,gap:.3,pupil:.4,lookX:.35,lookY:.2};
+const GOOGLY={size:1.8,height:1.35,round:1,gap:0,pupil:.3,lookX:.4,lookY:0};
 function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),g=er*1.55;let e='';
   const pair=f=>[-1,1].map(f).join('');
   if(kind==='dot')e=pair(k=>`<circle cx="${r1(cx+k*g)}" cy="${r1(y)}" r="${r1(er)}" fill="${ink}"/>`);
@@ -69,17 +69,15 @@ function stdEyes(kind,cx,y,W,ink,p){const er=Math.max(3.4,Math.min(5.6,W*.046)),
   if(kind==='beady')e=pair(k=>`<circle cx="${r1(cx+k*er*1.15)}" cy="${r1(y)}" r="${r1(er*.62)}" fill="${ink}"/>`);
   if(kind==='odd')e=`<circle cx="${r1(cx-g*.95)}" cy="${r1(y)}" r="${r1(er*.8)}" fill="${ink}"/><circle cx="${r1(cx+g*1.15)}" cy="${r1(y-er*.15)}" r="${r1(er*1.3)}" fill="${ink}"/>`;
   return `<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${e}</g>`}
-function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF':PAL.ink,o.eyeP);const {cx,y,W,dark}=o,narrow=W<72,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.2,Math.min(5.5,W*.045)),gap=W*(.11+R()*.08);let s='',eyes='';
+function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF':PAL.ink,o.eyeP);
+  // every critter gets the standard googly eyes. The old face draws stay in the same order so a kept seed keeps its body, color and legs.
+  const {cx,y,W,dark}=o,narrow=W<72,ink=dark?'#FFFFFF':PAL.ink,er=Math.max(3.4,Math.min(5.6,W*.046)),gap=W*(.11+R()*.08);
   const kind=o.forceFace||pickW(R,narrow?[['dots',5],['happy',2],['disk',1]]:[['dots',5],['disk',2],['happy',2],['whites',1.5],['cyclops',.6]]);
-  if(kind==='disk'){const dr=W*.2;s+=`<circle cx="${r1(cx)}" cy="${r1(y)}" r="${r1(dr)}" fill="${PAL.face}"/>`;
-    eyes=`<circle cx="${r1(cx-dr*.32)}" cy="${r1(y-dr*.18)}" r="2.2" fill="${PAL.ink}"/><circle cx="${r1(cx+dr*.32)}" cy="${r1(y-dr*.18)}" r="2.2" fill="${PAL.ink}"/>`;
-    s+=`<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y-dr*.18)}px">${eyes}</g><path d="M${r1(cx)} ${r1(y)}l-2.2 5h4.4z" fill="#E98A5A"/>`;return s}
-  if(kind==='happy'){eyes=[-1,1].map(k=>`<path d="M${r1(cx+k*gap-er)} ${r1(y+er*.4)}Q${r1(cx+k*gap)} ${r1(y-er*1.1)} ${r1(cx+k*gap+er)} ${r1(y+er*.4)}" fill="none" stroke="${ink}" stroke-width="2.8" stroke-linecap="round"/>`).join('');s+=eyes}
-  else if(kind==='whites'){eyes=[-1,1].map(k=>`<circle cx="${r1(cx+k*gap)}" cy="${r1(y)}" r="${r1(er*1.9)}" fill="#fff"/><circle cx="${r1(cx+k*gap+er*.4)}" cy="${r1(y+er*.2)}" r="${r1(er*.95)}" fill="${PAL.ink}"/>`).join('');s+=`<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${eyes}</g>`}
-  else if(kind==='cyclops'){eyes=`<circle cx="${r1(cx)}" cy="${r1(y)}" r="${r1(er*2.6)}" fill="#fff"/><circle cx="${r1(cx+er*.6)}" cy="${r1(y)}" r="${r1(er*1.3)}" fill="${PAL.ink}"/>`;s+=`<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${eyes}</g>`}
-  else{eyes=[-1,1].map(k=>`<circle cx="${r1(cx+k*gap)}" cy="${r1(y)}" r="${r1(er)}" fill="${ink}"/>`).join('');s+=`<g class="eyes" style="transform-origin:${r1(cx)}px ${r1(y)}px">${eyes}</g>`}
-  if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(gap+er*2.4))}" cy="${r1(y+er*2.2)}" r="${r1(er*1.4)}" fill="${PAL.blush}"/>`).join('');
-  const m=pickW(R,narrow?[['none',5],['smile',2],['o',.7]]:[['none',4],['smile',2],['flat',1],['wavy',1.2],['o',.7],['cat',1],['teeth',.5]]),my=y+er*2.6,mw=gap*.9;
+  const wr=er*GOOGLY.size,hr=wr*GOOGLY.height,off=wr*(1+GOOGLY.gap/2);
+  let s=stdEyes('googly',cx,y,W,ink);
+  if(kind==='disk')return s;
+  if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
+  const m=pickW(R,narrow?[['none',5],['smile',2],['o',.7]]:[['none',4],['smile',2],['flat',1],['wavy',1.2],['o',.7],['cat',1],['teeth',.5]]),my=y+hr+er*1.4,mw=gap*.9;
   const st=`fill="none" stroke="${ink}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"`;
   if(m==='smile')s+=`<path d="M${r1(cx-mw*.6)} ${r1(my)}Q${r1(cx)} ${r1(my+mw*.5)} ${r1(cx+mw*.6)} ${r1(my)}" ${st}/>`;
   if(m==='flat')s+=`<path d="M${r1(cx-mw*.4)} ${r1(my+1)}h${r1(mw*.8)}" ${st}/>`;

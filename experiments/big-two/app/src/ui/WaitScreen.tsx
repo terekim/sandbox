@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
-import { Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { now, send, useGame, type View as GameView } from "../game";
+import { now, send, toast, useGame, type View as GameView } from "../game";
 import { C, F } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
 
-const RULE_NOTE = {
-  last: "Play on until one person is left holding cards. 1st +3, 2nd +1, 3rd −1, last −3.",
-  first: "The round ends when someone goes out. Everyone else pays for the cards they hold.",
-};
+const POINTS: Record<number, string> = { 4: "1st +3, 2nd +1, 3rd −1, last −3", 3: "1st +2, 2nd 0, last −2", 2: "Winner +1, loser −1" };
+const ruleNote = (rule: "last" | "first", size: number) => rule === "last"
+  ? `Play on until one person is left holding cards. ${POINTS[size] || POINTS[4]}.`
+  : "The round ends when someone goes out. Everyone else pays for the cards they hold.";
 
 // Before the deal: who's here, the room code to share, and (for the host) the rules and Start.
 export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; inviteUrl: (code: string) => string }) {
@@ -21,12 +21,12 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 500); return () => clearInterval(t); }, []);
   const left = s.startsAt ? Math.max(0, Math.ceil((s.startsAt - now()) / 1000)) : 0;
-  const full = s.seats.filter(Boolean).length === 4;
+  const full = s.seats.every(Boolean);
 
   const share = () => Share.share({ message: `Big Two? Room ${s.code}\n${inviteUrl(s.code)}` }).catch(() => {});
 
   return (
-    <View style={[styles.wrap, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 16 }]}>
+    <ScrollView contentContainerStyle={[styles.wrap, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
       {pub ? (
         <>
           <Text style={styles.label}>Public table</Text>
@@ -50,6 +50,19 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
         ))}
       </View>
 
+      {!pub && (
+        <View style={styles.pick}>
+          {[4, 3, 2].filter(n => host || n === s.size).map(n => (
+            <Pressable key={n} onPress={() => {
+              if (!host) return;
+              if (s.seats.filter(Boolean).length > n) return toast("More people are here than that");
+              send({ t: "seats", n });
+            }} style={[styles.pickBtn, s.size === n && styles.pickOn]}>
+              <Text style={[styles.pickText, s.size === n && { color: C.black }]}>{n} players</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View style={[styles.pick, (pub || !host) && { opacity: 0.9 }]}>
         {(["last", "first"] as const).filter(r => (!pub && host) || r === s.rule).map(r => (
           <Pressable key={r} onPress={() => host && !pub && send({ t: "rule", rule: r })} style={[styles.pickBtn, s.rule === r && styles.pickOn]}>
@@ -57,7 +70,7 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
           </Pressable>
         ))}
       </View>
-      <Text style={styles.note}>{RULE_NOTE[s.rule]}</Text>
+      <Text style={styles.note}>{ruleNote(s.rule, s.size)}</Text>
 
       <Text style={styles.count}>
         {pub ? (s.startsAt ? `Starts in ${left}s. Bots fill any empty seats.` : "") : host ? "Share the code. Start when you're ready." : "Waiting for the host to start."}
@@ -65,15 +78,15 @@ export function WaitScreen({ onLeave, inviteUrl }: { onLeave: () => void; invite
       {(pub || host) && <Btn label={full ? "Start" : "Start, bots fill the rest"} onPress={() => send({ t: "start" })} />}
       {!pub && <Btn kind="line" label="Share invite" onPress={share} />}
       <Btn kind="ghost" label="Leave" onPress={onLeave} />
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, paddingHorizontal: 24, gap: 14, justifyContent: "center" },
+  wrap: { flexGrow: 1, paddingHorizontal: 24, gap: 12, justifyContent: "center" },
   label: { textAlign: "center", fontFamily: F.uiHeavy, fontSize: 14, letterSpacing: 2, color: C.muted, textTransform: "uppercase" },
   code: { textAlign: "center", fontFamily: F.faceHeavy, fontSize: 64, letterSpacing: 8, color: C.ink, marginBottom: 4 },
-  seat: { height: 58, borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: C.line, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 },
+  seat: { height: 54, borderRadius: 18, borderWidth: 2, borderStyle: "dashed", borderColor: C.line, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10 },
   taken: { borderStyle: "solid", backgroundColor: "rgba(0,0,0,0.16)" },
   seatName: { fontFamily: F.uiBold, fontSize: 16, color: C.ink },
   you: { marginLeft: "auto", fontFamily: F.uiHeavy, fontSize: 13, color: C.gold, paddingRight: 6 },

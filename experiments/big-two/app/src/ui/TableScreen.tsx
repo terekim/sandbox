@@ -1,20 +1,21 @@
+import { router, usePathname } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { REACTIONS, classify, describe, legal, suit } from "../../../engine.js";
+import { RANKS, REACTIONS, classify, describe, legal, rank, suit } from "../../../engine.js";
 import { buzz, now, send, useGame, type View as GameView } from "../game";
 import { C, F, PLACES, fmt } from "../theme";
 import { Avatar } from "./Avatar";
 import { Btn } from "./Btn";
-import { CardBack, CardFace } from "./CardView";
+import { slotOf } from "../nav";
+import { CardBack, CardFace, SUIT } from "./CardView";
 import { Hand } from "./Hand";
-import { ResultSheet, FinishedSheet, RulesSheet } from "./Sheets";
 
-type Props = { onLeave: () => void; onNextGame: () => void };
+type Props = { onLeave: () => void };
 
 // The table: three opponents around the felt, the last play in the middle, your hand at the bottom.
-export function TableScreen({ onLeave, onNextGame }: Props) {
+export function TableScreen({ onLeave }: Props) {
   const g = useGame();
   const s = g.view as GameView;
   const insets = useSafeAreaInsets();
@@ -22,8 +23,7 @@ export function TableScreen({ onLeave, onNextGame }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<"rank" | "suit">("rank");
   const [emoji, setEmoji] = useState(false);
-  const [rules, setRules] = useState(false);
-  const [watching, setWatching] = useState(0); // the round in which you chose to watch
+  const path = usePathname();
 
   // drop picked cards you no longer hold
   useEffect(() => {
@@ -38,9 +38,18 @@ export function TableScreen({ onLeave, onNextGame }: Props) {
   const mine = s.phase === "playing" && s.turn === s.you;
   const cards = [...selected];
   const lead = s.lead && s.lead.seat !== s.you ? { combo: classify(s.lead.cards) } : null;
-  const why = cards.length ? legal(cards, s.hand, lead, s.firstPlay) : "";
+  const why = cards.length ? legal(cards, s.hand, lead, s.firstPlay ? s.firstCard : -1) : "";
   const combo = cards.length && !why ? classify(cards) : null;
   const myPlace = s.phase === "playing" ? s.order.indexOf(s.you) : -1;
+
+  // The native sheet on top of the table: "you finished" while the others play on, then the results.
+  // Swiping it away keeps it away for that round.
+  const wantSheet = (s.phase === "over" && g.dismissed.result !== s.round) || (myPlace >= 0 && g.dismissed.finished !== s.round);
+  const sheetUp = path === "/sheet/game";
+  useEffect(() => {
+    if (wantSheet && !path.startsWith("/sheet")) router.push("/sheet/game");
+    else if (!wantSheet && sheetUp) router.back();
+  }, [wantSheet, sheetUp]);
 
   const toggle = (c: number, on: boolean) => {
     if (s.phase !== "playing") return;
@@ -70,14 +79,14 @@ export function TableScreen({ onLeave, onNextGame }: Props) {
     <View style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom + 8 }}>
       <View style={styles.top}>
         <Text style={styles.title}>{title}</Text>
-        <IconBtn label="?" onPress={() => setRules(true)} />
+        <IconBtn label="?" onPress={() => router.push("/sheet/rules")} />
         <IconBtn label="✕" onPress={askLeave} />
       </View>
 
       <View style={{ flex: 1 }}>
-        {[1, 2, 3].map(pos => <Opponent key={pos} pos={pos} s={s} />)}
+        {s.seats.map((_, seat) => seat === s.you ? null : <Opponent key={seat} seat={seat} s={s} />)}
         <Pile s={s} width={width} />
-        {g.reactions.map(r => <Floating key={r.key} pos={(r.seat - s.you + 4) % 4} e={r.e} width={width} />)}
+        {g.reactions.map(r => <Floating key={r.key} pos={slotOf(r.seat, s.you, s.size)} e={r.e} width={width} />)}
       </View>
 
       <MeRow s={s} mine={mine} />
@@ -100,14 +109,6 @@ export function TableScreen({ onLeave, onNextGame }: Props) {
         <IconBtn label="☺" onPress={() => setEmoji(v => !v)} />
       </View>
 
-      <FinishedSheet
-        open={myPlace >= 0 && watching !== s.round}
-        place={myPlace} mode={s.mode}
-        onWatch={() => setWatching(s.round)}
-        onNext={() => { setWatching(s.round); onNextGame(); }}
-      />
-      <ResultSheet s={s} onLeave={onLeave} onNext={onNextGame} />
-      <RulesSheet open={rules} onClose={() => setRules(false)} />
     </View>
   );
 }
@@ -123,8 +124,8 @@ function IconBtn({ label, onPress }: { label: string; onPress: () => void }) {
 // ---- opponents ----
 const SPOTS = [null, { left: 6, top: "26%" }, { alignSelf: "center", top: 2 }, { right: 6, top: "26%" }] as const;
 
-function Opponent({ pos, s }: { pos: number; s: GameView }) {
-  const seat = (s.you + pos) % 4;
+function Opponent({ seat, s }: { seat: number; s: GameView }) {
+  const pos = slotOf(seat, s.you, s.size);
   const p = s.seats[seat];
   if (!p) return null;
   const out = s.order.indexOf(seat);
@@ -187,8 +188,8 @@ function Pile({ s, width }: { s: GameView; width: number }) {
   let label = "";
   if (lead) label = `${lead.seat === s.you ? "You" : s.seats[lead.seat]?.name} · ${lead.name}`;
   let hint = "";
-  if (!lead && s.phase === "playing") hint = s.turn === s.you ? (s.firstPlay ? "Lead with the 3♦︎" : "Your lead. Play anything.") : `${s.seats[s.turn]?.name} leads`;
-  const from = lead ? FROM[(lead.seat - s.you + 4) % 4] : [0, 0];
+  if (!lead && s.phase === "playing") hint = s.turn === s.you ? (s.firstPlay ? `Lead with the ${RANKS[rank(s.firstCard)]}${SUIT[suit(s.firstCard)]}` : "Your lead. Play anything.") : `${s.seats[s.turn]?.name} leads`;
+  const from = lead ? FROM[slotOf(lead.seat, s.you, s.size)] : [0, 0];
   const cw = Math.min(58, width / 7);
   return (
     <View style={styles.pile} pointerEvents="none">

@@ -1,31 +1,20 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { Easing, FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, F } from "../theme";
 
-// A panel that slides up from the bottom over a dimmed table.
-export function Sheet({ open, onClose, children }: { open: boolean; onClose?: () => void; children: ReactNode }) {
+// The inside of a native sheet (the sheet itself, grabber and drag to dismiss, comes from iOS and Android).
+export function SheetBody({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
-  if (!open) return null;
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} style={[StyleSheet.absoluteFill, styles.dim]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-      </Animated.View>
-      <Animated.View entering={SlideInDown.duration(260).easing(Easing.out(Easing.cubic))} exiting={SlideOutDown.duration(180)} style={[styles.panel, { paddingBottom: insets.bottom + 20 }]}>
-        {children}
-      </Animated.View>
-    </View>
-  );
+  return <View style={[styles.body, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]}>{children}</View>;
 }
-
 export const SheetTitle = ({ children }: { children: ReactNode }) => <Text style={styles.title}>{children}</Text>;
 export const SheetText = ({ children }: { children: ReactNode }) => <Text style={styles.text}>{children}</Text>;
 
+export const sheetColor = C.sheet;
+
 const styles = StyleSheet.create({
-  dim: { backgroundColor: "rgba(4,18,14,0.72)" },
-  panel: { position: "absolute", left: 0, right: 0, bottom: 0, backgroundColor: C.sheet, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 22, paddingHorizontal: 20, gap: 12 },
+  body: { paddingTop: 28, paddingHorizontal: 20, gap: 12, backgroundColor: C.sheet },
   title: { fontFamily: F.faceHeavy, fontSize: 30, color: C.ink },
   text: { fontFamily: F.ui, fontSize: 15, lineHeight: 21, color: C.muted },
 });

@@ -13,6 +13,8 @@ import { Toast } from "../ui/Toast";
 
 const THEME = { ...DarkTheme, colors: { ...DarkTheme.colors, background: C.felt, card: C.felt } };
 
+const SHEET = { presentation: "formSheet", sheetGrabberVisible: true, sheetCornerRadius: 28, contentStyle: { backgroundColor: C.sheet } } as const;
+
 export default function Layout() {
   const [fonts] = useFonts({ BricolageGrotesque_500Medium, BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold, Fraunces_600SemiBold, Fraunces_800ExtraBold });
   const [ready, setReady] = useState(false);
@@ -27,6 +29,9 @@ export default function Layout() {
               {/* no swipe back out of a game by accident: the table has its own Leave */}
               <Stack.Screen name="practice" options={{ gestureEnabled: false }} />
               <Stack.Screen name="room/[code]" options={{ gestureEnabled: false }} />
+              {/* real iOS and Android sheets: grabber, drag to dismiss, sized to what's in them */}
+              <Stack.Screen name="sheet/game" options={{ ...SHEET, sheetAllowedDetents: "fitToContents" }} />
+              <Stack.Screen name="sheet/rules" options={{ ...SHEET, sheetAllowedDetents: [0.75, 1] }} />
             </Stack>
           </ThemeProvider>
         ) : <Felt />}

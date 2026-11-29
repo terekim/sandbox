@@ -24,7 +24,7 @@ check("a pair can't answer a single", !beats(classify(h("4♦ 4♣")), classify(
 check("four cards are not a hand", classify(h("4♦ 4♣ 4♥ 4♠")) === null);
 
 const hand = h("3♦ 4♦ 4♠ 9♥ K♣");
-check("first play must hold the 3♦", legal(h("4♦ 4♠"), hand, null, true) === "Start with the 3♦" && legal(h("3♦"), hand, null, true) === "");
+check("first play must hold the 3♦", legal(h("4♦ 4♠"), hand, null, true).startsWith("Start with the 3♦") && legal(h("3♦"), hand, null, true) === "");
 check("following must match the size", legal(h("4♦ 4♠"), hand, { combo: classify(h("5♦")) }, false).startsWith("Play a single"));
 check("following must beat", legal(h("4♦"), hand, { combo: classify(h("5♦")) }, false) === "Not high enough");
 check("you can't play cards you don't hold", legal(h("2♠"), hand, null, false) === "Those aren't your cards");
@@ -86,7 +86,7 @@ function fakeClock() {
   t.handle(turnId, { t: "pass" });
   check("leading with a pass is refused", sent[turnId].t === "nope");
   t.handle(turnId, { t: "play", cards: [t.hands[t.turn].find(x => x !== 0)] });
-  check("first play without the 3♦ is refused", sent[turnId].why === "Start with the 3♦");
+  check("first play without the 3♦ is refused", sent[turnId].why.startsWith("Start with the 3♦"));
   t.handle(turnId, { t: "play", cards: [0] });
   check("3♦ opens the round", t.lead && t.lead.cards[0] === 0 && t.turn !== t.seatOf(turnId));
   const away = t.seats[t.turn].id;
@@ -180,6 +180,41 @@ function fakeClock() {
   const res = t.result;
   check("someone who quits a public game places last", res && res.order[3] === t.seatOf(quitter));
   check("a public game doesn't deal again by itself", (clock.run(50), t.phase === "over"));
+}
+
+
+// two and three seats
+{
+  const d3 = deal(Math.random, 3);
+  check("three players: 17, 17 and 18 cards, every card once", JSON.stringify(d3.map(x => x.length).sort()) === "[17,17,18]" && new Set(d3.flat()).size === 52);
+  check("three players: the 18th card goes to whoever holds the 3♦", d3.find(x => x.length === 18).includes(0));
+  const d2 = deal(Math.random, 2);
+  check("two players: 13 each, 26 left out", d2.every(x => x.length === 13) && new Set(d2.flat()).size === 26);
+  for (const n of [2, 3]) {
+    const clock = fakeClock();
+    const t = new Table({ code: "S" + n, send: () => {}, ...clock, seats: n });
+    t.join("me", "Me"); t.handle("me", { t: "start" });
+    let ok = t.seats.length === n && t.seats.filter(x => x.bot).length === n - 1, why = "seats";
+    for (let r = 0; r < 25 && ok; r++) {
+      if (!t.hands.flat().includes(t.firstCard) || t.firstCard !== Math.min(...t.hands.flat())) { ok = false; why = "first card"; }
+      clock.runUntil(() => t.phase === "over");
+      const res = t.result;
+      if (!res || res.order.length !== n || new Set(res.order).size !== n) { ok = false; why = "order " + (res && res.order); break; }
+      if (res.change.reduce((a, b) => a + b, 0) !== 0) { ok = false; why = "points"; }
+      clock.runUntil(() => t.phase === "playing");
+    }
+    check(`${n} seats: 25 rounds play out with ${n} places`, ok, why);
+  }
+  const t = new Table({ code: "SZ", send: () => {} });
+  t.join("host", "H"); t.join("g1", "A"); t.join("g2", "B");
+  t.handle("host", { t: "seats", n: 2 });
+  check("can't shrink below the people already seated", t.size === 4);
+  t.handle("host", { t: "seats", n: 3 });
+  t.handle("g1", { t: "seats", n: 4 });
+  check("host sets 3 seats; guests can't change it", t.size === 3 && t.seats.length === 3);
+  check("a fourth person can't sit at a three seat table", t.join("g3", "C") === -1);
+  t.cancel();
+  check("public tables are always four", new Table({ mode: "public", seats: 2 }).size === 4);
 }
 
 // bot sanity: never makes an illegal move over many random spots

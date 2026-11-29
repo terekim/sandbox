@@ -15,10 +15,10 @@ export type Seat = { name: string; bot: boolean; away: boolean; score: number; c
 export type Result = { rule: "last" | "first"; winner: number; order?: number[]; change: number[]; left: number[]; hands: number[][] };
 export type View = {
   t: "state"; code: string; mode: "private" | "public"; rule: "last" | "first"; phase: "waiting" | "playing" | "over";
-  round: number; you: number; order: number[]; startsAt: number; nextAt: number; now: number;
+  round: number; you: number; size: number; order: number[]; startsAt: number; nextAt: number; now: number;
   seats: Seat[]; turn: number; deadline: number;
   lead: { seat: number; cards: number[]; name: string } | null;
-  firstPlay: boolean; last: { seat: number; pass?: boolean; cards?: number[] } | null;
+  firstPlay: boolean; firstCard: number; last: { seat: number; pass?: boolean; cards?: number[] } | null;
   result: Result | null; hand: number[];
 };
 export type Reaction = { key: number; seat: number; e: string };
@@ -31,7 +31,12 @@ const store = {
   toast: "",
   reactions: [] as Reaction[],
   status: "idle" as "idle" | "connecting" | "open" | "lost",
+  dismissed: { finished: 0, result: 0 }, // the round in which you swiped each sheet away
 };
+export function dismissSheet(kind: "finished" | "result", round: number) {
+  store.dismissed = { ...store.dismissed, [kind]: round }; emit();
+}
+export const currentView = () => store.view;
 let conn: Conn | null = null;
 const listeners = new Set<() => void>();
 let snapshot = { ...store };
@@ -136,7 +141,7 @@ export function join(room: string) {
 export function leave() {
   if (conn) { conn.send({ t: "leave" }); conn.close(); }
   conn = null;
-  store.view = null; store.reactions = []; store.status = "idle";
+  store.view = null; store.reactions = []; store.status = "idle"; store.dismissed = { finished: 0, result: 0 };
   emit();
 }
 

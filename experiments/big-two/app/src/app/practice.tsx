@@ -9,5 +9,5 @@ export default function Practice() {
   const { view } = useGame();
   useEffect(() => { if (!view) practice(); return () => leaveRoom(PRACTICE); }, []);
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
-  return <Screen>{view && view.phase !== "waiting" ? <TableScreen onLeave={back} onNextGame={back} /> : null}</Screen>;
+  return <Screen>{view && view.phase !== "waiting" ? <TableScreen onLeave={back} /> : null}</Screen>;
 }

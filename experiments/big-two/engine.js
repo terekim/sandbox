@@ -73,13 +73,19 @@ export function allPlays(hand) {
   return out.map(cards => ({ cards, combo: classify(cards) }));
 }
 
+// The card the opening play must include: 3♦ normally, the lowest card dealt when the 3♦ sits out (two players).
+// `true` still means the 3♦; false or -1 means nothing is required.
+const required = must => (must === true ? 0 : typeof must === "number" && must >= 0 ? must : -1);
+const named = c => RANKS[rank(c)] + SUITS[suit(c)] + "\uFE0E"; // \uFE0E keeps iPhones from drawing the suit as emoji
+
 // Is this play allowed right now?
 export function legal(cards, hand, lead, firstPlay) {
   if (!cards.length || new Set(cards).size !== cards.length) return "Pick some cards";
   if (!cards.every(c => hand.includes(c))) return "Those aren't your cards";
   const combo = classify(cards);
   if (!combo) return "Not a hand";
-  if (firstPlay && !cards.includes(0)) return "Start with the 3♦";
+  const must = required(firstPlay);
+  if (must >= 0 && !cards.includes(must)) return `Start with the ${named(must)}`;
   if (lead) {
     if (combo.size !== lead.combo.size) return `Play ${lead.combo.size === 1 ? "a single" : lead.combo.size + " cards"}`;
     if (!beats(combo, lead.combo)) return "Not high enough";
@@ -89,10 +95,12 @@ export function legal(cards, hand, lead, firstPlay) {
 
 // A plain bot: get rid of low cards, beat with the cheapest hand that works, keep 2s for later.
 export function botMove(hand, lead, firstPlay, othersLeft) {
+  const must = required(firstPlay);
+  firstPlay = must >= 0;
   const plays = allPlays(hand);
   const weight = p => p.cards.reduce((s, c) => s + c, 0) / p.cards.length;
   if (!lead) {
-    let pool = firstPlay ? plays.filter(p => p.cards.includes(0)) : plays;
+    let pool = firstPlay ? plays.filter(p => p.cards.includes(must)) : plays;
     const low = Math.min(...hand);
     if (!firstPlay) pool = pool.filter(p => p.cards.includes(low));
     // dump as many low cards as you can in one go, five card hands first
@@ -109,40 +117,56 @@ export function botMove(hand, lead, firstPlay, othersLeft) {
   return { play: pick.cards };
 }
 
-export function deal(random = Math.random) {
+// How many cards each person gets: four players 13, three players 17 (the 52nd card goes to whoever holds the 3♦),
+// two players 13 with the other 26 left out, face down.
+export const SIZES = [2, 3, 4];
+export const DEALT = { 2: 13, 3: 17, 4: 13 };
+
+export function deal(random = Math.random, players = 4) {
   const deck = Array.from({ length: 52 }, (_, i) => i);
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
-  return [0, 1, 2, 3].map(s => deck.slice(s * 13, s * 13 + 13).sort(byValue));
+  const each = DEALT[players] || 13;
+  const hands = Array.from({ length: players }, (_, s) => deck.slice(s * each, s * each + each));
+  if (players === 3) {
+    const extra = deck[51];
+    const holder = Math.max(0, hands.findIndex(h => h.includes(0))); // the 3♦ is the extra card itself: seat 0 takes it
+    hands[holder].push(extra);
+  }
+  return hands.map(h => h.sort(byValue));
 }
 
-// Penalty for cards left: 1 each, doubled from 10, tripled for all 13.
-export const penalty = n => (n >= 13 ? n * 3 : n >= 10 ? n * 2 : n);
+// Penalty for cards left: 1 each, doubled from 10, tripled if you never played a card.
+export const penalty = (n, dealt = 13) => (n >= dealt ? n * 3 : n >= 10 ? n * 2 : n);
 
 // Two ways to end a round:
 //   "last"  play on until only one person holds cards; points by place (public games always use this)
 //   "first" the round ends when someone goes out; everyone else pays for the cards they hold (Hong Kong rules)
 export const RULES = ["last", "first"];
-export const PLACE_POINTS = [3, 1, -1, -3];
+export const PLACE_POINTS = { 4: [3, 1, -1, -3], 3: [2, 0, -2], 2: [1, -1] };
 
 const BOT_NAMES = ["Mei", "Kwan", "Lok", "Suki", "Tak", "Wing", "Fai", "Ying", "Chun", "Bo"];
 
-// One table of four seats. The server runs one per room; the page runs one for games against bots.
+// One table of two to four seats (public tables always four). The server runs one per room; the page runs one for games against bots.
 // `send(playerId, message)` delivers to a person. Timers are injected so tests can run them instantly.
 export class Table {
   constructor({ code = "", mode = "private", send = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = t => clearTimeout(t),
-                now = Date.now, random = Math.random, turnSeconds = 30, lobbySeconds = 30, botDelay = [700, 1400], rule = "last" } = {}) {
+                now = Date.now, random = Math.random, turnSeconds = 30, lobbySeconds = 30, botDelay = [700, 1400], rule = "last", seats = 4 } = {}) {
     Object.assign(this, { code, mode, send, setTimer, clearTimer, now, random, turnSeconds, lobbySeconds, botDelay });
     this.rule = mode === "public" ? "last" : RULES.includes(rule) ? rule : "last";
-    this.seats = [null, null, null, null]; // { id, name, bot, away, score }
+    this.size = mode === "public" ? 4 : SIZES.includes(seats) ? seats : 4;
+    this.seats = this.empty(); // { id, name, bot, away, score }
     this.phase = "waiting";
     this.round = 0;
     this.timer = null;
     this.startsAt = 0;
     this.history = [];
   }
+
+  empty() { return Array(this.size).fill(null); }
+  all() { return [...Array(this.size).keys()]; }
 
   // ---- people ----
   humans() { return this.seats.filter(s => s && !s.bot); }
@@ -172,7 +196,7 @@ export class Table {
     if (i < 0) return -1;
     this.seats[i] = { id, name, bot: false, away: false, score: 0 };
     if (this.mode === "public") {
-      if (this.humans().length === 4) this.start();
+      if (this.humans().length === this.size) this.start();
       else if (!this.startsAt) { this.startsAt = this.now() + this.lobbySeconds * 1000; this.schedule(this.lobbySeconds * 1000, () => this.start()); }
     }
     this.broadcast();
@@ -188,11 +212,11 @@ export class Table {
     if (this.phase === "waiting") {
       this.seats[i] = null;
       // keep seats packed so the host is always seat 0
-      this.seats = [...this.seats.filter(Boolean), null, null, null, null].slice(0, 4);
+      this.seats = [...this.seats.filter(Boolean), ...this.empty()].slice(0, this.size);
       if (!this.humans().length) { this.cancel(); this.startsAt = 0; }
     } else {
       s.away = true; s.wasHuman = true; s.bot = true; // a bot plays for you until you come back
-      if (!this.humans().length) { this.cancel(); this.phase = "waiting"; this.seats = [null, null, null, null]; this.startsAt = 0; return; }
+      if (!this.humans().length) { this.cancel(); this.phase = "waiting"; this.seats = this.empty(); this.startsAt = 0; return; }
       if (this.phase === "playing" && this.turn === i) this.queueTurn();
     }
     this.broadcast();
@@ -203,7 +227,7 @@ export class Table {
     if (this.phase !== "waiting" || !this.humans().length) return;
     const used = new Set(this.seats.filter(Boolean).map(s => s.name));
     const names = BOT_NAMES.filter(n => !used.has(n));
-    for (let i = 0; i < 4; i++) if (!this.seats[i]) {
+    for (let i = 0; i < this.size; i++) if (!this.seats[i]) {
       const name = names.splice(Math.floor(this.random() * names.length), 1)[0];
       this.seats[i] = { id: "bot" + i, name, bot: true, away: false, score: 0 };
     }
@@ -213,13 +237,15 @@ export class Table {
 
   deal() {
     this.cancel();
-    this.hands = deal(this.random);
+    this.hands = deal(this.random, this.size);
+    this.dealtTo = this.hands.map(h => h.length); // for the never played a card penalty
+    this.firstCard = Math.min(...this.hands.flat()); // the 3♦, unless it sits out of a two player deal
     this.phase = "playing";
     this.round++;
-    this.turn = this.hands.findIndex(h => h.includes(0));
+    this.turn = this.hands.findIndex(h => h.includes(this.firstCard));
     this.lead = null;      // { seat, cards, combo }
     this.firstPlay = true;
-    this.passed = [false, false, false, false];
+    this.passed = this.all().map(() => false);
     this.last = null;      // what just happened, for the page to animate
     this.result = null;
     this.order = [];       // seats in the order they went out
@@ -229,9 +255,9 @@ export class Table {
   }
 
   isOut(seat) { return this.order.includes(seat); }
-  active() { return [0, 1, 2, 3].filter(i => !this.isOut(i)); }
+  active() { return this.all().filter(i => !this.isOut(i)); }
   nextActive(seat) {
-    for (let k = 1; k <= 4; k++) { const i = (seat + k) % 4; if (!this.isOut(i)) return i; }
+    for (let k = 1; k <= this.size; k++) { const i = (seat + k) % this.size; if (!this.isOut(i)) return i; }
     return -1;
   }
 
@@ -246,12 +272,12 @@ export class Table {
       return "";
     }
     const cards = (move.cards || []).map(Number);
-    const why = legal(cards, hand, this.lead, this.firstPlay);
+    const why = legal(cards, hand, this.lead, this.firstPlay ? this.firstCard : -1);
     if (why) return why;
     this.hands[seat] = hand.filter(c => !cards.includes(c));
     this.lead = { seat, cards: [...cards].sort(byValue), combo: classify(cards) };
     this.firstPlay = false;
-    this.passed = [false, false, false, false];
+    this.passed = this.all().map(() => false);
     this.last = { seat, cards: this.lead.cards };
     if (!this.hands[seat].length) {
       this.order.push(seat);
@@ -267,7 +293,7 @@ export class Table {
       // everyone still in passed: the trick is won. Its winner leads, or the next person still in if they went out.
       this.turn = this.isOut(this.lead.seat) ? this.nextActive(this.lead.seat) : this.lead.seat;
       this.lead = null;
-      this.passed = [false, false, false, false];
+      this.passed = this.all().map(() => false);
     } else {
       this.turn = this.nextActive(this.turn);
     }
@@ -280,8 +306,8 @@ export class Table {
     this.cancel();
     const stayed = this.order.filter(i => !this.seats[i].quit), quit = this.order.filter(i => this.seats[i].quit);
     const order = [...stayed, ...quit];
-    const change = [0, 0, 0, 0];
-    order.forEach((seat, place) => { change[seat] = PLACE_POINTS[place]; });
+    const change = this.all().map(() => 0);
+    order.forEach((seat, place) => { change[seat] = PLACE_POINTS[this.size][place]; });
     this.seats.forEach((s, i) => { s.score += change[i]; });
     this.result = { rule: "last", winner: order[0], order, change, left: this.hands.map(h => h.length), hands: this.hands.map(h => [...h]) };
     this.history.push({ round: this.round, winner: this.seats[order[0]].name });
@@ -296,7 +322,7 @@ export class Table {
   finish(winner) {
     this.cancel();
     const left = this.hands.map(h => h.length);
-    const lost = left.map((n, i) => (i === winner ? 0 : penalty(n)));
+    const lost = left.map((n, i) => (i === winner ? 0 : penalty(n, this.dealtTo[i])));
     const won = lost.reduce((a, b) => a + b, 0);
     this.seats.forEach((s, i) => { s.score += i === winner ? won : -lost[i]; });
     this.result = { rule: "first", winner, left, change: lost.map((l, i) => (i === winner ? won : -l)), hands: this.hands.map(h => [...h]) };
@@ -331,7 +357,7 @@ export class Table {
   botPlay(seat) {
     if (this.phase !== "playing" || this.turn !== seat) return;
     const others = this.active().filter(i => i !== seat).map(i => this.hands[i].length);
-    const m = botMove(this.hands[seat], this.lead, this.firstPlay, others);
+    const m = botMove(this.hands[seat], this.lead, this.firstPlay ? this.firstCard : -1, others);
     if (this.act(seat, m.pass ? { pass: true } : { cards: m.play })) this.timeout(seat);
   }
 
@@ -353,6 +379,14 @@ export class Table {
       if (this.mode === "private" ? seat === 0 : true) this.start();
     } else if (msg.t === "rule") {
       if (this.mode === "private" && seat === 0 && this.phase === "waiting" && RULES.includes(msg.rule)) { this.rule = msg.rule; this.broadcast(); }
+    } else if (msg.t === "seats") {
+      // the host sets how many sit at a friends table; never fewer than the people already here
+      const n = Number(msg.n);
+      if (this.mode === "private" && seat === 0 && this.phase === "waiting" && SIZES.includes(n) && n >= this.humans().length) {
+        this.size = n;
+        this.seats = [...this.seats.filter(Boolean), ...this.empty()].slice(0, n);
+        this.broadcast();
+      }
     } else if (msg.t === "leave") {
       this.leave(id, true);
     } else if (msg.t === "play" || msg.t === "pass") {
@@ -368,7 +402,7 @@ export class Table {
   view(seat) {
     return {
       t: "state",
-      code: this.code, mode: this.mode, rule: this.rule, phase: this.phase, round: this.round, you: seat,
+      code: this.code, mode: this.mode, rule: this.rule, size: this.size, phase: this.phase, round: this.round, you: seat,
       order: this.phase === "playing" ? this.order : [],
       startsAt: this.startsAt, nextAt: this.nextAt || 0, now: this.now(),
       seats: this.seats.map((s, i) => s && {
@@ -380,6 +414,7 @@ export class Table {
       deadline: this.phase === "playing" ? this.deadline : 0,
       lead: this.lead ? { seat: this.lead.seat, cards: this.lead.cards, name: describe(this.lead.combo) } : null,
       firstPlay: !!this.firstPlay,
+      firstCard: this.firstCard ?? 0,
       last: this.last,
       result: this.phase === "over" ? this.result : null,
       hand: this.hands && seat >= 0 && this.phase !== "waiting" ? this.hands[seat] : [],

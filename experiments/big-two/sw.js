@@ -1,4 +1,4 @@
-const CACHE = 'bigtwo-v7';
+const CACHE = 'bigtwo-v8';
 
 const FILES = [
   './',

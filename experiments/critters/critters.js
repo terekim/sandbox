@@ -47,6 +47,59 @@ const BODIES={
     return{svg:`<path d="${smooth(pts)}" fill="${c}"/>`,top:cy-Rr,faceY:cy-Rr*.08,arm:{y:cy+Rr*.15,half:Rr*.95},W:Rr*2,H:Rr*2}},
 };
 const SHAPES=[['pebble',2],['dome',1.2],['capsule',1.2],['tile',1.1],['triangle',1.2],['scallop',1.1]];
+// ---------- math shapes: generated outlines, then measured so face, arms, legs and hat land on the real shape
+// knobs (opt.shapeP): gen 'blend'|'super'|'fourier'|'mix', complexity 0..1, smooth 0..1, wild 0..1, sym true/false
+const SHAPEP={gen:'blend',complexity:.5,smooth:.5,wild:.6,sym:true};
+const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
+const SDF={circle:(x,y,c)=>Math.hypot(x-c.x,y-c.y)-c.r,
+  ellipse:(x,y,c)=>{const dx=(x-c.x)/c.rx,dy=(y-c.y)/c.ry;return(Math.hypot(dx,dy)-1)*Math.min(c.rx,c.ry)},
+  capsule:(x,y,c)=>{const ax=c.x2-c.x1,ay=c.y2-c.y1,t=Math.max(0,Math.min(1,((x-c.x1)*ax+(y-c.y1)*ay)/(ax*ax+ay*ay)));return Math.hypot(x-c.x1-ax*t,y-c.y1-ay*t)-c.r}};
+// blend: a body plus fused features (ears, head, hips, cheeks, horns, knob)
+function blendPts(R,p){const rx=.7+R()*.4,ry=.65+R()*.45,parts=[{t:'ellipse',x:0,y:0,rx,ry}],side=s=>p.sym?1:(.75+R()*.5);
+  const n=1+Math.round(p.complexity*3+R()*p.complexity*1.5),pool=[['ears',2],['head',1.2],['hips',1],['cheeks',1],['horns',.8],['knob',.8],['belly',.7]];
+  const used=new Set();
+  for(let i=0;i<n;i++){let f=pickW(R,pool);if(used.has(f))continue;used.add(f);const w=.6+p.wild*.8;
+    if(f==='ears'){const r=(.16+R()*.16)*w,x=rx*(.3+R()*.45),y=-ry*(.72+R()*.25);[-1,1].forEach(k=>{if(p.sym||R()<.85)parts.push({t:'circle',x:k*x*side(),y:y*side(),r:r*side()})})}
+    if(f==='head'){parts.push({t:'circle',x:p.sym?0:(R()-.5)*.4,y:-ry*(.85+R()*.35*w),r:(.32+R()*.25)})}
+    if(f==='hips'){parts.push({t:'ellipse',x:0,y:ry*(.35+R()*.2),rx:rx*(1.05+R()*.3*w),ry:ry*(.45+R()*.15)})}
+    if(f==='cheeks'){const r=(.2+R()*.18)*w,y=(R()-.3)*.5;[-1,1].forEach(k=>parts.push({t:'circle',x:k*rx*(.85+R()*.15)*side(),y,r:r*side()}))}
+    if(f==='horns'){const r=.07+R()*.06,x1=rx*(.25+R()*.25),y1=-ry*.6,x2=rx*(.45+R()*.5*w),y2=-ry*(1.2+R()*.35*w);[-1,1].forEach(k=>{const s=side();parts.push({t:'capsule',x1:k*x1,y1,x2:k*x2*s,y2:y2*s,r})})}
+    if(f==='knob'){parts.push({t:'circle',x:p.sym?0:(R()-.5)*rx,y:-ry*(1+R()*.1),r:.14+R()*.12})}
+    if(f==='belly'){parts.push({t:'ellipse',x:0,y:ry*.15,rx:rx*(1.12+R()*.2),ry:ry*(.6+R()*.2)})}}
+  const k=.08+p.smooth*.45,field=(x,y)=>{let d=1e9;for(const c of parts)d=smin(d,SDF[c.t](x,y,c),k);return d};
+  // outer boundary along rays from the middle
+  const pts=[],N=120;for(let i=0;i<N;i++){const a=i/N*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a);let r=3.2;
+    while(r>0&&field(dx*r,dy*r)>0)r-=.03;let lo=r,hi=r+.03;for(let j=0;j<7;j++){const m=(lo+hi)/2;if(field(dx*m,dy*m)>0)hi=m;else lo=m}pts.push([dx*lo,dy*lo])}
+  return pts}
+// superformula (Gielis): one equation for rounded polygons, flowers, squircles
+function superPts(R,p){const m=pickW(R,[[3,1],[4,1.4],[5,1],[6,1],[7,.6],[8,.6],[2,.6]]),n1=1.5+(1-p.wild)*8+R()*3,n2=1.6+R()*(2+p.wild*5),n3=p.sym?n2:n2*(.7+R()*.6);
+  const off=-Math.PI/2+(R()<.5?0:Math.PI/m),soft=1-p.smooth*.5,asp=.8+R()*.45,pts=[],N=144,rs=[];
+  for(let i=0;i<N;i++){const t=i/N*Math.PI*2,u=m*(t-off)/4;let r=Math.pow(Math.pow(Math.abs(Math.cos(u)),n2)+Math.pow(Math.abs(Math.sin(u)),n3),-1/n1);rs.push(r)}
+  const mx=Math.max(...rs);rs.forEach((r,i)=>{const t=i/N*Math.PI*2,rr=1+(r/mx-1)*soft;pts.push([Math.cos(t)*rr,Math.sin(t)*rr*asp])});return pts}
+// fourier: waves stacked around a circle
+function fourierPts(R,p){const K=2+Math.round(p.complexity*5),amp=.12+p.wild*.3,A=[],B=[];
+  for(let k=1;k<=K;k++){const s=amp/Math.pow(k,1.1+p.smooth*.9);A.push((R()*2-1)*s*(k===1?.6:1));B.push(p.sym?0:(R()*2-1)*s)}
+  const asp=.8+R()*.45,pts=[],N=144;for(let i=0;i<N;i++){const t=i/N*Math.PI*2,u=t+Math.PI/2;let r=1;
+    for(let k=1;k<=K;k++)r+=A[k-1]*Math.cos(k*u)+B[k-1]*Math.sin(k*u);r=Math.max(.45,r);pts.push([Math.cos(t)*r,Math.sin(t)*r*asp])}
+  return pts}
+// horizontal extent of a closed outline at height y
+function spanAt(pts,y){let lo=Infinity,hi=-Infinity;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];
+  if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1]){const x=a[0]+(y-a[1])/(b[1]-a[1])*(b[0]-a[0]);lo=Math.min(lo,x);hi=Math.max(hi,x)}}
+  return hi>lo?{lo,hi,mid:(lo+hi)/2,half:(hi-lo)/2}:null}
+let MATHP=SHAPEP;
+BODIES.math=function(R,c,cx,b,W,H){const p=Object.assign({},SHAPEP,MATHP),g=p.gen==='mix'?pickW(R,[['blend',1.4],['super',1],['fourier',1]]):p.gen;
+  let u=g==='super'?superPts(R,p):g==='fourier'?fourierPts(R,p):blendPts(R,p);
+  // fit into the critter's box, bottom on the ground line
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;u.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+  const asp=(x1-x0)/(y1-y0),Hs=Math.min(H*1.05,128),Ws=Math.max(56,Math.min(124,Hs*asp));
+  const pts=u.map(([x,y])=>[cx+((x-x0)/(x1-x0)-.5)*Ws,b-Hs+(y-y0)/(y1-y0)*Hs]);
+  // measure: face where the upper body is widest, arms lower down, feet under the base, hat on the highest point
+  let best=null;for(let i=0;i<=20;i++){const y=b-Hs+Hs*(.2+.42*i/20),s=spanAt(pts,y);if(!s)continue;const sc=s.half*(1-.45*i/20);if(!best||sc>best.sc)best={y,s,sc}}
+  const top=pts.reduce((m,q)=>q[1]<m[1]?q:m,pts[0]),nearTop=spanAt(pts,top[1]+Hs*.08)||{half:0};
+  const armS=spanAt(pts,b-Hs*.4)||{mid:cx,half:Ws*.4},foot=spanAt(pts,b-Math.max(5,Hs*.06))||{mid:cx,half:8};
+  return{svg:`<path d="${smooth(pts.filter((q,i)=>i%2===0))}" fill="${c}"/>`,top:top[1],topX:top[0],tip:nearTop.half<Ws*.14,
+    faceY:best?best.y:b-Hs*.6,faceX:best?best.s.mid-cx:0,faceW:best?Math.min(Ws,best.s.half*2*1.05):Ws,
+    arm:{y:b-Hs*.4,half:armS.half,cx:armS.mid},foot:{cx:foot.mid,half:foot.half},W:Ws,H:Hs}};
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));return'#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
 // ---------- faces
 // ---------- standard eyes (close set). o.eyes picks one; used by the eye sheet
@@ -89,12 +142,12 @@ function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const 
 // ---------- legs and arms
 // each leg hangs from its hip so it can swing on its own (classes leg l / leg r)
 const hinge=(k,x,y,d)=>`<g class="leg ${k<0?'l':'r'}" style="transform-origin:${r1(x)}px ${r1(y)}px">${d}</g>`;
-function legs(R,o){const {cx,b,W,col,len}=o,kind=o.kind,dip=Math.max(6,W*.1);if(kind==='none')return{svg:'',style:'none'};
-  if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=W*(.14+R()*.1),bend=(R()-.5)*10,foot=5+R()*3;
+function legs(R,o){const {cx,b,W,col,len}=o,maxSp=o.maxSp||1e9,kind=o.kind,dip=Math.max(6,W*.1);if(kind==='none')return{svg:'',style:'none'};
+  if(kind==='stick'){const lc=pickW(R,[[PAL.leg[0],3],[PAL.leg[1],1],[shade(col,-.3),1]]),sp=Math.min(maxSp,W*(.14+R()*.1)),bend=(R()-.5)*10,foot=5+R()*3;
     return{style:'line',color:lc,width:3.6,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}L${r1(cx+k*sp+bend*.5)} ${r1(b+len*.55)}L${r1(cx+k*sp)} ${r1(b+len)}l${r1(foot)} 0" fill="none" stroke="${lc}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
-  if(kind==='walk'){const w=Math.max(9,W*.13),sp=W*.16;
+  if(kind==='walk'){const w=Math.max(9,W*.13),sp=Math.min(maxSp,W*.16);
     return{style:'thick',color:col,width:w,svg:hinge(-1,cx-sp,b,`<path d="M${r1(cx-sp)} ${r1(b-dip)}L${r1(cx-sp-len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)+hinge(1,cx+sp,b,`<path d="M${r1(cx+sp)} ${r1(b-dip)}L${r1(cx+sp+len*.38)} ${r1(b+len)}l${r1(w*.9)} 0" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)}}
-  if(kind==='stub'){const w=Math.max(8,W*.11),sp=W*.18;
+  if(kind==='stub'){const w=Math.max(8,W*.11),sp=Math.min(maxSp,W*.18);
     return{style:'thick',color:col,width:w,svg:[-1,1].map(k=>hinge(k,cx+k*sp,b,`<path d="M${r1(cx+k*sp)} ${r1(b-dip)}V${r1(b+len)}h${r1(w*.7)}" fill="none" stroke="${col}" stroke-width="${r1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`)).join('')}}
   return{svg:'',style:'none'}}
 // arms match the legs: line legs get line arms, thick legs get thick arms in the body color.
@@ -137,15 +190,15 @@ function critter(seed,opt={}){const R=rng(seed);
   const ground=184,cx=100;let legKind=pickW(R,[['stick',3],['walk',1.2],['stub',1.4],['none',1]]);
   const sh=BODIES[shapeName];const H0=60+R()*55,W0=Math.max(56,Math.min(112,H0*(.62+R()*.5)));
   const len=legKind==='none'?0:legKind==='stick'?18+R()*20:legKind==='walk'?24+R()*12:10+R()*8;
-  const b=ground-len;const B=sh(R,col,cx,b,W0,H0),Wb=B.W||W0,Hb=B.H||H0;
+  const b=ground-len;if(opt.shapeP)MATHP=opt.shapeP;else MATHP=SHAPEP;const B=sh(R,col,cx,b,W0,H0),Wb=B.W||W0,Hb=B.H||H0;
   const faceX=cx+(B.faceX||0);
-  const L=legs(R,{cx,b,W:Wb,col,len,kind:legKind});
+  const L=legs(R,{cx:B.foot?B.foot.cx:cx,b,W:Wb,col,len,kind:legKind,maxSp:B.foot?Math.max(3,B.foot.half*.7):0});
   // arms: opt.arms true/false forces them, otherwise about half the critters with legs get them
   const armRoll=R(),armPose=pickW(R,[['down',1.2],['out',1],['wave',.7]]);
   const armKind=(opt.arms===true||(opt.arms!==false&&armRoll<.5))?armPose:'none';
   const A=B.arm||{y:b-Hb*.42,half:Wb*.5};
-  const armStr=arms(R,{cx,y:A.y,half:A.half,kind:armKind,st:L,col,p:opt.armP});
-  const fits=B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
+  const armStr=arms(R,{cx:A.cx||cx,y:A.y,half:A.half,kind:armKind,st:L,col,p:opt.armP});
+  const fits=shapeName==='math'?(B.tip?[['none',6],['sprout',1],['tuft',.7],['antenna',.5]]:[['none',5],['sprout',1],['antenna',.8],['tuft',.9],['hat',.6]]):B.tip?[['none',6],['sprout',1],['tuft',.6]]:B.rot?[['none',6],['antenna',.6],['tuft',.6]]:shapeName==='cloud'?[['none',5],['hat',1],['antenna',.7],['sprout',.6]]
     :[['none',5],['sprout',1],['hat',.8],['band',.7],['antenna',.8],['tuft',.9],['spikes',.6],['lashes',.5]];
   const tk=B.noTopper?'none':(opt.topper||pickW(R,fits));
   const top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
@@ -153,11 +206,12 @@ function critter(seed,opt={}){const R=rng(seed);
   let body=B.svg+fc;
   if(B.rot)body=`<g transform="rotate(${r1(B.rot)} ${B.rotC?B.rotC.join(' '):cx+' '+b})">${B.svg}${fc}</g>`;
   const legStr=L.svg;
+  if(opt.bare)return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${B.svg}</svg>`,shape:shapeName,color:col,legs:legKind};
   const shadow=`<ellipse class="shadow" style="transform-origin:100px ${ground+3}px" cx="100" cy="${ground+3}" rx="${r1(Wb*.42)}" ry="4" fill="rgba(0,0,0,.06)"/>`;
   return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${shadow}<g class="bob"><g class="legs">${legStr}</g><g class="upper">${tk==='lashes'?top:''}${armStr}${body}${tk!=='lashes'?top:''}</g></g></svg>`,shape:shapeName,color:col,legs:legKind,topper:tk}}
 const SYL=['mo','pi','bu','zu','lo','ki','po','ni','ta','fu','mi','bo','to','lu','ru','pa','ko','nu','yo','fi'];
 const ENDS=['','','','ble','bo','pop','sy','ty','kins','nut','bean','loo'];
 function critterName(seed){const R=rng(seed*31+7);const a=SYL[Math.floor(R()*SYL.length)],b=SYL[Math.floor(R()*SYL.length)];const twice=R()<.25;
   let n=twice?a+a:a+b;n+=ENDS[Math.floor(R()*ENDS.length)];return n[0].toUpperCase()+n.slice(1)}
-root.CRITTERS={EYES,GOOGLY,ARMS,BODIES,SHAPES,critter,PAL,rng,critterName};
+root.CRITTERS={EYES,GOOGLY,ARMS,SHAPEP,BODIES,SHAPES,critter,PAL,rng,critterName};
 })(typeof window!=='undefined'?window:globalThis);

@@ -2,8 +2,9 @@
 // critter(seed) -> SVG string in a 200 x 200 box, feet on y = 184.
 (function(root){
 const PAL={
-  body:['#F6DE5C','#E8343A','#4F4497','#EE7BAA','#6A9E45','#F39421','#57A6DC','#F5A06B','#E6687A','#2E2E2E','#9C9C9C','#3FB3A4','#F2C62C','#B57BE0'],
-  dark:new Set(['#4F4497','#2E2E2E','#E8343A','#6A9E45']),
+  // one of each hue around the wheel so a crowd reads as many colors, not a warm blob
+  body:['#E8343A','#F39421','#F6D44A','#6A9E45','#3FB3A4','#57A6DC','#3E6FD8','#4F4497','#B57BE0','#EE7BAA','#2E2E2E'],
+  dark:new Set(['#4F4497','#2E2E2E','#E8343A','#6A9E45','#3E6FD8']),
   accent:['#F6DE5C','#E8343A','#57A6DC','#EE7BAA','#6A9E45','#FFFFFF','#141414','#F39421'],
   leg:['#A0704F','#141414'], ink:'#141414', blush:'rgba(255,120,140,.35)', face:'#F7DCE4', bg:'#FBF1E4'};
 function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}

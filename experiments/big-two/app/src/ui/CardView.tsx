@@ -15,7 +15,8 @@ export function CardFace({ c, w, mini }: { c: number; w: number; mini?: boolean 
   return (
     <View style={[styles.card, { width: w, height: w * 1.42, borderRadius: w * 0.12 }]}>
       <View style={{ position: "absolute", left: w * (ten ? 0.05 : 0.09), top: w * 0.05, alignItems: "center" }}>
-        <Text style={{ fontFamily: F.faceHeavy, fontSize: w * (ten ? 0.31 : 0.36), lineHeight: w * 0.4, color, letterSpacing: ten ? -w * 0.03 : -w * 0.01 }}>{RANKS[rank(c)]}</Text>
+        {/* ranks in the sign face: heavy, flat cut numerals that read at a glance */}
+        <Text style={{ fontFamily: F.sign, fontSize: w * (ten ? 0.33 : 0.37), lineHeight: w * 0.42, color, letterSpacing: ten ? -w * 0.02 : 0 }}>{RANKS[rank(c)]}</Text>
         <Text style={{ fontSize: w * 0.26, lineHeight: w * 0.3, color, marginTop: -w * 0.02 }}>{SUIT[suit(c)]}</Text>
       </View>
       {!mini && <Text style={{ position: "absolute", right: w * 0.09, bottom: w * 0.04, fontSize: w * 0.52, lineHeight: w * 0.62, color }}>{SUIT[suit(c)]}</Text>}

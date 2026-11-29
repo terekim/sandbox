@@ -22,8 +22,6 @@ export const F = {
   ui: "BricolageGrotesque_500Medium",
   uiBold: "BricolageGrotesque_700Bold",
   uiHeavy: "BricolageGrotesque_800ExtraBold",
-  face: "Fraunces_600SemiBold",
-  faceHeavy: "Fraunces_800ExtraBold",
   sign: "BlackHanSans_400Regular", // heavy, flat cut sign lettering: the logo, room codes and the Pass stamp
 };
 

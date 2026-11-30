@@ -1,5 +1,5 @@
 // Rules and table checks, no network: node test.mjs
-import { classify, beats, legal, allPlays, botMove, Table, deal, penalty } from "./engine.js";
+import { classify, beats, legal, allPlays, botMove, Table, deal, penalty, STYLES, STYLE_OF } from "./engine.js";
 
 let failed = 0;
 const check = (name, ok, extra = "") => { console.log((ok ? "ok   " : "FAIL ") + name + (extra ? "  " + extra : "")); if (!ok) failed++; };
@@ -274,6 +274,40 @@ function fakeClock() {
     if (legal(m2.play, a, null, a.includes(0))) bad++;
   }
   check("bots only make legal moves", bad === 0, String(bad));
+}
+
+// every style plays legally, in every table size, and fast enough for a phone
+{
+  let bad = 0, slow = 0;
+  for (const n of [2, 3, 4]) for (const style of Object.keys(STYLES)) for (let i = 0; i < 25; i++) {
+    const hands = deal(Math.random, n), a = hands[0], b = hands[1];
+    const leadCards = allPlays(b)[Math.floor(Math.random() * allPlays(b).length)].cards;
+    const lead = { combo: classify(leadCards) };
+    const t0 = performance.now();
+    const m = botMove(a, lead, false, [3, 13], { style, played: leadCards });
+    const low = Math.min(...hands.flat()), must = a.includes(low) ? low : -1;
+    const m2 = botMove(a, null, must, [1, 13], { style });
+    if (performance.now() - t0 > 150) slow++;
+    if (!m.pass && legal(m.play, a, lead, false)) bad++;
+    if (legal(m2.play, a, null, must)) bad++;
+  }
+  check("every style plays legally at 2, 3 and 4 players", bad === 0, String(bad));
+  check("bot moves stay quick on 17 card hands", slow === 0, String(slow));
+  check("every bot name has a style", ["Mei", "Kwan", "Lok", "Suki", "Tak", "Wing", "Fai", "Ying", "Chun", "Bo"].every(n => STYLES[STYLE_OF[n]]));
+}
+
+// bots remember what's been played: with every 2 gone, the A♠ is the top card, so it cashes it before going out
+{
+  const hand = [4, 47]; // 4♦ and A♠
+  const blind = botMove(hand, null, -1, [8, 8, 8], { style: "steady", played: [] });
+  const knows = botMove(hand, null, -1, [8, 8, 8], { style: "steady", played: [48, 49, 50, 51] });
+  check("a bot that saw the 2s go knows its ace is top", blind.play[0] === 4 && knows.play[0] === 47, JSON.stringify([blind, knows]));
+}
+
+// blocking: someone on one card and a single to beat, so it beats as hard as it can
+{
+  const m = botMove([5, 30, 51], { combo: classify([2]) }, -1, [1, 9], { style: "steady" });
+  check("a bot blocks a player on their last card", m.play && m.play[0] === 51, JSON.stringify(m));
 }
 
 console.log(failed ? `\n${failed} FAILED` : "\nall passed");

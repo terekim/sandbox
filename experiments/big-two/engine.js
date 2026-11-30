@@ -93,8 +93,8 @@ export function legal(cards, hand, lead, firstPlay) {
   return "";
 }
 
-// A plain bot: get rid of low cards, beat with the cheapest hand that works, keep 2s for later.
-export function botMove(hand, lead, firstPlay, othersLeft) {
+// The plain bot (the first one): get rid of low cards, beat with the cheapest hand that works, keep 2s for later.
+export function plainMove(hand, lead, firstPlay, othersLeft) {
   const must = required(firstPlay);
   firstPlay = must >= 0;
   const plays = allPlays(hand);
@@ -103,9 +103,7 @@ export function botMove(hand, lead, firstPlay, othersLeft) {
     let pool = firstPlay ? plays.filter(p => p.cards.includes(must)) : plays;
     const low = Math.min(...hand);
     if (!firstPlay) pool = pool.filter(p => p.cards.includes(low));
-    // dump as many low cards as you can in one go, five card hands first
     pool.sort((a, b) => b.combo.size - a.combo.size || weight(a) - weight(b));
-    // a single left with a pair or triple of the same rank is wasteful; the sort above prefers the bigger hand
     return { play: pool[0].cards };
   }
   const options = plays.filter(p => p.combo.size === lead.combo.size && beats(p.combo, lead.combo));
@@ -115,6 +113,144 @@ export function botMove(hand, lead, firstPlay, othersLeft) {
   const danger = Math.min(...othersLeft) <= 3;
   if (!danger && hand.length > 4 && pick.cards.some(c => rank(c) === 12)) return { pass: true };
   return { play: pick.cards };
+}
+
+// ---- bots with a style ----
+// Every bot plays the same way underneath: it splits its hand into the fewest, strongest plays it can (its plan),
+// remembers every card played so it knows when a card is the top one left, and blocks when someone is close to out.
+// What differs is temperament, and each bot name keeps one style, so a table plays differently depending on who sits at it.
+//   hold   a play this strong is saved to win the lead back later (1 never saves, lower saves more)
+//   alarm  starts blocking when someone is down to this many cards
+//   eager  how readily it plays instead of passing (negative passes more)
+//   shed   leads its biggest hands first to empty out fast
+//   spare  how many sure winners it keeps in reserve before it will spend one
+//   late   once someone is down to this many cards it stops saving anything and goes for it
+export const STYLES = {
+  steady:  { hold: 0.8,  alarm: 2, eager: 0.3,  shed: true,  spare: 1 }, // plays the plan
+  bold:    { hold: 1.01, alarm: 1, eager: 0.8,  shed: false, spare: 0 }, // takes every lead it can, spends 2s early
+  patient: { hold: 0.55, alarm: 3, eager: 0.2,  shed: false, spare: 2, late: 5 }, // sits on aces and 2s, strikes late
+  quick:   { hold: 0.9,  alarm: 1, eager: 0.5,  shed: true,  spare: 1 }, // dumps big hands first, races to go out
+  wall:    { hold: 0.75, alarm: 4, eager: 0.3,  shed: true,  spare: 1 }, // blocks early and hard
+};
+export const STYLE_OF = { Mei: "bold", Bo: "bold", Tak: "patient", Chun: "patient", Suki: "quick", Fai: "quick",
+                          Kwan: "wall", Ying: "wall", Lok: "steady", Wing: "steady" };
+
+// How likely a play is to stand, from 0 (anyone can beat it) to 1 (nothing left can), judged only by the cards
+// nobody has seen yet: never by peeking at hands.
+function strengthOf(combo, cards, unseen) {
+  if (combo.type === "single") {
+    let n = 0; for (const c of unseen) if (c > cards[0]) n++;
+    return n === 0 ? 1 : Math.max(0, 1 - n / 7);
+  }
+  if (combo.type === "pair" || combo.type === "triple") {
+    const need = combo.size, top = Math.max(...cards), r0 = rank(top);
+    const byRank = new Array(13).fill(0), above = new Array(13).fill(0);
+    for (const c of unseen) { byRank[rank(c)]++; if (rank(c) === r0 && c > top) above[r0]++; }
+    let n = 0;
+    for (let r = r0 + 1; r < 13; r++) if (byRank[r] >= need) n++;
+    if (need === 2 && above[r0] && byRank[r0] >= 2) n++; // a higher pair of the same rank
+    return n === 0 ? 1 : Math.max(0, 1 - n / (need === 2 ? 4 : 3));
+  }
+  // five card hands are rarely answered; the higher the kind, the safer
+  const top = combo.kind === 3 || combo.kind === 4 ? combo.key : rank(combo.key); // full houses and fours keep a rank, the rest a card
+  return Math.min(1, [0, 0.35, 0.5, 0.65, 0.9, 1][combo.kind] + (top / 12) * 0.15);
+}
+
+function botMind(hand, played) {
+  const mine = new Set(hand), gone = new Set(played);
+  const unseen = [];
+  for (let c = 0; c < 52; c++) if (!mine.has(c) && !gone.has(c)) unseen.push(c);
+  const plays = allPlays(hand).map(p => ({ ...p, s: strengthOf(p.combo, p.cards, unseen) }));
+  const withCard = new Map(hand.map(c => [c, []]));
+  for (const p of plays) for (const c of p.cards) withCard.get(c).push(p);
+  // keep the search small: of the five card hands holding a card, for each kind only the three lowest (to dump)
+  // and the three strongest (to win with)
+  const sum = p => p.cards.reduce((a, c) => a + c, 0);
+  for (const [c, list] of withCard) {
+    const keep = new Set();
+    for (let k = 1; k <= 5; k++) {
+      const kind = list.filter(p => p.combo.size === 5 && p.combo.kind === k);
+      if (kind.length <= 6) { kind.forEach(p => keep.add(p)); continue; }
+      [...kind].sort((a, b) => sum(a) - sum(b)).slice(0, 3).forEach(p => keep.add(p));
+      [...kind].sort((a, b) => b.s - a.s).slice(0, 3).forEach(p => keep.add(p));
+    }
+    withCard.set(c, list.filter(p => p.combo.size < 5 || keep.has(p)));
+  }
+  const memo = new Map();
+  // the cheapest way to play out these cards: each play costs 1 minus its strength, so a 2 is nearly free
+  // and every weak play is a turn you have to get rid of
+  function plan(cards) {
+    if (!cards.length) return { cost: 0, plays: [] };
+    const key = cards.join(",");
+    if (memo.has(key)) return memo.get(key);
+    const left = new Set(cards);
+    let best = null;
+    for (const p of withCard.get(cards[0])) {
+      if (!p.cards.every(c => left.has(c))) continue;
+      const rest = plan(cards.filter(c => !p.cards.includes(c)));
+      const cost = rest.cost + 1 - p.s;
+      if (!best || cost < best.cost - 1e-9) best = { cost, plays: [p, ...rest.plays] };
+    }
+    memo.set(key, best);
+    return best;
+  }
+  const without = cards => { const out = new Set(cards); return [...hand].sort(byValue).filter(c => !out.has(c)); };
+  return { plays, plan, without, unseen };
+}
+
+export function botMove(hand, lead, firstPlay, othersLeft, { style = "steady", played = [] } = {}) {
+  const st = STYLES[style] || STYLES.steady;
+  const must = required(firstPlay);
+  const mind = botMind(hand, played);
+  const sorted = [...hand].sort(byValue);
+  const now = mind.plan(sorted);
+  const threat = othersLeft.length ? Math.min(...othersLeft) : 99;
+  const alarm = threat <= st.alarm;
+  const weight = p => p.cards.reduce((s, c) => s + c, 0) / p.cards.length;
+
+  if (!lead) {
+    let pool = must >= 0 ? mind.plays.filter(p => p.cards.includes(must)) : mind.plays;
+    // nearly out: if every play but one is a sure winner, cash the winners first, then go out
+    const weak = now.plays.filter(p => p.s < 0.95);
+    if (must < 0 && now.plays.length > 1 && weak.length <= 1) {
+      const sure = now.plays.find(p => p.s >= 0.95);
+      if (sure) return { play: sure.cards };
+    }
+    let best = null, bestScore = Infinity;
+    for (const p of pool) {
+      let score = mind.plan(mind.without(p.cards)).cost;
+      // someone close to out can't follow a hand bigger than what they hold; don't hand them a single they can top
+      if (threat < p.combo.size) score -= 0.3;
+      else if (threat === p.combo.size && alarm) score += 1.2 * (1 - p.s);
+      if (st.shed) score -= p.combo.size * 0.12;
+      score += weight(p) / 5200; // ties: the lower cards go first
+      if (score < bestScore) { bestScore = score; best = p; }
+    }
+    return { play: best.cards };
+  }
+
+  const options = mind.plays.filter(p => p.combo.size === lead.combo.size && beats(p.combo, lead.combo));
+  if (!options.length) return { pass: true };
+  const winners = now.plays.filter(p => p.s >= st.hold).length;
+  const late = threat <= (st.late ?? 0);
+  // blocking: someone could go out on this trick, so beat it as hard as possible
+  if (alarm && threat <= lead.combo.size + 1) {
+    const top = options.reduce((a, b) => (b.s > a.s || (b.s === a.s && b.combo.key > a.combo.key) ? b : a));
+    return { play: top.cards };
+  }
+  let best = null, bestScore = -Infinity;
+  for (const o of options) {
+    const after = mind.plan(mind.without(o.cards));
+    if (!after) continue;
+    // what playing it saves: a weak card from the plan saves about 1; breaking up a straight costs more than it saves
+    let score = now.cost - after.cost + st.eager + (late ? 0.5 : 0);
+    const endgame = after.plays.length <= 1 || (after.plays.length === 2 && o.s >= 0.95);
+    if (o.s >= st.hold && winners <= (st.spare ?? 1) && !endgame && !alarm && !late) score -= 2; // saved to win the lead back later
+    if (endgame) score += 1;
+    score -= o.combo.key / 5200;
+    if (score > bestScore) { bestScore = score; best = o; }
+  }
+  return best && bestScore > 0.3 ? { play: best.cards } : { pass: true };
 }
 
 // How many cards each person gets: four players 13, three players 17 (the 52nd card goes to whoever holds the 3♦),
@@ -261,6 +397,7 @@ export class Table {
     this.last = null;      // what just happened, for the page to animate
     this.result = null;
     this.order = [];       // seats in the order they went out
+    this.played = [];      // every card played this round, which bots may remember (anyone watching could)
     this.seats.forEach(s => { delete s.quit; });
     this.queueTurn();
     this.broadcast();
@@ -287,6 +424,7 @@ export class Table {
     const why = legal(cards, hand, this.lead, this.firstPlay ? this.firstCard : -1);
     if (why) return why;
     this.hands[seat] = hand.filter(c => !cards.includes(c));
+    (this.played ||= []).push(...cards);
     this.lead = { seat, cards: [...cards].sort(byValue), combo: classify(cards) };
     this.firstPlay = false;
     this.passed = this.all().map(() => false);
@@ -369,7 +507,9 @@ export class Table {
   botPlay(seat) {
     if (this.phase !== "playing" || this.turn !== seat) return;
     const others = this.active().filter(i => i !== seat).map(i => this.hands[i].length);
-    const m = botMove(this.hands[seat], this.lead, this.firstPlay ? this.firstCard : -1, others);
+    const s = this.seats[seat];
+    const style = s.wasHuman ? "steady" : STYLE_OF[s.name] || "steady"; // a bot sitting in for someone just plays the plan
+    const m = (this.botFor ? this.botFor(seat) : botMove)(this.hands[seat], this.lead, this.firstPlay ? this.firstCard : -1, others, { style, played: this.played || [] });
     if (this.act(seat, m.pass ? { pass: true } : { cards: m.play })) this.timeout(seat);
   }
 
@@ -400,7 +540,7 @@ export class Table {
   // ---- saving: everything but the connections, so a restarted server picks the game up where it was ----
   save() {
     const keep = ["code", "mode", "rule", "size", "seats", "phase", "round", "startsAt", "firstAt", "history", "hands", "dealtTo",
-      "firstCard", "turn", "firstPlay", "passed", "last", "result", "order", "nextAt", "deadline", "task", "taskAt"];
+      "firstCard", "turn", "firstPlay", "passed", "last", "result", "order", "played", "nextAt", "deadline", "task", "taskAt"];
     const out = {};
     for (const k of keep) if (this[k] !== undefined) out[k] = this[k];
     out.lead = this.lead ? { seat: this.lead.seat, cards: this.lead.cards } : null;

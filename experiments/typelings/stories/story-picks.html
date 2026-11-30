@@ -77,7 +77,7 @@ ol.lines li:last-child{color:var(--grass);font-weight:900}
 (()=>{
 const $=s=>document.querySelector(s);
 const GROUPS=[['all','All'],['weekday','Weekdays'],['month','Months'],['season','Seasons'],['holiday','Holidays'],['any','Any day']];
-const ROUND=3;
+const ROUND=4;
 const STATES=[['todo','To score'],['all','All'],['3','Love'],['2','Okay'],['1','Cut']];
 const LABEL={1:'Cut',2:'Okay',3:'Love'};
 let stories=[],scores={},group='all',state='todo',db=null,stay=new Set(),last=null,ready=false;

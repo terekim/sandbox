@@ -189,7 +189,10 @@ function face(R,o){if(o.eyes)return stdEyes(o.eyes,o.cx,o.y,o.W,o.dark?'#FFFFFF'
   if(kind==='disk')return s;
   if(R()<.35&&!dark&&!narrow)s+=[-1,1].map(k=>`<circle cx="${r1(cx+k*(off+wr+er*.9))}" cy="${r1(y+hr*.8)}" r="${r1(er*1.2)}" fill="${PAL.blush}"/>`).join('');
   const mt=(o.mouthP&&o.mouthP.type)||MOUTH.type,m=mt==='mix'?pickW(R,MOUTH_MIX):mt;
-  s+=mouth(m,cx,y+hr,er,Object.assign({},MOUTH,o.mouthP||{}),ink,dark);
+  const MP=Object.assign({},MOUTH,o.mouthP||{}),ms=mouth(m,cx,y+hr,er,MP,ink,dark);
+  // how wide the mouth reaches, so a mustache can cover it; under a mustache the mouth is not drawn at all
+  FG.mw=m==='none'?0:er*2.6*MP.width*(m==='laugh'?1.25:m==='wavy'?1.2:m==='grimace'?1.1:1);
+  if(!o.noMouth)s+=ms;
   return s}
 function pickW(R,arr){const t=arr.reduce((a,b)=>a+b[1],0);let x=R()*t;for(const [v,w] of arr){if((x-=w)<=0)return v}return arr[0][0]}
 // ---------- legs and arms
@@ -230,12 +233,13 @@ function arms(R,o){let {cx,y,half,kind,st,col,p}=o;if(!st||st.style==='none')ret
   if(kind==='out')return one(-1,'out')+one(1,'out');
   return one(-1,'down')+one(1,'down')}
 // accessories planted on the head: every stalk starts on the outline right under it and leans with the surface
+let STALK='#141414';
 function perch(R,kind,surf,x0,W,col){const at=x=>{const y=surf(x);return isFinite(y)?y:surf(x0)};
   const tilt=x=>{const d=4,a=Math.atan2(at(x+d)-at(x-d),2*d)*180/Math.PI;return isFinite(a)?Math.max(-35,Math.min(35,a)):0};
   if(kind==='sprout'){const y=at(x0)+2,t=topper(R,{cx:x0,top:y,W,col,kind});return `<g transform="rotate(${r1(tilt(x0)*.6)} ${r1(x0)} ${r1(y)})">${t}</g>`}
   if(kind==='antenna'){const acc=PAL.accent.filter(a=>a!==col),bc=acc[Math.floor(R()*acc.length)],sp=Math.max(5,W*.09);
     return [-1,1].map(k=>{const x=x0+k*sp,y=at(x)+2,a=(tilt(x)*.6+k*16)*Math.PI/180,L=17,ex=x+Math.sin(a)*L,ey=y-Math.cos(a)*L;
-      return `<path d="M${P2(x,y)}L${P2(ex,ey)}" stroke="${PAL.ink}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r1(ex)}" cy="${r1(ey)}" r="4" fill="${bc}"/>`}).join('')}
+      return `<path d="M${P2(x,y)}L${P2(ex,ey)}" stroke="${STALK}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r1(ex)}" cy="${r1(ey)}" r="4" fill="${bc}"/>`}).join('')}
   if(kind==='tuft'){const c=shade(col,-.25);return [-1,0,1].map(i=>{const x=x0+i*6,y=at(x)+1.5;
     return `<path transform="rotate(${r1(tilt(x)*.6)} ${r1(x)} ${r1(y)})" d="M${P2(x,y)}${i===0?'v-13':`q${i*2} -10 ${i*8} -12`}" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/>`}).join('')}
   return''}
@@ -246,7 +250,7 @@ function topper(R,o){const {cx,top,W,col}=o,kind=o.kind,acc=PAL.accent.filter(a=
     return s}
   if(kind==='hat'){const w=W*.42,h=W*.26;return `<rect x="${r1(cx-w*.8)}" y="${r1(top+1)}" width="${r1(w*1.6)}" height="4.5" rx="2" fill="#141414"/><rect x="${r1(cx-w/2)}" y="${r1(top-h+2)}" width="${r1(w)}" height="${r1(h)}" rx="2" fill="#141414"/>`}
   if(kind==='band'){const w=W*.7;return `<g><rect x="${r1(cx-w/2)}" y="${r1(top+W*.09)}" width="${r1(w)}" height="7" fill="#FFFFFF"/><rect x="${r1(cx-w/2)}" y="${r1(top+W*.09)}" width="${r1(w)}" height="2.3" fill="#E8343A"/><rect x="${r1(cx-w/2)}" y="${r1(top+W*.09+4.7)}" width="${r1(w)}" height="2.3" fill="#3B5BA9"/></g>`}
-  if(kind==='antenna'){const bc=acc[Math.floor(R()*acc.length)];return [-1,1].map(k=>`<path d="M${r1(cx+k*W*.12)} ${r1(top+3)}L${r1(cx+k*W*.2)} ${r1(top-16)}" stroke="${PAL.ink}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r1(cx+k*W*.2)}" cy="${r1(top-18)}" r="4" fill="${bc}"/>`).join('')}
+  if(kind==='antenna'){const bc=acc[Math.floor(R()*acc.length)];return [-1,1].map(k=>`<path d="M${r1(cx+k*W*.12)} ${r1(top+3)}L${r1(cx+k*W*.2)} ${r1(top-16)}" stroke="${STALK}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r1(cx+k*W*.2)}" cy="${r1(top-18)}" r="4" fill="${bc}"/>`).join('')}
   if(kind==='tuft')return `<path d="M${r1(cx-6)} ${r1(top+2)}q-2 -10 -8 -12M${r1(cx)} ${r1(top+1)}v-13M${r1(cx+6)} ${r1(top+2)}q2 -10 8 -12" fill="none" stroke="${shade(col,-.25)}" stroke-width="3.2" stroke-linecap="round"/>`;
   if(kind==='spikes'){let s='';for(let i=-2;i<=2;i++){const x=cx+i*W*.12;s+=`<path d="M${r1(x-6)} ${r1(top+6)}L${r1(x)} ${r1(top-9-Math.abs(i===0?3:0))}L${r1(x+6)} ${r1(top+6)}Z" fill="${col}"/>`}return s}
   if(kind==='lashes')return [-1,1].map(k=>[0,1,2].map(i=>`<path d="M${r1(cx+k*W*.36)} ${r1(top+W*.32+i*7)}l${r1(k*14)} ${r1(-4+i*4)}" stroke="${shade(col,-.3)}" stroke-width="2.6" stroke-linecap="round"/>`).join('')).join('');
@@ -260,6 +264,8 @@ const ACCS={
 // how often a typeling gets one (0 = never) and which ones are in the mix
 const ACC={rate:0,list:Object.keys(ACCS)};
 const GOLD='#F6C94A',GOLDD='#D9A62E';
+// no sharp points anywhere: filled shapes get a matching stroke with round joins, which rounds every tip and corner
+const soft=(c,w=3)=>`fill="${c}" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"`;
 // accessory colors stay clear of the body color so they read
 const near=(a,b)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),x=p(a),y=p(b);return Math.hypot(x[0]-y[0],x[1]-y[1],x[2]-y[2])<90};
 const dk=(c,a)=>shade(c==='#FFFFFF'?'#E4E4E4':c,a);
@@ -284,20 +290,20 @@ function accHead(R,k,ctx){const {surf,pts,top,peak,crown,faceTop,col,W}=ctx,acc=
   const place=(f,inner)=>`<g class="top" data-ox="${r1(f.x)}" data-oy="${r1(f.y)}">${Math.abs(f.angle)>.5?`<g transform="rotate(${r1(f.angle)} ${r1(f.x)} ${r1(f.y)})">${inner}</g>`:inner}</g>`;
   if(k==='party'){const bw=W*.17,h0=W*.48,f=fit(xs,bw,1.6,d=>Math.max(1.2,h0*(1-Math.abs(d)/bw)*.8-2));if(!f)return null;const {x,y}=f,h=W*.48,lean=W*.04,c1=pick(),c2=acc.filter(a=>a!==c1)[Math.floor(R()*(acc.length-1))];
     const at=t=>[x-bw*(1-t)+lean*t,y-h*t,x+bw*(1-t)+lean*t];let st='';
-    for(let i=0;i<3;i++){const t0=.12+i*.3,t1=t0+.14,a=at(t0),b=at(t1);st+=`<path d="M${P2(a[0],a[1])}L${P2(a[2],a[1])}L${P2(b[2],b[1])}L${P2(b[0],b[1])}Z" fill="${c2}"/>`}
-    return place(f,`<path d="M${P2(x-bw,y)}L${P2(x+lean,y-h)}L${P2(x+bw,y)}${cb(x,y,bw,1.6)}Z" fill="${c1}"/>${st}<circle cx="${r1(x+lean)}" cy="${r1(y-h)}" r="5" fill="${c2==='#FFFFFF'?'#F6DE5C':'#FFFFFF'}"/>`)}
+    for(let i=0;i<3;i++){const t0=.12+i*.3,t1=t0+.14,a=at(t0),b=at(t1);st+=`<path d="M${P2(a[0],a[1])}L${P2(a[2],a[1])}L${P2(b[2],b[1])}L${P2(b[0],b[1])}Z" ${soft(c2)}/>`}
+    return place(f,`<path d="M${P2(x-bw,y)}L${P2(x+lean,y-h)}L${P2(x+bw,y)}${cb(x,y,bw,1.6)}Z" ${soft(c1)}/>${st}<circle cx="${r1(x+lean)}" cy="${r1(y-h)}" r="5" fill="${c2==='#FFFFFF'?'#F6DE5C':'#FFFFFF'}"/>`)}
   if(k==='crown'){const w=W*.25,f=fit(xs,w,2,()=>w*.9*.45);if(!f)return null;const {x,y}=f,h=w*.9;
-    return place(f,`<path d="M${P2(x-w,y)}L${P2(x-w,y-h)}L${P2(x-w*.5,y-h*.55)}L${P2(x,y-h*1.15)}L${P2(x+w*.5,y-h*.55)}L${P2(x+w,y-h)}L${P2(x+w,y)}${cb(x,y,w,2)}Z" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.6" stroke-linejoin="round"/><circle cx="${r1(x)}" cy="${r1(y-h*.35)}" r="3.4" fill="#E8343A"/><circle cx="${r1(x-w*.6)}" cy="${r1(y-h*.3)}" r="2.4" fill="#57A6DC"/><circle cx="${r1(x+w*.6)}" cy="${r1(y-h*.3)}" r="2.4" fill="#57A6DC"/>`)}
+    return place(f,`<path d="M${P2(x-w,y)}L${P2(x-w,y-h)}L${P2(x-w*.5,y-h*.55)}L${P2(x,y-h*1.15)}L${P2(x+w*.5,y-h*.55)}L${P2(x+w,y-h)}L${P2(x+w,y)}${cb(x,y,w,2)}Z" fill="${GOLD}" stroke="${GOLD}" stroke-width="4" stroke-linejoin="round"/>${[[x-w,y-h],[x,y-h*1.15],[x+w,y-h]].map(([a,b2])=>`<circle cx="${r1(a)}" cy="${r1(b2-1.5)}" r="3.2" fill="${GOLD}"/>`).join('')}<circle cx="${r1(x)}" cy="${r1(y-h*.35)}" r="3.4" fill="#E8343A"/><circle cx="${r1(x-w*.6)}" cy="${r1(y-h*.3)}" r="2.4" fill="#57A6DC"/><circle cx="${r1(x+w*.6)}" cy="${r1(y-h*.3)}" r="2.4" fill="#57A6DC"/>`)}
   if(k==='tophat'){const bw=Math.min(W*.36,ctx.headHalf*1.15),f=fit(xsFlat,bw*.8,2.5,d=>Math.abs(d)<bw*.6?W*.25:2.6);if(!f)return null;const {x,y}=f,cw=bw*.62,ch=W*.3;
     return place(f,`<path d="M${P2(x-cw,y-3)}V${r1(y-ch)}H${r1(x+cw)}V${r1(y-3)}Z" fill="#141414"/><path d="M${P2(x-cw,y-9)}H${r1(x+cw)}V${r1(y-4)}H${r1(x-cw)}Z" fill="#E8343A"/><path d="M${P2(x-bw,y-2)}Q${P2(x,y-5)} ${P2(x+bw,y-2)}Q${P2(x+bw+2,y+.5)} ${P2(x+bw-2,y+1.6)}${cb(x,y+1.6,bw-2,1.6)}Q${P2(x-bw-2,y+.5)} ${P2(x-bw,y-2)}Z" fill="#141414"/>`)}
   if(k==='cowboy'){const bw=W*.44,cw=W*.21,ch=W*.22,f=fit(xsFlat,cw*1.05,2.5,d=>Math.abs(d)<cw*.9?W*.15:3);if(!f)return null;const {x,y}=f,c='#B07A45',d='#8A5A2E';
-    return place(f,`<path d="M${P2(x-cw,y-2)}C${P2(x-cw,y-ch*1.2)} ${P2(x-cw*.2,y-ch*1.05)} ${P2(x,y-ch*.8)}C${P2(x+cw*.2,y-ch*1.05)} ${P2(x+cw,y-ch*1.2)} ${P2(x+cw,y-2)}Z" fill="${c}"/><path d="M${P2(x-cw,y-7)}H${r1(x+cw)}V${r1(y-3)}H${r1(x-cw)}Z" fill="${d}"/><path d="M${P2(x-bw,y-9)}Q${P2(x-bw*.65,y+1)} ${P2(x,y+2.5)}Q${P2(x+bw*.65,y+1)} ${P2(x+bw,y-9)}Q${P2(x+bw*.6,y-2.5)} ${P2(x,y-3)}Q${P2(x-bw*.6,y-2.5)} ${P2(x-bw,y-9)}Z" fill="${c}"/>`)}
+    return place(f,`<path d="M${P2(x-cw,y-2)}C${P2(x-cw,y-ch*1.2)} ${P2(x-cw*.2,y-ch*1.05)} ${P2(x,y-ch*.8)}C${P2(x+cw*.2,y-ch*1.05)} ${P2(x+cw,y-ch*1.2)} ${P2(x+cw,y-2)}Z" ${soft(c)}/><path d="M${P2(x-cw,y-7)}H${r1(x+cw)}V${r1(y-3)}H${r1(x-cw)}Z" fill="${d}"/><path d="M${P2(x-bw,y-9)}Q${P2(x-bw*.65,y+1)} ${P2(x,y+2.5)}Q${P2(x+bw*.65,y+1)} ${P2(x+bw,y-9)}Q${P2(x+bw*.6,y-2.5)} ${P2(x,y-3)}Q${P2(x-bw*.6,y-2.5)} ${P2(x-bw,y-9)}Z" ${soft(c,4.5)}/>`)}
   if(k==='propeller'){const hw=W*.19,f=fit(xs,hw,1.6,d=>Math.max(1.2,hw*.85*Math.sqrt(Math.max(0,1-(d/hw)**2))-2));if(!f)return null;const {x,y}=f,cs=['#E8343A','#F6DE5C','#57A6DC','#6A9E45'];let seg='';
     for(let i=0;i<4;i++){const a0=Math.PI*(1-i/4),a1=Math.PI*(1-(i+1)/4);seg+=`<path d="M${P2(x,y)}L${P2(x+Math.cos(a0)*hw,y-Math.sin(a0)*hw*.85)}A${r1(hw)} ${r1(hw*.85)} 0 0 1 ${P2(x+Math.cos(a1)*hw,y-Math.sin(a1)*hw*.85)}Z" fill="${cs[i]}"/>`}
     const ty=y-hw*.85;return place(f,seg+`<path d="M${P2(x+hw,y)}${cb(x,y,hw,1.6)}Z" fill="${cs[2]}"/><path d="M${P2(x,ty)}v-6" stroke="${PAL.ink}" stroke-width="2" stroke-linecap="round"/><ellipse class="prop" cx="${r1(x)}" cy="${r1(ty-6)}" rx="${r1(hw*.9)}" ry="2.2" fill="${PAL.ink}"/><circle cx="${r1(x)}" cy="${r1(ty-6)}" r="1.8" fill="#F6DE5C"/>`)}
   if(k==='bow'){const x0=(crown||peak).x;for(const dx of [W*.16,-W*.16,W*.08]){const bx=x0+dx,sy=surf(bx);if(!isFinite(sy))continue;const sl=Math.atan2(surf(bx+3)-surf(bx-3),6)*180/Math.PI;if(!isFinite(sl))continue;
       const by=sy+1,c=pick(),s=W*.2;if(by+s*.7>faceTop+4)continue;
-      return place({x:bx,y:by,angle:sl*.8+(dx>0?14:-14)},`<path d="M${P2(bx,by)}L${P2(bx-s,by-s*.7)}Q${P2(bx-s*1.25,by)} ${P2(bx-s,by+s*.7)}Z" fill="${c}"/><path d="M${P2(bx,by)}L${P2(bx+s,by-s*.7)}Q${P2(bx+s*1.25,by)} ${P2(bx+s,by+s*.7)}Z" fill="${c}"/><circle cx="${r1(bx)}" cy="${r1(by)}" r="${r1(s*.32)}" fill="${dk(c,-.25)}"/>`)}return null}
+      return place({x:bx,y:by,angle:sl*.8+(dx>0?14:-14)},`<path d="M${P2(bx,by)}L${P2(bx-s,by-s*.7)}Q${P2(bx-s*1.25,by)} ${P2(bx-s,by+s*.7)}Z" ${soft(c)}/><path d="M${P2(bx,by)}L${P2(bx+s,by-s*.7)}Q${P2(bx+s*1.25,by)} ${P2(bx+s,by+s*.7)}Z" ${soft(c)}/><circle cx="${r1(bx)}" cy="${r1(by)}" r="${r1(s*.32)}" fill="${dk(c,-.25)}"/>`)}return null}
   if(k==='halo'){const x=peak.x,y=peak.y-12;return place({x,y,angle:0},`<ellipse cx="${r1(x)}" cy="${r1(y)}" rx="${r1(W*.2)}" ry="4.5" fill="none" stroke="${GOLD}" stroke-width="3.2"/>`)}
   // soft hats: the head's own outline, grown a little, cut above the eyes, with a bottom edge that wraps around
   if(k==='beanie'||k==='cap'){const D=Math.min(ctx.H*(k==='cap'?.3:.38),faceTop-6-top);if(D<(k==='cap'?12:16))return null;const yc=top+D;
@@ -307,8 +313,14 @@ function accHead(R,k,ctx){const {surf,pts,top,peak,crown,faceTop,col,W}=ctx,acc=
     if(k==='beanie'){const band=bend(densify(clipY(dome0,yc-8,false),2.5),mx,hw,sag,y=>Math.max(0,Math.min(1,(y-(yc-16))/8)));
       const rs=xsAt(densify(clipY(dome0,yc-6.5,false),1.5),yc-6.5,.8)||e;let rib='';for(let x=rs.lo+3.5;x<rs.hi-3;x+=4.5){const u=(x-mx)/hw,dy=sag*Math.max(0,1-u*u);rib+=`M${P2(x,yc-6+dy)}v5`}
       return `<path d="${poly(dome)}" fill="${fill}"/><path d="${poly(band)}" fill="${d}"/><path d="${rib}" stroke="${dk(c,-.32)}" stroke-width="1.2" stroke-linecap="round" opacity=".5"/><circle cx="${r1(tp[0])}" cy="${r1(tp[1]-2)}" r="5.5" fill="${d}"/>`}
-    const bx=e.hi,by=yc,L=Math.max(14,hw*.75),sx=mx+hw*.25,su=(sx-mx)/hw,sy=yc+sag*Math.max(0,1-su*su);
-    return `<path d="${poly(dome)}" fill="${fill}"/><path d="M${P2(sx,sy-1)}Q${P2(bx+L*.5,by-3.5)} ${P2(bx+L,by)}Q${P2(bx+L+2.5,by+3)} ${P2(bx+L-1,by+4)}Q${P2(bx+L*.5,by+6.5)} ${P2(sx,sy+3.5)}Z" fill="${d}"/><circle cx="${r1(tp[0])}" cy="${r1(tp[1]+1)}" r="2.6" fill="${d}"/>`}
+    // the brim grows out of the crown's bottom edge: it starts as nothing near the middle, thickens toward the front and
+    // carries on past the head in one curve with a soft round tip, so crown and brim read as one piece
+    const yb=x=>{const u=(x-mx)/hw;return yc+sag*Math.max(0,1-u*u)},x0=mx-hw*.1,x1=e.hi,L=Math.max(16,hw*.75),th=Math.max(5.5,hw*.2),dd=dk(c,-.3);
+    const up=[],bot=[];for(let i=0;i<=14;i++){const t=i/14,x=x0+(x1-x0)*t,ease=t*t*(3-2*t);up.push([x,yb(x)-.6-2.4*ease]);bot.push([x,yb(x)+th*.75*Math.pow(t,1.3)])}
+    const ty=yb(x1)-3,by=yb(x1)+th*.75;
+    const brim=`M${up.map(q=>P2(q[0],q[1])).join('L')}C${P2(x1+L*.45,ty-.4)} ${P2(x1+L*.9,ty+.2)} ${P2(x1+L,ty+th*.45)}C${P2(x1+L*1.02,by+.2)} ${P2(x1+L*.5,by+.6)} ${P2(x1,by)}L${bot.reverse().map(q=>P2(q[0],q[1])).join('L')}Z`;
+    const seam=`M${P2(tp[0],tp[1]+2)}Q${P2(tp[0]+hw*.38,tp[1]+(yc-tp[1])*.35)} ${P2(mx+hw*.42,yc-1)}`;
+    return `<path d="${poly(dome)}" fill="${fill}"/><path d="${seam}" fill="none" stroke="${dd}" stroke-width="1.4" stroke-linecap="round" opacity=".35"/><circle cx="${r1(tp[0])}" cy="${r1(tp[1]+1.5)}" r="2.6" fill="${d}"/><path d="${brim}" fill="${d}"/>`}
   return''}
 function band(pts,y0,y1,sag){const P=grow(densify(pts,2.5),2),B=densify(clipY(clipY(P,y1,true),y0,false),2.5),e=xsAt(B,(y0+y1)/2,(y1-y0)/2+.5);if(!e)return null;
   const mx=(e.lo+e.hi)/2,hw=(e.hi-e.lo)/2;return{P:bend(B,mx,hw,sag),mx,hw,lo:e.lo,hi:e.hi}}
@@ -316,11 +328,16 @@ function accFace(R,k,g,col,span,pts){const {cx,y,er,wr,hr,off,my}=g,ink=PAL.ink;
   // arms of glasses run from the frame to the edge of the head and stop there
   const temples=(yy,x0,x1,c,w)=>{const sp=span(yy);if(!sp)return'';return (sp.lo<x0-1?`<path d="M${P2(x0,yy)}L${P2(sp.lo+1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')+(sp.hi>x1+1?`<path d="M${P2(x1,yy)}L${P2(sp.hi-1.2,yy+1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`:'')};
   if(k==='specs'){const fc=['#141414','#8A5A2E','#E8343A','#3E6FD8'][Math.floor(R()*4)],rx=wr+2.4,ry=hr+2.4,sh=2.4;
-    return temples(y-hr*.35,cx-off-sh-rx,cx+off+sh+rx,fc,2.2)+[-1,1].map(s=>{const ex=cx+s*(off+sh);return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(255,255,255,.22)" stroke="${fc}" stroke-width="2.6"/><path d="M${P2(ex-rx*.55,y-ry*.25)}a${r1(rx*.6)} ${r1(ry*.6)} 0 0 1 ${r1(rx*.45)} ${r1(-ry*.45)}" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>`}).join('')+`<path d="M${P2(cx-3.5,y-ry*.45)}Q${P2(cx,y-ry*.78)} ${P2(cx+3.5,y-ry*.45)}" fill="none" stroke="${fc}" stroke-width="2.4" stroke-linecap="round"/>`}
+    return temples(y-hr*.35,cx-off-sh-rx,cx+off+sh+rx,fc,2.2)+[-1,1].map(s=>{const ex=cx+s*(off+sh);return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(186,224,255,.38)" stroke="${fc}" stroke-width="2.6"/>`+
+      // glass: one wide glare streak and a thin one across each lens, kept inside the rim
+      `<path d="M${P2(ex-rx*.5,y+ry*.12)}L${P2(ex-rx*.08,y-ry*.56)}" stroke="#fff" stroke-width="${r1(rx*.3)}" stroke-linecap="round" opacity=".72"/>`+
+      `<path d="M${P2(ex-rx*.02,y+ry*.34)}L${P2(ex+rx*.3,y-ry*.18)}" stroke="#fff" stroke-width="${r1(rx*.13)}" stroke-linecap="round" opacity=".6"/>`}).join('')}
   if(k==='monocle'){const ex=cx+off,rx=wr+2.6,ry=hr+2.6;
     return `<ellipse cx="${r1(ex)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}" fill="rgba(255,255,255,.18)" stroke="${GOLD}" stroke-width="3.2"/><path d="M${P2(ex+rx*.6,y+ry*.8)}q${r1(er*.8)} ${r1(er*2.5)} ${r1(-er*.4)} ${r1(er*4.5)}" fill="none" stroke="${GOLDD}" stroke-width="1.3" stroke-dasharray="1.6 1.6"/>`}
-  if(k==='stache'){const c=col==='#2E2E2E'||col==='#4F4497'?'#A8743F':'#3B2A20',t=my-er*.15,lw=er*1.55,lh=er*.82;
-    return [-1,1].map(s=>`<ellipse cx="${r1(cx+s*lw*.78)}" cy="${r1(t)}" rx="${r1(lw)}" ry="${r1(lh)}" transform="rotate(${s*-14} ${r1(cx+s*lw*.78)} ${r1(t)})" fill="${c}"/><path d="M${P2(cx+s*lw*1.6,t+lh*.1)}q${r1(s*er*.9)} ${r1(-er*.2)} ${r1(s*er*.7)} ${r1(-er*1.3)}" fill="none" stroke="${c}" stroke-width="${r1(er*.7)}" stroke-linecap="round"/>`).join('')}
+  if(k==='stache'){// a handlebar: two full lobes that taper into points curling up at the ends
+    const c=col==='#2E2E2E'||col==='#4F4497'?'#A8743F':'#3B2A20',t=my+er*.15,W=Math.max(er*4.2,(g.mw||0)*.5*1.75+er),h=er*1.45;
+    const half=sg=>{const X=v=>cx+sg*v*W,Y=v=>t+v*h;return `M${P2(X(0),Y(-.3))}Q${P2(X(.3),Y(-.95))} ${P2(X(.62),Y(-.32))}Q${P2(X(.8),Y(-.05))} ${P2(X(1),Y(-1.1))}Q${P2(X(.97),Y(.6))} ${P2(X(.55),Y(.62))}Q${P2(X(.22),Y(.66))} ${P2(X(0),Y(.42))}Z`};
+    return `<path d="${half(1)}${half(-1)}" ${soft(c,2.4)}/>`+[-1,1].map(sg=>`<circle cx="${r1(cx+sg*W*.97)}" cy="${r1(t-h*.98)}" r="${r1(er*.36)}" fill="${c}"/>`).join('')}
   if(k==='bandaid'){const s=R()<.5?-1:1,bx=cx+s*(off+wr*.6),by=y+hr+er*.7,w=er*3.6,h=er*1.5;
     return `<g transform="rotate(${s*-28} ${r1(bx)} ${r1(by)})"><rect x="${r1(bx-w/2)}" y="${r1(by-h/2)}" width="${r1(w)}" height="${r1(h)}" rx="${r1(h/2)}" fill="#F2C38B"/><rect x="${r1(bx-w*.18)}" y="${r1(by-h/2)}" width="${r1(w*.36)}" height="${r1(h)}" fill="#E5AE72"/></g>`}
   if(k==='sweatband'){if(!pts)return null;const by=y-hr-er*1.5,B=band(pts,by-4,by+4,2.5);if(!B||B.hw<wr*2.4)return null;const S=band(pts,by-1.3,by+1.3,2.5);
@@ -328,17 +345,17 @@ function accFace(R,k,g,col,span,pts){const {cx,y,er,wr,hr,off,my}=g,ink=PAL.ink;
   return''}
 function accBody(R,k,g,col,span,b,seed,pts){const {cx,y,er,my}=g,acc=PAL.accent.filter(a=>a!=='#141414'&&!near(a,col)),pick=()=>acc[Math.floor(R()*acc.length)];
   if(k==='bowtie'){const by=my+er*3.2,sp=span(by);if(!sp||by>b-6||sp.half<er*3)return null;const c=pick(),s=er*2.7;
-    return `<path d="M${P2(cx,by)}L${P2(cx-s,by-s*.65)}V${r1(by+s*.65)}Z" fill="${c}"/><path d="M${P2(cx,by)}L${P2(cx+s,by-s*.65)}V${r1(by+s*.65)}Z" fill="${c}"/><rect x="${r1(cx-er*.5)}" y="${r1(by-er*.55)}" width="${r1(er)}" height="${r1(er*1.1)}" rx="1.5" fill="${dk(c,-.25)}"/>`}
+    return `<path d="M${P2(cx,by)}L${P2(cx-s,by-s*.65)}V${r1(by+s*.65)}Z" ${soft(c)}/><path d="M${P2(cx,by)}L${P2(cx+s,by-s*.65)}V${r1(by+s*.65)}Z" ${soft(c)}/><rect x="${r1(cx-er*.5)}" y="${r1(by-er*.55)}" width="${r1(er)}" height="${r1(er*1.1)}" rx="1.5" fill="${dk(c,-.25)}"/>`}
   if(k==='bib'){const t=my+er*2.4,bt=b-5;if(bt-t<15)return null;const h=Math.min(22,bt-t),mid=t+h/2,sp=span(mid);if(!sp)return null;const w=Math.min(34,sp.half*1.15);if(w<22)return null;
     const n=String(1+((seed>>>4)%98));
     return `<rect x="${r1(cx-w/2)}" y="${r1(t)}" width="${r1(w)}" height="${r1(h)}" rx="3" fill="#FFFFFF"/>`+[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,c])=>`<circle cx="${r1(cx+a*(w/2-3))}" cy="${r1(mid+c*(h/2-3))}" r="1.1" fill="#B9B9B9"/>`).join('')+`<text x="${r1(cx)}" y="${r1(mid+h*.22)}" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${r1(h*.62)}" fill="${PAL.ink}">${n}</text>`}
   if(k==='scarf'){if(!pts)return null;const sy=my+er*2.2;if(sy>b-12)return null;const B=band(pts,sy-4.5,sy+4.5,3);if(!B)return null;const c=pick(),d=dk(c,-.2),fill=c==='#FFFFFF'?'#F1F1F1':c,tx=B.mx+B.hw*.42,u=(tx-B.mx)/B.hw,ty=sy+3*(1-u*u)+3,tl=Math.min(18,b-ty-2);
     let stripe='';for(let x=B.lo+5;x<B.hi-3;x+=7){const v=(x-B.mx)/B.hw,dy=3*Math.max(0,1-v*v);stripe+=`M${P2(x,sy-4+dy)}l2 9`}
-    return `<path d="${poly(B.P)}" fill="${fill}"/><path d="${stripe}" stroke="${d}" stroke-width="2" opacity=".6"/><path d="M${P2(tx-4,ty-2)}h9l2 ${r1(tl)}h-9Z" fill="${fill}"/><path d="M${P2(tx-2,ty+tl-2)}v3M${P2(tx+1,ty+tl-2)}v3M${P2(tx+4,ty+tl-2)}v3" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>`}
+    return `<path d="${poly(B.P)}" fill="${fill}"/><path d="${stripe}" stroke="${d}" stroke-width="2" opacity=".6"/><path d="M${P2(tx-4,ty-2)}h9l2 ${r1(tl)}h-9Z" ${soft(fill,2.4)}/><path d="M${P2(tx-2,ty+tl-2)}v3M${P2(tx+1,ty+tl-2)}v3M${P2(tx+4,ty+tl-2)}v3" stroke="${d}" stroke-width="1.6" stroke-linecap="round"/>`}
   if(k==='medal'){const my2=my+er*5,sp=span(my2);if(!sp||my2>b-9)return null;const r=er*2,ty=my-er*.2,ts=span(ty);if(!ts||ts.half<er*3)return null;
     // the ribbon comes out from behind the neck at the edge of the body on both sides and meets at the medal
     const lx=ts.lo+.8,rx=ts.hi-.8,rib=(x0,x1)=>`<path d="M${P2(x0,ty)}L${P2(x1,my2-r*.6)}" stroke="#3E6FD8" stroke-width="5" stroke-linecap="butt"/><path d="M${P2(x0,ty)}L${P2(x1,my2-r*.6)}" stroke="#FFFFFF" stroke-width="1.4" opacity=".85"/>`;
-    return rib(lx,cx-2)+rib(rx,cx+2)+`<circle cx="${r1(cx)}" cy="${r1(my2)}" r="${r1(r)}" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.5"/><path d="M${P2(cx,my2-r*.45)}l${r1(r*.15)} ${r1(r*.3)}h${r1(r*.32)}l${r1(-r*.26)} ${r1(r*.2)}l${r1(r*.1)} ${r1(r*.34)}l${r1(-r*.31)} ${r1(-r*.2)}l${r1(-r*.31)} ${r1(r*.2)}l${r1(r*.1)} ${r1(-r*.34)}l${r1(-r*.26)} ${r1(-r*.2)}h${r1(r*.32)}Z" fill="${GOLDD}"/>`}
+    return rib(lx,cx-2)+rib(rx,cx+2)+`<circle cx="${r1(cx)}" cy="${r1(my2)}" r="${r1(r)}" fill="${GOLD}" stroke="${GOLDD}" stroke-width="1.5"/><path d="M${P2(cx,my2-r*.45)}l${r1(r*.15)} ${r1(r*.3)}h${r1(r*.32)}l${r1(-r*.26)} ${r1(r*.2)}l${r1(r*.1)} ${r1(r*.34)}l${r1(-r*.31)} ${r1(-r*.2)}l${r1(-r*.31)} ${r1(r*.2)}l${r1(r*.1)} ${r1(-r*.34)}l${r1(-r*.26)} ${r1(-r*.2)}h${r1(r*.32)}Z" ${soft(GOLDD,1.4)}/>`}
   return''}
 // ---------- one critter
 function critter(seed,opt={}){const R=rng(seed);
@@ -352,6 +369,7 @@ function critter(seed,opt={}){const R=rng(seed);
   let drop=0;if(B.foot&&B.foot.half<9&&legKind!=='none'){drop=len;legKind='none';len=0}
   const faceX=cx+(B.faceX||0);
   const L=legs(R,{cx:B.foot?B.foot.cx:cx,b,W:Wb,col,len,kind:legKind,maxSp:B.foot?Math.max(3,B.foot.half*.7):0});
+  STALK=L.color||PAL.ink;// antenna stalks take the leg color
   // arms: opt.arms true/false forces them, otherwise about half the critters with legs get them
   const armRoll=R(),armPose=pickW(R,[['down',1.2],['out',1],['wave',.7]]);
   const armKind=(opt.arms===true||(opt.arms!==false&&armRoll<.5))?armPose:'none';
@@ -381,7 +399,7 @@ function critter(seed,opt={}){const R=rng(seed);
   else top=topper(R,{cx:B.topX!=null?B.topX:cx,top:B.top,W:Wb,col,kind:tk});
   if(top){let ox=B.topX!=null?B.topX:cx,oy=B.top;if(B.surf&&(tk==='sprout'||tk==='antenna'||tk==='tuft')){ox=B.headX;oy=B.surf(B.headX)}else if(rest){ox=rest.x;oy=rest.y}
     top=`<g class="top" data-ox="${r1(ox)}" data-oy="${r1(isFinite(oy)?oy:B.top)}">${top}</g>`}
-  const fc=face(R,{lid:B.faceOn||col,mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
+  const fc=face(R,{lid:B.faceOn||col,noMouth:ak==='stache',mouthP:opt.mouthP,cx:faceX,y:faceY,W:B.faceW||Wb,dark:B.faceOn?false:dark,eyes:opt.eyes,eyeP:opt.eyeP});
   let accTop='',accIn='';
   if(ak!=='none'){const g=FG,span=B.span||(y=>({lo:cx-Wb/2,hi:cx+Wb/2,mid:cx,half:Wb/2})),W=Math.max(60,Math.min(95,Wb));let a=null;
     if(ACCS[ak].at==='head'){if(B.surf){const hs=B.span&&B.span(B.top+Hb*.12);a=accHead(AR,ak,{surf:B.surf,pts:B.pts,top:B.top,peak:B.peak,crown:B.crown,headX:B.headX,faceTop:g.y-g.hr,col,W,H:Hb,headHalf:hs?hs.half:W*.3})}}

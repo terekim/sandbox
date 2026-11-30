@@ -191,11 +191,11 @@ svg{overflow:visible}
 .hint{font-size:15px;color:var(--mute);margin-top:6px}
 
 /* ---------- results ---------- */
-.res-hero{position:relative;margin-top:14px;border-radius:28px;background:#BFE0F5;overflow:hidden;text-align:center;padding:18px 16px 0}
+.res-hero{position:relative;margin-top:14px;border-radius:28px;background:#BFE0F5;overflow:hidden;text-align:center;padding:26px 16px 0}
 .res-hero>*{position:relative}
 .res-hero .scenery{position:absolute}
-.res-hero .place{font-size:72px;font-weight:900;letter-spacing:-.05em;line-height:1}
-.res-hero .sub{margin-top:6px;font-size:15px;color:#3B4A57;line-height:1.4}
+.res-top .place{font-size:40px;line-height:1.05}
+.res-top .sub{margin-top:6px;font-size:15px;color:var(--mute);line-height:1.4;text-wrap:balance}
 .res-hero .crit{width:170px;height:170px;margin:4px auto -10px}
 .res-hero .crit,.res-hero .crit svg{position:relative}
 .res-hero .podium{position:relative;z-index:1;width:118px;margin:-15px auto 0;border-radius:12px 12px 0 0;display:grid;place-items:center;font-size:26px;font-weight:900;color:#141414}
@@ -255,8 +255,8 @@ svg{overflow:visible}
 
 <!-- ===================== RESULTS ===================== -->
 <div class="page off" id="results"><div class="wrap">
-  <div class="top"><div class="eyebrow" id="rMode">Quick race</div></div>
-  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="place" id="rPlace">1st!</div><p class="sub" id="rSub"></p><div class="crit" id="rHero"></div><div class="podium" id="rPod" hidden></div></section>
+  <div class="top res-top"><div><div class="eyebrow" id="rMode">Quick race</div><h1 class="place" id="rPlace">1st place</h1><p class="sub" id="rSub"></p></div></div>
+  <section class="res-hero"><div class="scenery" id="resScene"></div><div class="crit" id="rHero"></div><div class="podium" id="rPod" hidden></div></section>
   <div class="stats"><div><b id="rW">0</b>wpm</div><div><b id="rA">100%</b>accuracy</div><div><b id="rT">0s</b>time</div></div>
   <div class="tags" id="rTags"></div>
   <div class="card" id="rStand"></div>
@@ -620,7 +620,7 @@ const RES={
   top:['Solidly in the pack. Very sustainable.','Better than most. Worse than some. Classic.','A respectable finish. Nobody will bring it up.','Front half. We will take it.'],
   low:['You finished. That is technically the goal.','Plenty of room to improve. Plenty.','At least the scenery was nice.','Not your day. Possibly not your week.'],
   last:['Last. Someone had to be.','Dead last. Lovely day for it though.','Last place, first in our hearts.'],
-  debut:['First race done. The bar is wherever you left it.']};
+  debut:['One race down. You are basically a veteran now.']};
 function resultLine(place,n,debut){const k=G.dnf?'dnf':debut?'debut':place===1?'first':place<=3?'pod':place===n?'last':place<=n/2?'top':'low';const L=RES[k];return L[Math.floor(Math.random()*L.length)]}
 function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   const st=standings(),place=st.findIndex(r=>r.me)+1,wpm=G.wpm,a=G.acc,tags=[];
@@ -632,7 +632,7 @@ function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   if(G.mode==='daily'&&G.practice)tags.push('<span class="tag gray">Practice, not counted</span>');
   save();
   $('#rMode').textContent=G.mode==='daily'?(dailyStory().special?dailyStory().title+' special':dailyStory().title):G.mode==='online'?'Online race':'Quick race';
-  $('#rPlace').textContent=G.dnf?'Time!':sfx(place)+'!';
+  $('#rPlace').textContent=G.dnf?'Out of time':sfx(place)+' place';
   $('#rSub').textContent=resultLine(place,st.length,!SV.raced);
   $('#rHero').innerHTML=svgOf(SV.seed);$('#rHero').classList.add('idle');SV.raced=1;save();
   requestAnimationFrame(()=>{const h=$('.res-hero');paintScene('#resScene',h.clientWidth,h.clientHeight,{horizon:.55,track:[.8,1.02],seed:9})});

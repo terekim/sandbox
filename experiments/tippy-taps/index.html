@@ -234,7 +234,7 @@ svg{overflow:visible}
   <div class="modes">
     <button class="btn primary" id="bQuick">Quick race <kbd>Enter</kbd></button>
     <button class="btn soft" id="bDaily"><span>Daily<small id="dailyNote">today's story</small></span></button>
-    <button class="btn soft" id="bOnline"><span>Online<small>race real people</small></span></button>
+    <button class="btn soft" id="bOnline"><span>Online<small id="onlineNote">race real people</small></span></button>
   </div>
   <div class="foot" id="foot"></div>
 </div></div>
@@ -336,6 +336,10 @@ function show(id){['start','lobby','results'].forEach(p=>$('#'+p).classList.togg
 // How much of the screen the keyboard covers. Normally the visual viewport shrinks and tells us;
 // inside a frame iOS does not, so on a touch phone with the field focused we assume the bottom 45%.
 const COARSE=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&innerWidth<900);
+// two leagues: thumbs on a touch screen, or fingers on a real keyboard. Online lobbies never mix them.
+// a tablet with a trackpad or mouse attached counts as a keyboard. ?phone or ?keys forces one for testing
+const LEAGUE=/[?&]keys\b/.test(location.search)?'keys':/[?&]phone\b/.test(location.search)?'phone':(COARSE&&!matchMedia('(any-pointer:fine)').matches?'phone':'keys');
+$('#onlineNote').textContent=LEAGUE==='phone'?'race other phones':'race other keyboards';
 let TALL=innerHeight,TW=innerWidth;addEventListener('resize',()=>{if(innerWidth===TW)TALL=Math.max(TALL,innerHeight);else{TW=innerWidth;TALL=innerHeight}});
 function kbCover(){const vv=window.visualViewport;if(vv&&innerHeight-vv.height>80)return 0;if(innerHeight<TALL*.75)return 0;
   return COARSE&&innerWidth<700&&document.activeElement===$('#inp')?Math.round(innerHeight*.45):0}
@@ -503,7 +507,7 @@ function pickSay(r,u){if(u.size>=AI_SAY.length)return'';let k;do{k=Math.floor(r(
 function aiRoster(round,o={}){
   const r=rng(o.seed!=null?o.seed:round*40503+11),open=o.open!=null?o.open:roundStart(round-1),span=o.span||ROUND*.78,n=o.n||20+Math.floor(r()*5),used=new Set(),saidL=new Set(),out=[];
   for(let i=0;i<n;i++){let nm,sd,tries=0;do{sd=Math.floor(r()*4294967295);nm=C.critterName(sd)}while(used.has(nm)&&++tries<40);used.add(nm);
-    const tier=r(),wpm=tier<.3?28+r()*17:tier<.75?45+r()*25:70+r()*35;
+    const tier=r(),lk=o.seed==null&&LEAGUE==='keys'?1.3:1,wpm=(tier<.3?28+r()*17:tier<.75?45+r()*25:70+r()*35)*lk;
     const joinAt=o.n?open+span*(i+.2+r()*.6)/n:open+r()*span,leaves=!o.n&&i>=3&&r()<.18;
     out.push({id:'ai-'+(o.seed!=null?o.seed:round)+'-'+i,ai:true,name:nm,seed:sd,
       wpm,err:.008+r()*.05,tseed:Math.floor(r()*1e9),joinAt,leaveAt:leaves?joinAt+4000+r()*20000:Infinity,
@@ -678,14 +682,14 @@ function goHome(){G=null;SIM=null;clearTimeout(simT);inp.blur();clearLobby();$('
 setInterval(()=>{if(!$('#lobby').classList.contains('off'))drawLobby()},150);
 const NET={id:Math.random().toString(36).slice(2,10),peers:{},room:null,bc:null,on:false,timer:0,
   async join(){if(this.on)return;this.on=true;
-    try{this.bc=new BroadcastChannel('typelings-online');this.bc.onmessage=e=>this.got(e.data)}catch(e){}
-    if(!/[?&]local/.test(location.search)){try{const {joinRoom}=await import('../type-a-saurus/vendor/trystero-nostr.js');this.room=joinRoom({appId:'typelings-terekim-sandbox'},'lobby-v1');
+    try{this.bc=new BroadcastChannel('typelings-online-'+LEAGUE);this.bc.onmessage=e=>this.got(e.data)}catch(e){}
+    if(!/[?&]local/.test(location.search)){try{const {joinRoom}=await import('../type-a-saurus/vendor/trystero-nostr.js');this.room=joinRoom({appId:'typelings-terekim-sandbox'},'lobby-v1-'+LEAGUE);
       this.act=this.room.makeAction('hb');this.act.onMessage=d=>this.got(d);this.room.onPeerJoin=()=>this.beat()}catch(e){}}
     this.timer=setInterval(()=>{this.beat();this.prune()},1500);this.beat()},
   leave(){this.on=false;clearInterval(this.timer);try{this.room&&this.room.leave()}catch(e){}try{this.bc&&this.bc.close()}catch(e){}this.room=null;this.bc=null;this.peers={}},
-  msg(){const g=G&&G.mode==='online'?G:null;return{v:1,id:this.id,name:SV.name,seed:SV.seed,rd:LREADY,ph:g?(g.done?'done':'race'):'lobby',round:g?g.round:roundNo(now())+1,p:g?myP():0,done:!!(g&&g.done&&!g.dnf),time:g&&g.done?+g.t.toFixed(2):0,wpm:g?(g.done?g.wpm:wpmNow()):0,ts:now()}},
+  msg(){const g=G&&G.mode==='online'?G:null;return{v:1,lg:LEAGUE,id:this.id,name:SV.name,seed:SV.seed,rd:LREADY,ph:g?(g.done?'done':'race'):'lobby',round:g?g.round:roundNo(now())+1,p:g?myP():0,done:!!(g&&g.done&&!g.dnf),time:g&&g.done?+g.t.toFixed(2):0,wpm:g?(g.done?g.wpm:wpmNow()):0,ts:now()}},
   beat(){if(!this.on)return;const m=this.msg();try{this.bc&&this.bc.postMessage(m)}catch(e){}try{this.act&&this.act.send(m)}catch(e){}},
-  got(d){if(!d||d.v!==1||d.id===this.id||typeof d.name!=='string')return;d.name=d.name.slice(0,16);d.seed=(+d.seed)>>>0;d.seen=now();this.peers[d.id]=d},
+  got(d){if(!d||d.v!==1||d.id===this.id||typeof d.name!=='string'||d.lg!==LEAGUE)return;d.name=d.name.slice(0,16);d.seed=(+d.seed)>>>0;d.seen=now();this.peers[d.id]=d},
   prune(){for(const k in this.peers)if(now()-this.peers[k].seen>7000&&this.peers[k].ph!=='done')delete this.peers[k];for(const k in this.peers)if(now()-this.peers[k].seen>RACE_MAX)delete this.peers[k]}};
 function openLobby(){G=null;SIM=null;NET.join();enterLobby();lobbyTick()}
 function enterLobby(){LREADY=false;$('#lobby').classList.remove('ready');clearLobby();$('#race').classList.add('off');show('lobby');
@@ -741,7 +745,7 @@ function drawLobby(){const ppl=lobbyPeople(),t=now(),cap=SIM?24:40,yard=$('#yard
     if(p.ready&&!el.dataset.r){el.dataset.r=1;el.classList.remove('jump');void el.offsetWidth;el.classList.add('jump')}});
   $('#lobJoined').textContent=`${ppl.length} racer${ppl.length>1?'s':''}${SIM?'':` of ${cap}`}`;
   const left=SIM?Infinity:roundStart(roundNo(t)+1)-t,sec=Math.max(0,Math.ceil(left/1000));
-  $('#lobEye').textContent=SIM?(SIM.mode==='daily'?(dailyStory().special?dailyStory().title+' special':'Daily'):'Quick race'):'Online';
+  $('#lobEye').textContent=SIM?(SIM.mode==='daily'?(dailyStory().special?dailyStory().title+' special':'Daily'):'Quick race'):(LEAGUE==='phone'?'Online · phones':'Online · keyboards');
   $('#lobTitle').textContent=SIM?'Gathering racers':ppl.length<2?'Just you so far':ppl.some(p=>!p.me&&!p.ai)?'Waiting for racers':'No humans yet';
   $('#lobCount').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;$('#lobCount').parentNode.hidden=SIM;
   $('#lobState').textContent=left<4000?'get set':LREADY?'you are ready':'waiting';
@@ -767,7 +771,7 @@ addEventListener('keydown',e=>{
 drawStart();show('start');
 addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});
 $('#race').addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
-window.__P={get G(){return G},get SIM(){return SIM},startFlow,press,dailyStory};
+window.__P={get G(){return G},get SIM(){return SIM},startFlow,press,dailyStory,NET,LEAGUE};
 </script>
 </body>
 </html>

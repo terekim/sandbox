@@ -361,7 +361,7 @@ function drawStart(){ensureMe();
   const done=SV.daily&&SV.daily.day===dayKey();
   {const ds=dailyStory();$('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:ds.special?`${ds.title} special`:ds.fact?"today's fact":"today's story";$('#bDaily').classList.toggle('special',!!ds.special&&!done)}
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
-  $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:SV.raced?'':'Not feeling this one? Shuffle until you love it.'}
+  $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:''}
 // shuffle: the old critter crouches and pops away, the new one springs up out of a puff of dust
 let shuf=null;
 function rollNew(){

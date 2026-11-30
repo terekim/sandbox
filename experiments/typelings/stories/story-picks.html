@@ -61,7 +61,7 @@ ol.lines li:last-child{color:var(--grass);font-weight:900}
 
 <header class="top wrap">
   <h1>Story Picks</h1>
-  <p class="lede">Score each daily story. Love and Okay make the cut, Cut gets dropped. Regulars are stories with the recurring cast: the neighbor, the pigeon, the tomato and the hallway mirror. Keys 1, 2, 3 score the story you last touched.</p>
+  <p class="lede">A year of dailies, in the order they play, with the date each one runs. Cut the weak ones and they get replaced. Love and Okay stay. Keys 1, 2, 3 score the story you last touched.</p>
 </header>
 <div class="bar"><div class="wrap">
   <div class="prog"><div class="track" aria-hidden="true"><i class="l" id="pl"></i><i class="o" id="po"></i><i class="c" id="pc"></i></div><b id="count">Loading…</b></div>
@@ -76,8 +76,8 @@ ol.lines li:last-child{color:var(--grass);font-weight:900}
 <script>
 (()=>{
 const $=s=>document.querySelector(s);
-const GROUPS=[['all','All'],['weekday','Weekdays'],['month','Months'],['season','Seasons'],['holiday','Holidays'],['any','Any day']];
-const ROUND=4;
+const GROUPS=[['all','All'],['special','Holiday specials'],['modern','Modern life'],['game','Talking to you'],['race','Race day'],['small','Small tragedies'],['fable','Fables'],['fact','Dry facts']];
+const ROUND=5;
 const STATES=[['todo','To score'],['all','All'],['3','Love'],['2','Okay'],['1','Cut']];
 const LABEL={1:'Cut',2:'Okay',3:'Love'};
 let stories=[],scores={},group='all',state='todo',db=null,stay=new Set(),last=null,ready=false;
@@ -93,7 +93,7 @@ function progress(){const n=stories.length||1,c=v=>stories.filter(s=>scores[s.id
 function visible(s){if(group!=='all'&&s.group!==group)return false;if(stay.has(s.id))return true;const v=scores[s.id];
   return state==='all'||(state==='todo'?!v:String(v||'')===state)}
 function card(s){const v=scores[s.id]||0;
-  return `<article class="story" data-id="${esc(s.id)}" data-s="${v}" tabindex="-1"><div class="meta"><span class="tag${s.cast?' new':''}">${s.cast?'Regulars':'Daily'}</span><span class="id">${esc(s.slot)}</span></div>
+  return `<article class="story" data-id="${esc(s.id)}" data-s="${v}" tabindex="-1"><div class="meta"><span class="tag${s.group==='special'?' new':''}">${esc(s.slot)}</span><span class="id">${esc(s.date||'')}</span></div>
   <ol class="lines">${s.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
   <div class="score">${[[1,'c'],[2,'o'],[3,'l']].map(([k,c])=>`<button class="${c}" data-v="${k}" aria-pressed="${v===k}">${LABEL[k]}<kbd>${k}</kbd></button>`).join('')}</div></article>`}
 function render(){chips();progress();
@@ -113,12 +113,12 @@ $('#states').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('#main').addEventListener('click',e=>{const b=e.target.closest('.score button');const c=e.target.closest('.story');if(c)last=c.dataset.id;if(b&&c)score(c.dataset.id,+b.dataset.v)});
 addEventListener('keydown',e=>{if(!last||!/^[123]$/.test(e.key)||e.metaKey||e.ctrlKey)return;score(last,+e.key)});
 render();
-(async()=>{db=window.claude?await claude.use('db'):null;
-  if(!db){ready=true;$('#count').textContent='Open this page in Claude to score';return}
-  const t=setTimeout(()=>{$('#note').textContent='The stories are taking a while to load. They may be out of date.'},10000);
-  db.collection('stories').orderBy('order').onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(t);$('#note').textContent=''}ready=true;
-      stories=sn.docs.map(d=>({id:d.id,...d.data()})).filter(s=>Array.isArray(s.lines)&&s.round===ROUND);render()},
-    e=>{clearTimeout(t);ready=true;$('#note').textContent='Stories could not load right now.';progress()});
+(async()=>{
+  // the year ships with the page; scores live in the shared store
+  try{const r=await fetch('year5.json');const a=await r.json();stories=a.filter(s=>Array.isArray(s.lines)).sort((x,y)=>x.order-y.order)}catch(e){$('#note').textContent='Stories could not load right now.'}
+  ready=true;render();
+  db=window.claude?await claude.use('db'):null;
+  if(!db){$('#note').textContent='Open this page in Claude to save scores.';return}
   db.collection('scores').onSnapshot(sn=>{const m={};sn.docs.forEach(d=>{const v=d.data()&&d.data().score;if(v)m[d.id]=v});scores=m;render()},()=>{})})();
 })();
 </script>

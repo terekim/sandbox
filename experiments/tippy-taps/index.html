@@ -220,6 +220,14 @@ svg{overflow:visible}
 .srow small{color:var(--faint);font-size:12px}
 .story{font-size:15px;line-height:1.5;color:#3B3F47;padding-bottom:10px}
 .res-acts{display:grid;gap:8px}
+.btn.replay{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+#rp{position:fixed;inset:0;z-index:900;background:rgba(20,20,20,.55);display:grid;place-items:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+#rp[hidden]{display:none}#rReplay[hidden]{display:none}
+.rp-card{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--card);border-radius:28px;padding:16px;display:grid;gap:10px;justify-items:center;text-align:center}
+#rpCv,#rpVid{height:min(56vh,520px);width:auto;max-width:100%;border-radius:18px;background:var(--bg)}
+#rpVid[hidden],#rpCv[hidden],#rpSave[hidden],#rpDl[hidden]{display:none}
+#rpMsg{font-size:15px;color:var(--mute);line-height:1.4;margin:0}
+.rp-card .btn{width:100%;text-decoration:none;text-align:center;color:var(--ink)}.rp-card .btn.primary{color:#fff}
 
 #inp.cover{opacity:.011;z-index:300;cursor:pointer}
 #inp{position:fixed;left:0;top:0;width:2px;height:2px;z-index:100;opacity:0;border:0;font-size:16px;background:transparent;color:transparent;caret-color:transparent;outline:none;-webkit-appearance:none}
@@ -259,6 +267,7 @@ svg{overflow:visible}
   <section class="res-hero"><div class="scenery" id="resScene"></div><div class="crit" id="rHero"></div><div class="podium" id="rPod" hidden></div></section>
   <div class="stats"><div><b id="rW">0</b>wpm</div><div><b id="rA">100%</b>accuracy</div><div><b id="rT">0s</b>time</div></div>
   <div class="tags" id="rTags"></div>
+  <button class="btn soft replay" id="rReplay"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10.5l5-3v9l-5-3"/></svg>Share race replay</button>
   <div class="card" id="rStand"></div>
   <div class="card story" id="rStory"></div>
   <div class="stick res-acts"><button class="btn primary" id="rMain">Race again</button><button class="link" id="rBack">Home</button></div>
@@ -594,6 +603,8 @@ function loop(ts){if(!G||G.done){looping=false;return}
     const a=r.ai&&G.aiById[r.id];if(a&&a.tl.typos.some(tt=>tt<=ms&&tt>ms-dt*1000-1))stumble(R)});
   for(const id in OTH)if(!here.has(id)){OTH[id].el.remove();delete OTH[id]}
   place();
+  // keep a light trail of everyone's progress for the replay video, ten samples a second
+  if(G.run&&!G.done){const tr=G.trail||(G.trail=[]);if(!tr.length||G.t-tr[tr.length-1][0]>=.1){const o={};for(const id in OTH)o[id]=+OTH[id].d.toFixed(4);tr.push([+G.t.toFixed(2),+ME.d.toFixed(4),o])}}
   if(G.mode==='online'&&ts-lastSend>250){lastSend=ts;NET.beat()}
   flames(ts);
   if(ts-lastR>150){lastR=ts;render()}
@@ -606,6 +617,7 @@ function countdown(){const ms=G.startAt-now(),cd=$('#cd');let v;
 
 // ---------- finishing and results ----------
 function finish(timedOut){if(G.done)return;G.done=true;if(timedOut){G.t=RACE_MAX/1000;G.dnf=true}
+  {const o={};for(const id in OTH)o[id]=+OTH[id].d.toFixed(4);(G.trail||(G.trail=[])).push([+G.t.toFixed(2),G.dnf?+ME.d.toFixed(4):1,o]);G.cast=Object.entries(OTH).map(([id,R])=>({id,seed:R.seed,depth:R.depth}))}
   $('#race').classList.remove('racing');inp.blur();placeInp();
   G.wpm=Math.round(G.chars/5/Math.max(.01,G.t/60));G.acc=acc();
   if(!G.dnf)ME.el.classList.add('won');
@@ -627,6 +639,7 @@ function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   if(!G.dnf&&wpm>0){SV.recent=[...(SV.recent||[]),wpm].slice(-8)}
   const rec=!G.dnf&&wpm>SV.best;if(rec){tags.push(`<span class="tag gold">${SV.best?`New record · was ${SV.best} wpm`:'First record set'}</span>`);SV.best=wpm}
   $('#rW').parentElement.classList.toggle('rec',rec);
+  REPLAY=G.trail&&G.trail.length>4&&G.cast?{trail:G.trail,cast:G.cast,lines:G.lines,mode:G.mode,place,dnf:!!G.dnf,time:G.t,wpm}:null;$('#rReplay').hidden=!REPLAY;
   if(G.mode==='daily'&&!G.practice){const k=dayKey();SV.dstreak=SV.dlast===yesterKey()?SV.dstreak+1:SV.dlast===k?SV.dstreak:1;SV.dlast=k;
     SV.daily={day:k,no:dayNum(),title:dailyStory().title,wpm,acc:a,t:+G.t.toFixed(1),place};tags.push(`<span class="tag">${SV.dstreak} day streak</span>`)}
   if(G.mode==='daily'&&G.practice)tags.push('<span class="tag gray">Practice, not counted</span>');
@@ -647,6 +660,79 @@ function showResults(){if(!G)return;ME.el&&ME.el.classList.remove('won');
   else if(G.mode==='daily'){main.textContent='Share';main.onclick=shareDaily;back.onclick=goHome}
   else{main.textContent='Race again';main.onclick=()=>startFlow('quick');back.onclick=goHome}
   $('#race').classList.add('off');show('results')}
+// ---------- race replay video: the whole race at double speed, drawn fresh on a tall canvas ----------
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const svgImg=svg=>loadImg(URL.createObjectURL(new Blob([svg.includes('xmlns=')?svg:svg.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ')],{type:'image/svg+xml'})));
+async function makeReplay(R){
+  const cv=$('#rpCv'),x=cv.getContext('2d'),W=1080,H=1920,FPS=30;
+  try{await document.fonts.load('800 60px Nunito');await document.fonts.load('600 40px Nunito')}catch(e){}
+  const F=(w,px)=>`${w} ${px}px Nunito, system-ui, sans-serif`;
+  // the track card, laid out the same way the race screen lays it out
+  const TX=40,TY=330,TW=1000,TH=900,meW=Math.min(TH*.44,TW*.28),oW=meW*.6,start=Math.max(meW*.9,TW*.22),fin=TW-30;
+  const bg=await svgImg(scene(TW,TH,{horizon:.2,track:[.27,1.02],lines:[.42,.54,.66,.78,.9],start,fin:fin-4,bunting:.06,seed:11}));
+  const runners=[...R.cast.map(c=>({...c,w:oW*(.72+.42*c.depth),gy:TH*(.37+.6*c.depth)})).sort((a,b)=>a.depth-b.depth),{id:'me',seed:SV.seed,me:true,w:oW*1.3,gy:TH*.66}];
+  for(const r of runners){try{r.img=await svgImg(svgOf(r.seed))}catch(e){}}
+  const tr=R.trail,tEnd=tr[tr.length-1][0],SPEED=Math.max(2,tEnd/24),HOLD=2.2;
+  const at=t=>{let i=1;while(i<tr.length&&tr[i][0]<t)i++;const a=tr[Math.max(0,i-1)],b=tr[Math.min(i,tr.length-1)],k=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):1;
+    const o={};for(const id in b[2])o[id]=(a[2][id]??b[2][id])+(b[2][id]-(a[2][id]??b[2][id]))*k;return{me:a[1]+(b[1]-a[1])*k,o}};
+  const text=R.lines.join(' '),starts=[];{let c=0;R.lines.forEach(l=>{starts.push(c);c+=l.length+1})}
+  const mode=R.mode==='daily'?(dailyStory().special?dailyStory().title+' special':'Daily'):R.mode==='online'?'Online race':'Quick race';
+  const rr=(x0,y0,w,h,r)=>{x.beginPath();x.roundRect?x.roundRect(x0,y0,w,h,r):x.rect(x0,y0,w,h)};
+  const wrap=(t,maxW)=>{const ws=t.split(' '),out=[];let cur='';ws.forEach(w=>{const tt=cur?cur+' '+w:w;if(x.measureText(tt).width>maxW&&cur){out.push(cur);cur=w}else cur=tt});if(cur)out.push(cur);return out};
+  function frame(t){const done=t>=tEnd,tt=Math.min(t,tEnd),P=at(tt),Q=at(Math.max(0,tt-.15));
+    x.fillStyle='#F4F5F7';x.fillRect(0,0,W,H);
+    // header
+    x.textAlign='left';x.fillStyle='#7C808A';x.font=F(900,34);x.fillText((mode+' · replay').toUpperCase().split('').join(String.fromCharCode(8202)),TX,150);
+    x.fillStyle='#141414';x.font=F(800,104);x.fillText('tippy taps',TX-4,262);
+    x.textAlign='right';x.fillStyle='#7C808A';x.font=F(800,36);x.fillText(SPEED>2.05?SPEED.toFixed(1)+'x speed':'2x speed',W-TX,262);
+    // track
+    x.save();rr(TX,TY,TW,TH,56);x.clip();x.drawImage(bg,TX,TY,TW,TH);
+    x.strokeStyle='#fff';x.lineWidth=0;
+    let rank=1;const myP=P.me;for(const id in P.o)if(P.o[id]>myP+1e-4)rank++;
+    for(const r of runners){if(!r.img)continue;const p=r.me?P.me:(P.o[r.id]??0),pp=r.me?Q.me:(Q.o[r.id]??0),moving=!done&&p-pp>.0004&&p<1;
+      const bob=moving?-Math.abs(Math.sin(t*16+r.w))*r.w*.05:0,rx0=TX+start-r.w*.78+p*(fin-start),ry0=TY+r.gy-r.w*.93+bob;
+      x.drawImage(r.img,rx0,ry0,r.w,r.w);
+      if(r.me){const label=done&&!R.dnf?sfx(R.place)+' place':'You · '+sfx(rank);x.font=F(900,40);const lw=x.measureText(label).width+44,lx=Math.max(TX+12,Math.min(TX+TW-lw-12,rx0+r.w/2-lw/2)),ly=ry0-78;
+        x.fillStyle='#141414';rr(lx,ly,lw,64,32);x.fill();x.beginPath();const cx=rx0+r.w/2;x.moveTo(cx-14,ly+62);x.lineTo(cx+14,ly+62);x.lineTo(cx,ly+80);x.fill();
+        x.fillStyle='#fff';x.textAlign='left';x.fillText(label,lx+22,ly+46)}}
+    x.restore();
+    // what you were typing
+    const BY=TY+TH+40,BH=420;x.fillStyle='#FFFFFF';rr(TX,BY,TW,BH,44);x.fill();
+    const chars=Math.round(Math.min(1,P.me)*text.length);let li=0;for(let i=0;i<starts.length;i++)if(starts[i]<=chars)li=i;
+    const L=R.lines[li]||'',typed=Math.max(0,Math.min(L.length,chars-starts[li]));
+    x.textAlign='left';x.font=F(700,34);x.fillStyle='#7C808A';x.fillText(done?(R.dnf?'Out of time':'Finished in '+R.time.toFixed(1)+'s · '+R.wpm+' wpm'):'line '+(li+1)+' of '+R.lines.length,TX+48,BY+76);
+    x.font=F(900,64);const rows=wrap(L,TW-96);let k=0,yy=BY+168;
+    rows.forEach(row=>{const a=Math.max(0,Math.min(row.length,typed-k)),aw=x.measureText(row.slice(0,a)).width;x.fillStyle='#141414';x.fillText(row.slice(0,a),TX+48,yy);x.fillStyle='#C2C6CE';x.fillText(row.slice(a),TX+48+aw,yy);k+=row.length+1;yy+=82});
+    const nx=R.lines[li+1];if(nx&&!done){x.font=F(700,42);x.fillStyle='#B5B9C2';x.fillText(wrap(nx,TW-96)[0],TX+48,Math.min(BY+BH-40,yy+16))}
+    // the finish: your place and the dry line over the track
+    if(done){const k2=Math.min(1,(t-tEnd)/.35),sc=.6+.4*k2+Math.sin(k2*Math.PI)*.08;x.save();x.globalAlpha=k2;x.translate(W/2,TY+250);x.scale(sc,sc);
+      const big=R.dnf?'Out of time':sfx(R.place)+' place';x.font=F(900,120);const bw=x.measureText(big).width+90;x.fillStyle='#141414';rr(-bw/2,-110,bw,160,80);x.fill();x.fillStyle='#FFFBF0';x.textAlign='center';x.fillText(big,0,12);x.restore()}
+    x.textAlign='center';x.fillStyle='#7C808A';x.font=F(700,32);x.fillText('terekim.github.io/sandbox/experiments/tippy-taps',W/2,H-70)}
+  frame(0);
+  if(!cv.captureStream||!window.MediaRecorder)throw new Error('norec');
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'],mime=types.find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const stream=cv.captureStream(FPS),rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5e6}:{}),chunks=[];
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const stopped=new Promise(ok=>rec.onstop=ok);rec.start(200);
+  const dur=tEnd/SPEED+HOLD,t0=performance.now();
+  await new Promise(ok=>{function step(nw){const e=(nw-t0)/1000;frame(Math.min(e*SPEED,tEnd)+Math.max(0,e-tEnd/SPEED));$('#rpMsg').textContent=`Filming your replay… ${Math.min(100,Math.round(e/dur*100))}%`;if(e<dur)requestAnimationFrame(step);else ok()}requestAnimationFrame(step)});
+  rec.stop();await stopped;stream.getTracks().forEach(t=>t.stop());
+  return new Blob(chunks,{type:(mime||'video/webm').split(';')[0]})}
+let REPLAY=null;
+function closeReplay(){const v=$('#rpVid');v.pause();v.removeAttribute('src');$('#rp').hidden=true;$('#rpSave').hidden=true;$('#rpDl').hidden=true;$('#rpVid').hidden=true;$('#rpCv').hidden=false}
+$('#rpClose').onclick=closeReplay;
+$('#rReplay').onclick=async()=>{if(!REPLAY||REPLAY.busy)return;REPLAY.busy=true;const btn=$('#rReplay');
+  $('#rp').hidden=false;$('#rpCv').hidden=false;$('#rpVid').hidden=true;$('#rpSave').hidden=true;$('#rpDl').hidden=true;$('#rpMsg').textContent='Filming your replay…';
+  try{const blob=await makeReplay(REPLAY),ext=blob.type.includes('mp4')?'mp4':'webm',file=new File([blob],'tippy-taps-replay.'+ext,{type:blob.type}),url=URL.createObjectURL(blob);
+    const v=$('#rpVid');v.src=url;v.hidden=false;$('#rpCv').hidden=true;try{v.play()}catch(e){}
+    const dl=$('#rpDl');dl.href=url;dl.download='tippy-taps-replay.'+ext;
+    // the share sheet needs a fresh tap, so it hangs off its own button
+    const canShare=!!navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}));
+    if(canShare){$('#rpSave').hidden=false;$('#rpMsg').textContent='Tap Save video, then choose Save Video or where to share it.';
+      $('#rpSave').onclick=async()=>{try{await navigator.share({files:[file],title:NAME})}catch(e){if(e.name!=='AbortError'){dl.hidden=false;$('#rpMsg').textContent='The share sheet did not open. Save it to your files instead.'}}}}
+    else{dl.hidden=false;$('#rpMsg').textContent='Save the video, then post it wherever you like.'}
+  }catch(e){$('#rpMsg').textContent='This browser cannot record video. Try Safari or Chrome.'}
+  REPLAY.busy=false};
+
 function confettiRain(place){const h=$('.res-hero');if(!h)return;const W=h.clientWidth,H=h.clientHeight,n=place===1?42:26;
   for(let i=0;i<n;i++){const sz=6+Math.random()*7,e=document.createElement('div');e.className='rain';e.style.cssText=`left:${(Math.random()*W).toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px`;
     e.innerHTML=SHAPES[i%3](FLAGS[(Math.random()*FLAGS.length)|0]);h.appendChild(e);const dx=(Math.random()-.5)*60,rot=(Math.random()-.5)*900;
@@ -777,5 +863,10 @@ addEventListener('scroll',()=>{if(scrollX||scrollY)scrollTo(0,0)});
 $('#race').addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 window.__P={get G(){return G},get SIM(){return SIM},startFlow,press,dailyStory,NET,LEAGUE};
 </script>
+<div id="rp" hidden><div class="rp-card">
+  <canvas id="rpCv" width="1080" height="1920"></canvas><video id="rpVid" playsinline loop muted autoplay hidden></video>
+  <p id="rpMsg">Filming your replay…</p>
+  <button class="btn primary" id="rpSave" hidden>Save video</button><a class="btn soft" id="rpDl" hidden download="tippy-taps-replay">Save to files</a>
+  <button class="link" id="rpClose">Close</button></div></div>
 </body>
 </html>

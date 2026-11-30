@@ -233,7 +233,7 @@ svg{overflow:visible}
     <button class="shuffle" id="newCrit"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.4" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="8.5" cy="8.5" r="1.3" fill="#141414"/><circle cx="15.5" cy="15.5" r="1.3" fill="#141414"/><circle cx="12" cy="12" r="1.3" fill="#141414"/></svg>Shuffle</button></div>
   <div class="modes">
     <button class="btn primary" id="bQuick">Quick race <kbd>Enter</kbd></button>
-    <button class="btn soft" id="bDaily"><span>Daily<small id="dailyNote">today's story</small></span></button>
+    <button class="btn soft" id="bDaily"><span>Daily<small id="dailyNote">new every day</small></span></button>
     <button class="btn soft" id="bOnline"><span>Online<small id="onlineNote">race real people</small></span></button>
   </div>
   <div class="foot" id="foot"></div>
@@ -339,7 +339,6 @@ const COARSE=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0
 // two leagues: thumbs on a touch screen, or fingers on a real keyboard. Online lobbies never mix them.
 // a tablet with a trackpad or mouse attached counts as a keyboard. ?phone or ?keys forces one for testing
 const LEAGUE=/[?&]keys\b/.test(location.search)?'keys':/[?&]phone\b/.test(location.search)?'phone':(COARSE&&!matchMedia('(any-pointer:fine)').matches?'phone':'keys');
-$('#onlineNote').textContent=LEAGUE==='phone'?'race other phones':'race other keyboards';
 let TALL=innerHeight,TW=innerWidth;addEventListener('resize',()=>{if(innerWidth===TW)TALL=Math.max(TALL,innerHeight);else{TW=innerWidth;TALL=innerHeight}});
 function kbCover(){const vv=window.visualViewport;if(vv&&innerHeight-vv.height>80)return 0;if(innerHeight<TALL*.75)return 0;
   return COARSE&&innerWidth<700&&document.activeElement===$('#inp')?Math.round(innerHeight*.45):0}
@@ -359,7 +358,7 @@ function drawStart(){ensureMe();
   $('#meEye').textContent=SV.raced?'your critter':'meet your critter';
   const st=$('#stage');paintScene('#startScene',st.clientWidth,st.clientHeight,{horizon:.5,track:[.7,.97],lines:[.835],bunting:.1,seed:3});
   const done=SV.daily&&SV.daily.day===dayKey();
-  {const ds=dailyStory();$('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:ds.special?`${ds.title} special`:ds.fact?"today's fact":"today's story";$('#bDaily').classList.toggle('special',!!ds.special&&!done)}
+  {const ds=dailyStory();$('#dailyNote').textContent=done?`done · ${SV.daily.wpm} wpm`:ds.special?`${ds.title} special`:'new every day';$('#bDaily').classList.toggle('special',!!ds.special&&!done)}
   $('#best').innerHTML=SV.best?`best<br><b style="font-size:18px;color:#141414">${SV.best} wpm</b>`:'';
   $('#foot').textContent=SV.dstreak&&(SV.dlast===dayKey()||SV.dlast===yesterKey())?`${SV.dstreak} day streak`:''}
 // shuffle: the old critter crouches and pops away, the new one springs up out of a puff of dust

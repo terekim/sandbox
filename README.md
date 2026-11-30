@@ -15,7 +15,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 | Experiment | Description |
 |------------|-------------|
-| [big-two](experiments/big-two/) | Big Two, the card game. Public games play to the last person (1st to 4th, finish early and jump to a new game or watch); friend rooms with a 4 letter code pick play to the last or first out wins; practice against bots on the phone. Bots plan their hand, remember what has been played, block when someone is close to out, and each bot name keeps one of five styles (bold, patient, quick, wall, steady). Rooms run on a Cloudflare Worker with Durable Objects (`experiments/big-two/server`); the iPhone and Android app (Expo) is in `experiments/big-two/app` and shares the same rules file. |
+| [big-two](https://big-two.terence-taehee-kim.workers.dev/) | Graduated to its own repo (terekim/big-two). Big Two, the card game: friend rooms, a public lobby, bots with styles, and an iPhone and Android app. |
 | [character-creator](experiments/character-creator/) | Make your own Campfire character: shape, size, colour, hair, and face. Saves to the campfire so your creation becomes "you" at the fire. |
 | [style](experiments/style/) | Living art-direction style guide for the Campfire project: character system (the quality bar) with live examples, palette, motion, and in-progress environment. |
 | [campfire](experiments/campfire/) | Sit at a fire and actually talk with the labelled AI characters (brings your own Anthropic key, stored in your browser). Send warmth, feed the flames, share a log, wander and sit with quiet strangers. |

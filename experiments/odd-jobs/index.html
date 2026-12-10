@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Odd Jobs</title>
+<meta name="description" content="A shift of tiny jobs, four seconds each. Figure each one out fast. Works offline.">
+<meta name="theme-color" content="#5cbcff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Odd Jobs">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+@font-face{font-family:"Bagel";src:url(fonts/bagel-fat-one.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Rubik";src:url(fonts/rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{--ink:#1e1a24;--paper:#fff4e0;--sky:#5cbcff;--red:#ff5a3c;--yellow:#ffd23f;--green:#3ccf8e;--grape:#8b5cf6;
+  --disp:"Bagel","Arial Rounded MT Bold",system-ui,sans-serif;--ui:"Rubik",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:var(--sky);font-family:var(--ui);color:var(--ink);overscroll-behavior:none}
+body{touch-action:none}
+#cv{position:fixed;inset:0;display:block;touch-action:none}
+#safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+
+.screen{position:fixed;inset:0;display:none;z-index:5}
+.screen.show{display:flex}
+
+/* chunky buttons */
+.btn{font-family:var(--disp);font-size:24px;line-height:1;background:#fff;color:var(--ink);border:4px solid var(--ink);border-radius:20px;
+  padding:16px 22px 18px;box-shadow:0 6px 0 var(--ink);transition:transform .06s,box-shadow .06s;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+.btn.big{font-size:40px;padding:20px 0 24px;width:100%;background:var(--red);color:#fff;border-radius:26px;
+  -webkit-text-stroke:2px var(--ink);paint-order:stroke fill;letter-spacing:.5px}
+.btn.icon{width:64px;padding:0;height:64px;flex:none}
+.btn .count{font-family:var(--ui);font-weight:800;font-size:17px;background:var(--ink);color:#fff;border-radius:99px;padding:5px 10px 6px}
+.btn svg{width:30px;height:30px}
+#sound .x{display:none}
+#sound.off .x{display:block}
+#sound.off .w{display:none}
+
+/* menu */
+#menu{align-items:flex-end;justify-content:center;pointer-events:none}
+.menu-bottom{width:min(420px,100%);padding:0 22px calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-direction:column;gap:14px;pointer-events:auto}
+.menu-bottom .row{display:flex;gap:12px}
+.menu-bottom .row .btn:first-child{flex:1}
+.meta{text-align:center;font-weight:700;font-size:15px;color:#fff;text-shadow:0 2px 0 rgba(30,26,36,.35)}
+
+/* jobs */
+#jobs{flex-direction:column;background:var(--paper);overflow:hidden}
+.jobs-top{display:flex;align-items:center;gap:14px;padding:calc(env(safe-area-inset-top) + 14px) 18px 14px;border-bottom:4px solid var(--ink);background:var(--yellow)}
+.jobs-top h1{font-family:var(--disp);font-weight:400;font-size:34px;line-height:1;-webkit-text-stroke:0}
+.jobs-top .sub{font-weight:700;font-size:14px;opacity:.75;margin-top:4px}
+.jobs-top .btn{padding:10px 14px 12px;font-size:20px;border-radius:16px;box-shadow:0 4px 0 var(--ink)}
+.jobs-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:20px 16px calc(env(safe-area-inset-bottom) + 30px)}
+.jobs-note{max-width:820px;margin:0 auto 16px;font-weight:600;font-size:14px;opacity:.7}
+#jobGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px;max-width:820px;margin:0 auto}
+.job{display:flex;flex-direction:column;align-items:stretch;text-align:center;transform:rotate(var(--tilt));transition:transform .08s}
+.job:active{transform:rotate(var(--tilt)) scale(.95)}
+.job canvas,.job .q{width:100%;aspect-ratio:3/4;border:4px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);background:#fff;display:block}
+.job .q{display:flex;align-items:center;justify-content:center;background:#3a3442;color:#8f879c;font-family:var(--disp);font-size:44px}
+.jl{font-family:var(--disp);font-size:17px;margin-top:10px;line-height:1.05}
+.jm{font-size:12px;font-weight:700;opacity:.6;margin-top:3px}
+.job.locked .jl{opacity:.35}
+.job.locked{cursor:default}
+
+/* game over */
+#over{align-items:flex-end;justify-content:center;pointer-events:none}
+.over-card{pointer-events:auto;width:min(420px,100%);margin:0 16px calc(env(safe-area-inset-bottom) + 18px);background:#fff;border:4px solid var(--ink);border-radius:28px;
+  box-shadow:0 8px 0 var(--ink);padding:22px 20px 20px;text-align:center;animation:rise .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes rise{from{transform:translateY(120%)}to{transform:none}}
+.over-num{font-family:var(--disp);font-size:84px;line-height:.9}
+.over-label{font-weight:800;font-size:16px;margin-top:6px;opacity:.7}
+.over-best{display:inline-block;margin-top:12px;font-weight:800;font-size:15px;padding:6px 12px;border-radius:99px;background:#efe8dc}
+.over-best.new{background:var(--yellow);border:3px solid var(--ink)}
+.over-lines{margin:14px 0 4px;font-weight:700;font-size:15px;display:flex;flex-direction:column;gap:6px}
+.over-lines .k{opacity:.55;margin-right:6px}
+.over-lines b{font-family:var(--disp);font-weight:400}
+.over-btns{display:flex;gap:12px;margin-top:16px}
+.over-btns .btn{flex:1;font-size:26px}
+.over-btns .btn.go{background:var(--red);color:#fff;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill}
+
+/* pause */
+#pauseBtn{position:fixed;z-index:4;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:46px;height:46px;border-radius:14px;
+  background:rgba(30,26,36,.28);display:none;align-items:center;justify-content:center}
+#pauseBtn.show{display:flex}
+#pauseBtn i{display:block;width:6px;height:18px;background:#fff;border-radius:3px;margin:0 3px}
+#pause{align-items:center;justify-content:center;background:rgba(30,26,36,.6);z-index:6}
+.pause-card{width:min(320px,86vw);background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:24px 20px 20px;text-align:center}
+.pause-card h2{font-family:var(--disp);font-weight:400;font-size:40px;margin-bottom:18px}
+.pause-card .btn{width:100%;margin-top:12px}
+.pause-card .btn.go{background:var(--green)}
+
+@media (min-width:700px) and (min-height:600px){
+  .btn.big{font-size:44px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="safe"></div>
+
+<div id="menu" class="screen">
+  <div class="menu-bottom">
+    <button id="play" class="btn big">PLAY</button>
+    <div class="row">
+      <button id="jobsBtn" class="btn">JOBS <span id="jobsCount" class="count">0/0</span></button>
+      <button id="sound" class="btn icon" aria-label="Sound">
+        <svg viewBox="0 0 32 32" fill="none" stroke="#1e1a24" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h5l7-6v20l-7-6H5z" fill="#1e1a24"/>
+          <path class="w" d="M21 11c2 1.6 2 8.4 0 10M25 7.5c4 3.5 4 13.5 0 17"/>
+          <path class="x" d="M21 12l7 8M28 12l-7 8"/>
+        </svg>
+      </button>
+    </div>
+    <div id="bestLine" class="meta"></div>
+  </div>
+</div>
+
+<div id="jobs" class="screen">
+  <div class="jobs-top">
+    <button id="jobsBack" class="btn" aria-label="Back">BACK</button>
+    <div><h1>JOBS</h1><div id="jobsHead" class="sub"></div></div>
+  </div>
+  <div class="jobs-scroll">
+    <p class="jobs-note">New jobs turn up on shifts. Tap one you found to practice it.</p>
+    <div id="jobGrid"></div>
+  </div>
+</div>
+
+<div id="over" class="screen">
+  <div class="over-card">
+    <div id="overNum" class="over-num">0</div>
+    <div id="overLabel" class="over-label">jobs done</div>
+    <div id="overBest" class="over-best">Best 0</div>
+    <div class="over-lines">
+      <div id="overStrawRow"><span class="k">Last straw</span><b id="overStraw"></b></div>
+      <div id="overNew"></div>
+    </div>
+    <div class="over-btns">
+      <button id="overMenu" class="btn">MENU</button>
+      <button id="overAgain" class="btn go">AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="screen">
+  <div class="pause-card">
+    <h2>PAUSED</h2>
+    <button id="resume" class="btn go">KEEP GOING</button>
+    <button id="quit" class="btn">QUIT</button>
+  </div>
+</div>
+<button id="pauseBtn" aria-label="Pause"><i></i><i></i></button>
+
+<script src="js/ink.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/games-core.js"></script>
+<script src="js/games-a.js"></script>
+<script src="js/games-b.js"></script>
+<script src="js/games-c.js"></script>
+<script>OJ.boot();</script>
+</body>
+</html>

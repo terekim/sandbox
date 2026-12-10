@@ -15,6 +15,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 | Experiment | Description |
 |------------|-------------|
+| [odd-jobs](experiments/odd-jobs/) | A shift of tiny jobs, about four seconds each, picked at random from a growing library. Figure each one out fast, keep your coffee, find every job. Fully offline, installable. |
 | [big-two](https://big-two.terence-taehee-kim.workers.dev/) | Graduated to its own repo (terekim/big-two). Big Two, the card game: friend rooms, a public lobby, bots with styles, and an iPhone and Android app. |
 | [character-creator](experiments/character-creator/) | Make your own Campfire character: shape, size, colour, hair, and face. Saves to the campfire so your creation becomes "you" at the fire. |
 | [style](experiments/style/) | Living art-direction style guide for the Campfire project: character system (the quality bar) with live examples, palette, motion, and in-progress environment. |

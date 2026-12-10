@@ -1,0 +1,16 @@
+{
+  "name": "Odd Jobs",
+  "short_name": "Odd Jobs",
+  "description": "A shift of tiny jobs, four seconds each. Figure each one out fast.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#5cbcff",
+  "theme_color": "#5cbcff",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

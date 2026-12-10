@@ -4,7 +4,7 @@ const VERSION = 'oddjobs-1';
 const FILES = [
   './', './index.html', './manifest.json',
   './js/ink.js', './js/audio.js', './js/engine.js',
-  './js/games-core.js', './js/games-a.js', './js/games-b.js', './js/games-c.js',
+  './js/games-core.js', './js/games-a.js', './js/games-b.js', './js/games-c.js', './js/games-boss.js',
   './fonts/bagel-fat-one.woff2', './fonts/rubik.woff2',
   './img/icon-180.png', './img/icon-192.png', './img/icon-512.png'
 ];

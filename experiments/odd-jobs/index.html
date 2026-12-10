@@ -64,6 +64,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 .jl{font-family:var(--disp);font-size:17px;margin-top:10px;line-height:1.05}
 .jm{font-size:12px;font-weight:700;opacity:.6;margin-top:3px}
 .job.locked .jl{opacity:.35}
+.job.boss canvas,.job.boss .q{border-color:#e0262b;box-shadow:0 5px 0 #e0262b}
+.job.boss .q{background:#5a2330;color:#ff8a8f}
+.job.boss .jl::after{content:" BOSS";font-family:var(--ui);font-weight:800;font-size:10px;color:#fff;background:#e0262b;border-radius:6px;padding:2px 5px;vertical-align:3px;margin-left:4px}
 .job.locked{cursor:default}
 
 /* game over */
@@ -162,6 +165,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 <script src="js/games-a.js"></script>
 <script src="js/games-b.js"></script>
 <script src="js/games-c.js"></script>
+<script src="js/games-boss.js"></script>
 <script>OJ.boot();</script>
 </body>
 </html>

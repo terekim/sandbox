@@ -62,7 +62,7 @@ const OJ = (() => {
   const S = {
     phase: 'boot', t: 0, mode: 'shift', score: 0, lives: 4, maxLives: 4, speed: 1, level: 1,
     bag: [], last: null, run: null, prev: null, between: null, music: null, paused: false,
-    practiceId: null, newFound: 0, lastStraw: null, force: {}, shown: { score: 0, lives: 4 }
+    practiceId: null, newFound: 0, tier: 0, bossSeed: 0, lastStraw: null, force: {}, shown: { score: 0, lives: 4 }
   };
   let rt = 0; // real clock (seconds)
 
@@ -70,18 +70,29 @@ const OJ = (() => {
     if (S.force.lvl || S.force.spd) return { level: S.force.lvl || 1, speed: S.force.spd || 1 };
     if (S.mode === 'practice') {
       const level = Math.min(3, 1 + Math.floor(score / 5));
-      return { level, speed: Math.min(2, 1 + 0.09 * (score % 5) + (level - 1) * 0.1) };
+      return { level, tier: level - 1, speed: Math.min(2, 1 + 0.09 * (score % 5) + (level - 1) * 0.1) };
     }
-    const level = score < 12 ? 1 : score < 26 ? 2 : 3;
-    const base = level === 1 ? 0 : level === 2 ? 12 : 26;
+    // a promotion at 12 jobs, then every 14 after that; each one starts a little faster
+    const tier = score < 12 ? 0 : 1 + Math.floor((score - 12) / 14);
+    const level = Math.min(3, 1 + tier);
+    const base = tier === 0 ? 0 : 12 + (tier - 1) * 14;
     const steps = Math.floor((score - base) / 4);
-    return { level, speed: Math.min(2.2, 1 + (level - 1) * 0.12 + steps * 0.1) };
+    return { level, tier, speed: Math.min(2.3, 1 + tier * 0.12 + steps * 0.1) };
   }
+  // the job before each promotion is a boss job
+  function bossDue(score) { return S.mode === 'shift' && !S.force.lvl && (score === 11 || (score >= 25 && (score - 25) % 14 === 0)); }
 
   function nextSpec() {
     if (S.mode === 'practice') return BY[S.practiceId];
+    if (bossDue(S.score)) {
+      const bosses = LIST.filter(s => s.boss);
+      if (bosses.length) {
+        const tier = S.score < 12 ? 0 : 1 + Math.floor((S.score - 12) / 14);
+        return bosses[(tier + S.bossSeed) % bosses.length];
+      }
+    }
     if (!S.bag.length) {
-      const ids = shuffle(LIST.filter(s => s.weight >= 1 || Math.random() < s.weight).map(s => s.id));
+      const ids = shuffle(LIST.filter(s => !s.boss && (s.weight >= 1 || Math.random() < s.weight)).map(s => s.id));
       if (ids[0] === S.last && ids.length > 1) { const t = ids[0]; ids[0] = ids[1]; ids[1] = t; }
       S.bag = ids;
     }
@@ -178,8 +189,13 @@ const OJ = (() => {
     S.practiceId = practiceId || null;
     S.maxLives = S.mode === 'practice' ? 3 : 4;
     S.score = 0; S.lives = S.maxLives; S.bag = []; S.last = null; S.newFound = 0; S.lastStraw = null; S.prev = null;
-    const d = diffFor(0); S.level = d.level; S.speed = d.speed;
+    const d = diffFor(0); S.level = d.level; S.speed = d.speed; S.tier = 0; S.bossSeed = randi(0, 9);
     S.shown.score = 0; S.shown.lives = S.maxLives;
+    // a very first shift opens with an easy, obvious job
+    if (S.mode === 'shift' && !save.shifts) {
+      const easy = ['swat', 'pump', 'feed', 'pop'].filter(id => BY[id]);
+      if (easy.length) S.bag = [pick(easy)];
+    }
     showScreen(null);
     startBetween(true);
   }
@@ -188,8 +204,12 @@ const OJ = (() => {
     const d = diffFor(S.score);
     const final = S.lives <= 0;
     let banner = null;
-    if (!first && !final) banner = d.level > S.level ? 'harder' : d.speed > S.speed + 0.001 ? 'faster' : null;
-    S.level = d.level; S.speed = d.speed;
+    if (!first && !final) {
+      if (bossDue(S.score)) banner = 'boss';
+      else if (d.tier > S.tier) banner = 'promoted';
+      else if (d.speed > S.speed + 0.001) banner = 'faster';
+    }
+    S.level = d.level; S.speed = d.speed; S.tier = d.tier || 0;
     const bpm = BPM * S.speed, beat = 60 / bpm;
     const beats = first ? 4 : final ? 6 : banner ? 10 : 6;
     S.between = { beat, beats, first, final, banner, result, fired: {} };
@@ -198,7 +218,7 @@ const OJ = (() => {
     else if (final) { Sfx.jingle('lose', bpm); Sfx.jingle('over', bpm, 2.6 * beat); }
     else {
       Sfx.jingle(result === 'win' ? 'win' : 'lose', bpm);
-      if (banner) Sfx.jingle(banner, bpm, 4 * beat);
+      if (banner) Sfx.jingle(banner === 'boss' ? 'harder' : 'faster', bpm, 4 * beat);
       Sfx.jingle('ready', bpm, (beats - 2) * beat);
     }
     setPauseBtn(true);
@@ -449,14 +469,15 @@ const OJ = (() => {
 
   function drawBanner(text, col, k) {
     const c = cx, e = ease.back(clamp(k, 0, 1));
-    const s = lerp(2.6, 1, e);
+    const s = lerp(2.6, 1, e) * 0.86;
     c.save();
     c.translate(W / 2, H * 0.44); c.rotate(-0.07); c.scale(s, s);
     c.globalAlpha = clamp(k * 3, 0, 1);
     Ink.poly([-330, -40, -390, -60, -360, 0, -390, 60, -300, 50], Ink.shade(col, -0.25), { lw: 8 });
     Ink.poly([330, -40, 390, -60, 360, 0, 390, 60, 300, 50], Ink.shade(col, -0.25), { lw: 8 });
     Ink.rect(-320, -82, 640, 164, col, { r: 16, lw: 10, shade: [0, 12] });
-    Ink.text(text, 0, 6, 118, C.white, { lw: 18 });
+    const ts = Math.min(118, 118 * 560 / Ink.measure(text, 118));
+    Ink.text(text, 0, 6, ts, C.white, { lw: ts * 0.15 });
     c.restore();
   }
 
@@ -506,7 +527,8 @@ const OJ = (() => {
       const k = (S.t - B.bannerT) / 0.3, endK = (bt - 8.2) / 0.6;
       if (endK < 1) {
         cx.save(); if (endK > 0) cx.globalAlpha = 1 - endK;
-        drawBanner(B.banner === 'harder' ? 'HARDER' : 'FASTER', B.banner === 'harder' ? C.grape : C.orange, k);
+        const BN = { boss: ['BOSS JOB', C.red], promoted: ['PROMOTED', C.green], faster: ['FASTER', C.orange] }[B.banner];
+        drawBanner(BN[0], BN[1], k);
         cx.restore();
         if (!B.fired.bslam && k >= 0.7) { B.fired.bslam = true; Sfx.play('slam'); }
       }
@@ -516,6 +538,7 @@ const OJ = (() => {
     if (B.first) mood = bt > B.beats - 2 ? 'ready' : 'happy';
     else if (B.final) mood = bt > 2.6 ? 'dead' : 'sad';
     else if (bt > B.beats - 2) mood = 'ready';
+    else if (B.banner === 'boss' && bt >= 4) mood = 'sad';
     else mood = B.result === 'win' ? 'happy' : 'sad';
     const my = Math.min(view.y + view.h - safeB - 70, H * 0.86);
     drawTemp(W / 2, my, 1.05, mood, bt, { squint: B.result === 'win' && bt < 2 });
@@ -821,7 +844,7 @@ const OJ = (() => {
     LIST.forEach((s, i) => {
       const seen = !!save.seen[s.id];
       const b = document.createElement('button');
-      b.className = 'job' + (seen ? '' : ' locked');
+      b.className = 'job' + (seen ? '' : ' locked') + (s.boss ? ' boss' : '');
       b.style.setProperty('--tilt', ((Ink.hash(i * 31 + 7)) * 4).toFixed(2) + 'deg');
       if (seen) {
         const t = thumbs[s.id];
@@ -836,9 +859,9 @@ const OJ = (() => {
         b.appendChild(meta);
         b.addEventListener('click', () => { Sfx.unlock(); Sfx.play('tap'); startShift('practice', s.id); });
       } else {
-        const q = document.createElement('div'); q.className = 'q'; q.textContent = '?'; b.appendChild(q);
+        const q = document.createElement('div'); q.className = 'q'; q.textContent = s.boss ? '!' : '?'; b.appendChild(q);
         const lab = document.createElement('div'); lab.className = 'jl'; lab.textContent = '???'; b.appendChild(lab);
-        const meta = document.createElement('div'); meta.className = 'jm'; meta.textContent = 'Find it on a shift'; b.appendChild(meta);
+        const meta = document.createElement('div'); meta.className = 'jm'; meta.textContent = s.boss ? 'A boss job' : 'Find it on a shift'; b.appendChild(meta);
         b.disabled = true;
       }
       grid.appendChild(b);

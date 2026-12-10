@@ -12,8 +12,8 @@ const Ink = (() => {
     blue: '#3d6cff', grape: '#8b5cf6', pink: '#ff7eb3', brown: '#a5653a', tan: '#e9b77c',
     white: '#ffffff', grey: '#bdb7c7', dark: '#3a3442', skin: '#ffc89a'
   };
-  const DISPLAY = '"Bagel", "Arial Rounded MT Bold", system-ui, sans-serif';
-  const UI = '"Rubik", system-ui, sans-serif';
+  const DISPLAY = '"Anton", Impact, sans-serif';
+  const UI = '"Mono", ui-monospace, monospace';
 
   let c = null, boil = 0, n = 0, frozen = false;
   let amp = 2.4;

@@ -2,56 +2,44 @@
 /*
   Boss jobs. Longer, flagged boss: true. The engine puts one right before each promotion
   (the 12th job, then every 14) and keeps them out of the normal shuffle.
+  Both are printed in the boss's own inks, black and red, and star the boss from the cast.
 */
 (() => {
   const C = Ink.C;
   const I = Ink;
-  const SUIT = '#2f3a5c', SKIN = '#b9a6d6';
-
-  // The boss: one character for every boss job. y is the bottom of the body.
-  function drawBoss(x, y, s, mood, talk, t) {
-    const c = I.ctx();
-    c.save(); c.translate(x, y); c.scale(s, s);
-    const bob = Math.sin(t * 2) * 3;
-    // body in a suit
-    I.rect(-150, -170 + bob, 300, 190, SUIT, { r: 70, lw: 9 });
-    I.poly([-40, -170 + bob, 40, -170 + bob, 0, -80 + bob], C.white, { lw: 6 });
-    I.poly([-12, -160 + bob, 12, -160 + bob, 18, -100 + bob, 0, -84 + bob, -18, -100 + bob], C.red, { lw: 5 });
-    // head
-    const hy = -270 + bob;
-    I.ellipse(0, hy, 130, 120, SKIN, { lw: 9 });
-    I.gloss(0, hy - 10, 125, 0.4);
-    I.path([-30, hy - 118, -36, hy - 146, -20, hy - 160], { lw: 6 });
-    I.path([0, hy - 120, 4, hy - 156], { lw: 6 });
-    I.path([30, hy - 118, 40, hy - 150, 56, hy - 156], { lw: 6 });
-    // eyes and brows
-    const ang = mood === 'happy' ? -0.15 : mood === 'mad' ? 0.35 : 0.18;
-    if (mood === 'happy') { I.happyEye(-46, hy - 24, 22); I.happyEye(46, hy - 24, 22); }
-    else { I.eye(-46, hy - 24, 22, 0, 1, { dir: true }); I.eye(46, hy - 24, 22, 0, 1, { dir: true }); }
-    c.save(); c.translate(-46, hy - 62); c.rotate(ang); I.rect(-36, -10, 72, 20, '#e8e4ef', { r: 10, lw: 6 }); c.restore();
-    c.save(); c.translate(46, hy - 62); c.rotate(-ang); I.rect(-36, -10, 72, 20, '#e8e4ef', { r: 10, lw: 6 }); c.restore();
-    // mustache and mouth
-    const mo = talk ? 10 + Math.abs(Math.sin(t * 22)) * 18 : 0;
-    if (mood === 'happy') I.arc(0, hy + 40, 30, 0.2, Math.PI - 0.2, { lw: 7 });
-    else if (mo > 2) I.ellipse(0, hy + 56, 26, mo, '#5c1730', { lw: 6 });
-    else I.line(-24, hy + 60, 24, hy + (mood === 'mad' ? 66 : 60), { lw: 7 });
-    I.poly([-78, hy + 30, -40, hy + 14, 0, hy + 26, 40, hy + 14, 78, hy + 30, 50, hy + 46, 0, hy + 38, -50, hy + 46], '#e8e4ef', { lw: 6, smooth: true });
-    if (mood === 'mad') {
-      I.line(90, hy - 90, 112, hy - 110, { lw: 6, color: C.red }); I.line(100, hy - 70, 128, hy - 80, { lw: 6, color: C.red });
-    }
-    c.restore();
+  const T = Press.tone;
+  const BOSS_INKS = ['black', 'red'];
+  const MONO = '"Mono", ui-monospace, monospace';
+  const DISP = '"Anton", Impact, sans-serif';
+  function label(c, s, x, y, size, fill, font, align) {
+    c.font = size + 'px ' + (font || MONO); c.textAlign = align || 'center'; c.textBaseline = 'alphabetic';
+    c.fillStyle = fill; c.fillText(s, x, y);
+  }
+  // the boss's desk; (x, y) is the middle of its top edge
+  function desk(c, x, y, w, h) {
+    c.fillStyle = T(0.45, 0); c.fillRect(x - w / 2 + 10, y + 10, w, h);
+    c.fillStyle = T(0, 0.75); c.fillRect(x - w / 2, y, w, h);
+    c.fillStyle = T(1, 0); c.fillRect(x - w / 2 - 12, y - 12, w + 24, 18);
+    c.fillStyle = T(1, 0, 0.9);
+    for (let i = 1; i < 4; i++) c.fillRect(x - w / 2 + 18, y + h * i / 4, w - 36, 3);
+    // name plate
+    c.fillStyle = T(0, 0); c.fillRect(x - 92, y + 22, 184, 46);
+    c.strokeStyle = T(1, 0); c.lineWidth = 4; c.strokeRect(x - 92, y + 22, 184, 46);
+    label(c, 'THE BOSS', x, y + 55, 24, T(1, 0));
   }
 
   // ======================================================================
   // SERVE: carry the coffee across the busy office to the boss.
   // ======================================================================
   OJ.def({
-    id: 'serve', verb: 'Serve the boss', hint: 'drag', boss: true, dur: 8, bg: '#c4d2e8', thumbT: 1.6,
+    id: 'serve', verb: 'Serve the boss', hint: 'drag', boss: true, dur: 8, bg: 'p:0,0.14', inks: BOSS_INKS, thumbT: 1.6,
     make(g) {
       const v = g.view;
       const goal = { x: 200, y: 330, w: 320, h: 92 };
       const laneYs = g.level === 1 ? [880, 640] : [900, 730, 560];
       const L = v.x - 90, R = v.x + v.w + 90, span = R - L;
+      const staff = g.shuffle(g.cast.ids({ noBoss: true }));
+      const boss = g.cast.BOSS ? g.cast.puppet(g.cast.BOSS) : null;
       const folks = [];
       laneYs.forEach((y, li) => {
         const dir = li % 2 ? -1 : 1;
@@ -59,34 +47,58 @@
         const sp = [190, 250, 300][g.level - 1] * g.rand(0.85, 1.15);
         const off = g.rand(span);
         for (let i = 0; i < n; i++) {
-          folks.push({ x: L + ((off + i * span / n) % span), y, dir, sp, col: g.pick([C.pink, C.green, C.orange, C.teal, C.sky, C.grape]), ph: g.rand(6), carry: g.pick(['paper', 'phone', 'plant']) });
+          const id = staff.length ? staff[folks.length % staff.length] : null;
+          folks.push({ x: L + ((off + i * span / n) % span), y, dir, sp, ph: g.rand(6), id, p: id ? g.cast.puppet(id) : null });
         }
       });
       const mug = { x: 360, y: 1080, held: false, spilled: false, served: false, tip: 0, sl: 0 };
-      if (g.thumb) { mug.x = 330; mug.y = 780; }
-      let gx = 0, gy = 0, tx = mug.x, ty = mug.y;
+      if (g.thumb) { mug.x = 330; mug.y = 790; }
+      let gx = 0, gy = 0, tx = mug.x, ty = mug.y, said = false;
       const MR = 40;
       function spill() {
         if (g.done) return;
         mug.spilled = true; mug.held = false;
         g.sfx('crash'); g.sfx('splash', 0.05); g.shake(14);
-        g.burst(mug.x, mug.y, { n: 14, kind: 'drop', color: '#6b3a1f', speed: 520, size: 11, grav: 0, drag: 0.02, life: 0.5 });
+        g.burst(mug.x, mug.y, { n: 14, kind: 'drop', color: T(1, 0.6), speed: 520, size: 11, grav: 0, drag: 0.02, life: 0.5 });
         g.lose();
       }
-      function person(f) {
-        const c = I.ctx(), x = f.x, y = f.y;
-        const step = Math.sin(f.ph * 12);
-        I.shadow(x, y + 46, 46);
+      // a cup and saucer, side on; y is the saucer
+      function cup(c, x, y, m) {
         c.save(); c.translate(x, y);
-        I.ellipse(-16, 40 + Math.max(0, step) * -6, 16, 9, C.ink, { lw: 0 });
-        I.ellipse(16, 40 + Math.max(0, -step) * -6, 16, 9, C.ink, { lw: 0 });
-        I.ellipse(0, -10, 50, 54, f.col, { lw: 7 });
-        I.eye(-14 + f.dir * 10, -24, 12, f.dir, 0.2, { dir: true });
-        I.eye(16 + f.dir * 10, -24, 12, f.dir, 0.2, { dir: true });
-        if (f.carry === 'paper') { I.rect(f.dir * 30 - 26, -2, 52, 40, C.white, { lw: 5, rot: 0.1 * f.dir }); }
-        else if (f.carry === 'phone') { I.rect(f.dir * 22 - 12, -30, 24, 40, C.ink, { r: 5, lw: 0 }); }
-        else { I.rect(f.dir * 34 - 16, 4, 32, 30, C.orange, { r: 4, lw: 5 }); I.ellipse(f.dir * 34, -10, 24, 20, C.green, { lw: 5 }); }
+        if (m.spilled) c.rotate(m.tip * 1.5);
+        c.fillStyle = T(0, 0); c.strokeStyle = T(1, 0); c.lineWidth = 6; c.lineJoin = 'round';
+        c.beginPath(); c.ellipse(0, 0, 58, 14, 0, 0, 7); c.fill(); c.stroke();
+        c.lineWidth = 9; c.beginPath(); c.arc(38, -38, 17, -1.4, 1.4); c.stroke();
+        c.lineWidth = 6;
+        c.beginPath(); c.moveTo(-40, -70); c.lineTo(40, -70); c.lineTo(30, -4); c.quadraticCurveTo(0, 6, -30, -4); c.closePath(); c.fill(); c.stroke();
+        c.fillStyle = T(0, 1); c.fillRect(-36, -50, 72, 14);
+        if (!m.spilled) {
+          const sl = Math.sin(g.t * 20) * m.sl * 5;
+          c.fillStyle = T(1, 0.5); c.beginPath(); c.ellipse(sl, -70, 36, 8, sl * 0.02, 0, 7); c.fill();
+        }
         c.restore();
+      }
+      function drawMug(c) {
+        const m = mug;
+        if (m.spilled) { c.fillStyle = T(1, 0.6); c.beginPath(); c.ellipse(m.x + 24, m.y + 14, 80 * m.tip + 10, 26 * m.tip + 6, 0, 0, 7); c.fill(); }
+        if (m.held) { c.fillStyle = T(0.35, 0, 0.8); c.beginPath(); c.ellipse(m.x, m.y + 30, 50, 11, 0, 0, 7); c.fill(); }
+        const lift = m.held ? 22 : 0;
+        cup(c, m.x, m.y + 18 - lift, m);
+        if (!m.spilled && !m.served) {
+          c.strokeStyle = T(0.6, 0, 0.8); c.lineWidth = 5; c.lineCap = 'round';
+          for (let i = 0; i < 2; i++) {
+            const ph = g.t * 3 + i * 2, sx = m.x - 12 + i * 24, sy = m.y - 64 - lift;
+            c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + Math.sin(ph) * 10, sy - 20, sx, sy - 40); c.stroke();
+          }
+        }
+      }
+      function person(c, f) {
+        if (!f.id) return;
+        const d = g.cast.def(f.id);
+        const k = Math.sin(f.ph * 9);
+        const h = 235 + (f.y - 500) * 0.32;
+        c.fillStyle = T(0.4, 0, 0.8); c.beginPath(); c.ellipse(f.x, f.y + 44, 62, 13, 0, 0, 7); c.fill();
+        g.cast.draw(c, f.p, f.x, f.y + 44 - Math.abs(k) * 8, h, { flip: (d.face || 1) !== f.dir, tilt: k * 0.05, shadow: false });
       }
       return {
         update(dt) {
@@ -95,6 +107,13 @@
             f.x += f.dir * f.sp * dt;
             if (f.x > R) f.x -= span;
             if (f.x < L) f.x += span;
+            if (f.p) f.p.update(dt);
+          }
+          if (boss) boss.update(dt);
+          if (g.done && !said && boss) {
+            said = true;
+            if (g.done === 'win') { boss.kick(5); g.speak(boss, { n: 2, pitch: 1.1 }); }
+            else { boss.kick(-7); g.speak(boss, { n: 4, pitch: 0.9, rate: 1.3 }); }
           }
           if (mug.spilled) { mug.tip = Math.min(1, mug.tip + dt * 5); return; }
           if (mug.served) return;
@@ -108,55 +127,44 @@
             if (Math.abs(mug.x - f.x) < MR + 40 && Math.abs(mug.y - (f.y - 4)) < MR + 44) { spill(); return; }
           }
           if (mug.y < goal.y + goal.h + 70 && mug.x > goal.x - 20 && mug.x < goal.x + goal.w + 20) {
-            mug.served = true; mug.held = false; mug.x = goal.x + 240; mug.y = goal.y + 46;
+            mug.served = true; mug.held = false; mug.x = goal.x + 250; mug.y = goal.y - 26;
             g.sfx('coin'); g.sfx('gulp', 0.25);
-            g.burst(360, 200, { n: 12, kind: 'star', colors: [C.yellow, C.white], speed: 420, size: 18, grav: 300 });
+            g.burst(360, 200, { n: 12, kind: 'star', colors: [T(0, 1), T(1, 0)], speed: 420, size: 18, grav: 300 });
             g.win();
           }
         },
-        draw() {
-          const c = I.ctx(), v = g.view;
-          // carpet tiles and walkways
-          c.strokeStyle = 'rgba(30,26,36,.07)'; c.lineWidth = 4;
-          for (let x = Math.floor(v.x / 100) * 100; x < v.x + v.w; x += 100) { c.beginPath(); c.moveTo(x, v.y); c.lineTo(x, v.y + v.h); c.stroke(); }
-          for (let y = Math.floor(v.y / 100) * 100; y < v.y + v.h; y += 100) { c.beginPath(); c.moveTo(v.x, y); c.lineTo(v.x + v.w, y); c.stroke(); }
+        draw(c) {
+          // the back wall and the floor's tiles
+          c.fillStyle = T(0.12, 0.3); c.fillRect(v.x - 20, v.y - 20, v.w + 40, goal.y + 60 - v.y + 20);
+          c.fillStyle = T(1, 0); c.fillRect(v.x - 20, goal.y + 56, v.w + 40, 6);
+          c.fillStyle = T(0.3, 0);
+          for (let x = Math.floor(v.x / 120) * 120; x < v.x + v.w; x += 120) c.fillRect(x, goal.y + 62, 3, v.y + v.h - goal.y);
+          for (let y = goal.y + 160; y < v.y + v.h; y += 120) c.fillRect(v.x, y, v.w, 3);
+          // walkways
           for (const y of laneYs) {
-            c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(v.x, y - 60, v.w, 120);
-            c.save(); c.setLineDash([30, 24]); c.strokeStyle = 'rgba(30,26,36,.18)'; c.lineWidth = 5;
-            c.beginPath(); c.moveTo(v.x, y - 60); c.lineTo(v.x + v.w, y - 60); c.moveTo(v.x, y + 60); c.lineTo(v.x + v.w, y + 60); c.stroke(); c.restore();
+            c.fillStyle = T(0, 0.38); c.fillRect(v.x - 20, y - 60, v.w + 40, 120);
+            c.fillStyle = T(1, 0);
+            for (let x = Math.floor(v.x / 60) * 60; x < v.x + v.w; x += 60) { c.fillRect(x, y - 62, 30, 5); c.fillRect(x, y + 58, 30, 5); }
           }
-          // start mat
-          I.rect(270, 1040, 180, 90, '#9fb3d4', { r: 16, lw: 6 });
           // the boss behind the big desk
-          const mood = g.done === 'win' ? 'happy' : g.done === 'lose' ? 'mad' : 'wait';
-          drawBoss(360, goal.y + 24, 0.5, mood, false, g.t);
-          I.rect(goal.x, goal.y, goal.w, goal.h, '#8a5634', { r: 12, lw: 8, shade: [0, 10] });
-          I.rect(goal.x + 24, goal.y + 24, 120, 44, '#f4e2b8', { r: 6, lw: 5 });
-          I.text('BOSS', goal.x + 84, goal.y + 48, 30, C.ink, { lw: 0, shade: false, font: 'ui', weight: '800' });
+          if (boss) {
+            c.save(); c.beginPath(); c.rect(v.x - 20, v.y - 20, v.w + 40, goal.y + 40 - v.y); c.clip();
+            g.cast.bust(c, boss, 360, goal.y + 18, 170, { flip: false });
+            c.restore();
+          }
+          desk(c, goal.x + goal.w / 2, goal.y, goal.w, goal.h);
           if (!mug.served && !g.done) {
+            // an empty spot on the desk, tapped impatiently
             const tap = Math.floor(g.t * 6) % 2;
-            I.ellipse(goal.x + 200, goal.y + 8 - tap * 6, 20, 12, SKIN, { lw: 5 });
+            c.strokeStyle = T(1, 0); c.lineWidth = 4; c.setLineDash([10, 8]);
+            c.beginPath(); c.ellipse(goal.x + 250, goal.y - 8, 46, 11, 0, 0, 7); c.stroke(); c.setLineDash([]);
+            c.fillStyle = T(1, 0); c.font = '30px ' + DISP; c.textAlign = 'center';
+            c.fillText('TAP', goal.x + 250, goal.y - 30 - tap * 6);
           }
-          for (const f of folks) person(f);
-          // the mug, from above
-          const m = mug;
-          if (m.spilled) I.ellipse(m.x + 20, m.y + 10, 70 * m.tip + 10, 46 * m.tip + 6, '#6b3a1f', { lw: 6 });
-          c.save(); c.translate(m.x, m.y); c.rotate(m.spilled ? m.tip * 1.4 : 0);
-          if (m.held) I.shadow(0, 34, 48, 0.2);
-          I.rect(30, -13, 32, 26, C.white, { r: 10, lw: 7 });
-          I.circle(0, 0, MR, C.white, { lw: 8 });
-          if (!m.spilled) {
-            const sl = Math.sin(g.t * 20) * m.sl * 6;
-            I.circle(sl, -sl * 0.5, MR - 12, '#6b3a1f', { lw: 4 });
-            I.ellipse(sl - 7, -sl * 0.5 - 7, 9, 5, 'rgba(255,255,255,.5)', { lw: 0 });
-          }
-          c.restore();
-          if (!m.spilled && !m.served) {
-            for (let i = 0; i < 2; i++) {
-              const ph = g.t * 3 + i * 2;
-              I.path([m.x - 10 + i * 20, m.y - 48, m.x - 4 + i * 20 + Math.sin(ph) * 6, m.y - 68, m.x - 10 + i * 20, m.y - 88], { lw: 5, color: 'rgba(255,255,255,.8)' });
-            }
-          }
+          // everyone, back to front
+          const order = folks.map(f => ({ y: f.y, f })).concat([{ y: mug.y - 4 + 0.5, m: true }]).sort((a, b) => a.y - b.y);
+          for (const o of order) { if (o.m) drawMug(c); else person(c, o.f); }
+          if (mug.served) drawMug(c);
         },
         down(x, y) {
           if (mug.spilled || mug.served) return;
@@ -172,14 +180,16 @@
   // NOD: the boss talks. Nod on every "right?".
   // ======================================================================
   OJ.def({
-    id: 'nod', verb: 'Nod along', hint: 'tap', boss: true, dur: 8, bg: '#ffd59a', thumbT: 2.0,
+    id: 'nod', verb: 'Nod along', hint: 'tap', boss: true, dur: 8, bg: 'p:0,0.2', inks: BOSS_INKS, thumbT: 2.0,
     make(g) {
       const cues = [[4, 7, 10, 13], [3, 6, 8, 11, 13], [3, 5, 7, 9, 11, 13]][g.level - 1];
       const EARLY = 0.14, LATE = 0.3;
       const st = cues.map(b => ({ t: b * 0.5, hit: false, miss: false }));
-      let misses = 0, nod = 0, huh = 0, lastBeat = -1, bounce = 0, okT = -9;
+      let misses = 0, huh = 0, lastBeat = -1, bounce = 0, okT = -9, lastWord = '', said = false;
       const lines = g.shuffle(['BLAH', 'SYNERGY', 'Q3', 'BANDWIDTH', 'PIVOT', 'METRICS', 'CIRCLE BACK', 'BLAH']);
-      const tie = g.pick([C.red, C.sky, C.green]);
+      const boss = g.cast.BOSS ? g.cast.puppet(g.cast.BOSS) : null;
+      const youId = g.pick(g.cast.ids({ noBoss: true }).filter(id => { const d = g.cast.def(id); return d && d.neck / d.h < 0.25; })) || g.pick(g.cast.ids({ noBoss: true }));
+      const you = youId ? g.cast.puppet(youId) : null;
       function current() {
         // what the bubble says right now
         for (let i = 0; i < st.length; i++) {
@@ -191,77 +201,91 @@
       }
       return {
         update(dt) {
-          nod = Math.max(0, nod - dt * 5);
           huh = Math.max(0, huh - dt);
           const beat = Math.floor(g.t / 0.5);
           if (beat !== lastBeat) { lastBeat = beat; bounce = 1; }
           bounce = Math.max(0, bounce - dt * 6);
-          if (g.done) return;
+          if (boss) boss.update(dt);
+          if (you) you.update(dt);
+          // the boss says every word out loud
+          const cur = g.done ? null : current();
+          const w = cur ? cur.word : '';
+          if (w && w !== lastWord && boss) {
+            if (cur.hot) { g.speak(boss, { n: 2, ask: true, vol: 0.34 }); boss.kick(4); }
+            else g.speak(boss, { n: 3, rate: 1.2, vol: 0.26 });
+          }
+          lastWord = w;
+          if (g.done) {
+            if (!said && boss) { said = true; if (g.done === 'win') { boss.kick(4); g.speak(boss, { n: 2 }); } else { boss.kick(-8); g.speak(boss, { n: 5, pitch: 0.85, rate: 1.4 }); } }
+            return;
+          }
           for (const c of st) {
             if (!c.hit && !c.miss && g.t > c.t + LATE) {
-              c.miss = true; misses++; huh = 0.6; g.sfx('buzz');
+              c.miss = true; misses++; huh = 0.6; g.sfx('buzz'); if (boss) boss.kick(-6);
               if (misses >= 2) { g.lose(); g.shake(10); return; }
             }
           }
-          if (st.every(c => c.hit || c.miss)) { g.win(); g.burst(560, 300, { n: 12, kind: 'star', colors: [C.yellow, C.white], speed: 420, size: 18, grav: 300 }); }
+          if (st.every(c => c.hit || c.miss)) { g.win(); g.burst(560, 300, { n: 12, kind: 'star', colors: [T(0, 1), T(1, 0)], speed: 420, size: 18, grav: 300 }); }
         },
-        draw() {
-          const c = I.ctx(), v = g.view;
-          // office wall, window blinds, a falling chart
-          c.fillStyle = '#f1c27c'; c.fillRect(v.x, 900, v.w, v.y + v.h - 900);
-          I.rect(70, 200, 250, 260, '#bfe6ff', { lw: 8 });
-          for (let y = 220; y < 450; y += 34) I.line(80, y, 310, y, { lw: 6, color: '#e9f6ff' });
-          I.rect(430, 190, 230, 180, C.white, { lw: 7, rot: 0.03 });
-          I.path([460, 230, 510, 270, 550, 250, 600, 330, 630, 340], { lw: 8, color: C.red });
-          // boss at the desk
-          const mood = g.done === 'win' ? 'happy' : (huh > 0 || g.done === 'lose') ? 'mad' : 'wait';
-          const cur = g.done ? null : current();
-          c.save(); c.translate(0, -bounce * 8);
-          drawBoss(380, 860, 1.25, mood, !!cur && !g.done, g.t);
+        draw(c) {
+          const v = g.view;
+          // the office: blinds, a chart going the wrong way
+          c.fillStyle = T(0, 0); c.fillRect(70, 470, 250, 250);
+          c.fillStyle = T(1, 0);
+          for (let y = 486; y < 712; y += 26) c.fillRect(78, y, 234, 9);
+          c.strokeStyle = T(1, 0); c.lineWidth = 6; c.strokeRect(70, 470, 250, 250);
+          c.save(); c.translate(545, 560); c.rotate(0.04);
+          c.fillStyle = T(0.4, 0); c.fillRect(-112, -82, 230, 180);
+          c.fillStyle = T(0, 0); c.fillRect(-120, -90, 230, 180);
+          c.strokeStyle = T(0, 1); c.lineWidth = 8; c.lineJoin = 'round';
+          c.beginPath(); c.moveTo(-96, -50); c.lineTo(-50, -14); c.lineTo(-10, -34); c.lineTo(40, 40); c.lineTo(86, 56); c.stroke();
+          label(c, 'Q3', -100, 76, 22, T(1, 0), MONO, 'left');
           c.restore();
-          I.rect(v.x - 20, 860, v.w + 40, 60, '#8a5634', { lw: 8 });
-          I.rect(v.x - 20, 920, v.w + 40, 300, '#a86b43', { lw: 0 });
-          I.line(v.x - 20, 920, v.x + v.w + 20, 920, { lw: 6, color: 'rgba(30,26,36,.4)' });
+          // the boss at the desk
+          const cur = g.done ? null : current();
+          if (boss) g.cast.bust(c, boss, 380, 640 - bounce * 8, 300, { flip: false });
+          desk(c, 380, 860, v.w + 80, v.y + v.h - 860 + 20);
           // speech bubble
           if (cur) {
-            const bx = 380, by = 320;
+            const bx = 380, by = 270;
             const s = cur.hot ? 1 + Math.max(0, 0.25 - (g.t % 0.5)) : 1;
             c.save(); c.translate(bx, by); c.scale(s, s);
-            I.rect(-250, -80, 500, 150, cur.hot ? C.yellow : C.white, { r: 40, lw: 8, shade: true });
-            I.poly([-30, 66, 30, 66, -10, 130], cur.hot ? C.yellow : C.white, { lw: 7 });
-            c.fillStyle = cur.hot ? C.yellow : C.white; c.fillRect(-36, 54, 72, 14);
-            const size = Math.min(84, 84 * 430 / I.measure(cur.word, 84));
-            I.text(cur.word, 0, 0, size, cur.hot ? C.red : C.ink, { lw: cur.hot ? 12 : 0, shade: false, stroke: C.ink });
+            c.fillStyle = cur.hot ? T(0, 1) : T(0, 0); c.strokeStyle = T(1, 0); c.lineWidth = 7; c.lineJoin = 'round';
+            c.beginPath();
+            c.moveTo(-250, -80); c.lineTo(250, -80); c.lineTo(250, 70); c.lineTo(20, 70); c.lineTo(-10, 130); c.lineTo(-40, 70); c.lineTo(-250, 70); c.closePath();
+            c.fill(); c.stroke();
+            c.font = '84px ' + DISP;
+            const size = Math.min(92, 92 * 430 / c.measureText(cur.word).width);
+            label(c, cur.word, 0, size * 0.36, size, cur.hot ? T(0, 0) : T(1, 0), DISP);
             c.restore();
           }
-          // you, nodding from the front row
-          const nx = 600, ny = 1160;
-          c.save(); c.translate(nx, ny); c.rotate(-nod * 0.25); c.scale(1, 1 - nod * 0.12);
-          I.ellipse(0, -110, 92, 104, C.yellow, { lw: 9 });
-          I.gloss(0, -110, 92);
-          I.path([-4, -214, 6, -240, -12, -252], { lw: 8 });
-          I.eye(-40, -140 + nod * 18, 22, -1, -0.6, { dir: true });
-          I.eye(16, -140 + nod * 18, 22, -1, -0.6, { dir: true });
-          I.poly([-50, -40, -12, -32, -30, -14], C.white, { lw: 5 }); I.poly([28, -40, -8, -32, 10, -14], C.white, { lw: 5 });
-          I.poly([-20, -36, 2, -36, 8, 0, -10, 14, -28, 0], tie, { lw: 5 });
-          if (g.t - okT < 0.4) I.arc(-12, -96, 18, 0.2, Math.PI - 0.2, { lw: 6 }); else I.line(-28, -92, 2, -92, { lw: 6 });
-          c.restore();
-          // misses as little red marks
-          for (let i = 0; i < 2; i++) {
-            const x = 90 + i * 70, y = 1080;
-            I.circle(x, y, 26, i < misses ? C.red : 'rgba(255,255,255,.6)', { lw: 6 });
-            if (i < misses) { I.line(x - 10, y - 10, x + 10, y + 10, { lw: 6, color: C.white }); I.line(x + 10, y - 10, x - 10, y + 10, { lw: 6, color: C.white }); }
+          // you, nodding along from the front row
+          if (you) {
+            const a = g.cast.bust(c, you, 590, 1030, 230, { flip: (g.cast.def(youId).face || 1) > 0 });
+            if (a) g.cast.tag(c, a.chest.x, a.chest.y + 40, 'Temp', { rot: -0.1, s: 0.9 });
           }
+          // two strikes and you're out
+          for (let i = 0; i < 2; i++) {
+            const x = 80 + i * 76, y = 1090;
+            c.fillStyle = T(0, 0); c.fillRect(x - 28, y - 28, 56, 56);
+            c.strokeStyle = T(1, 0); c.lineWidth = 5; c.strokeRect(x - 28, y - 28, 56, 56);
+            if (i < misses) {
+              c.strokeStyle = T(0, 1, 0.9); c.lineWidth = 10; c.lineCap = 'round';
+              c.beginPath(); c.moveTo(x - 18, y - 18); c.lineTo(x + 18, y + 18); c.moveTo(x + 18, y - 18); c.lineTo(x - 18, y + 18); c.stroke();
+            }
+          }
+          if (g.t - okT < 0.35) label(c, 'YES', 470, 930, 46, T(1, 0), DISP);
+          void huh;
         },
         down() {
           if (g.done) return;
-          nod = 1;
+          if (you) you.kick(9);
           const c = st.find(q => !q.hit && !q.miss && g.t >= q.t - EARLY && g.t <= q.t + LATE);
           if (c) {
             c.hit = true; okT = g.t; g.sfx('blip'); g.beep(880, 0.08, { type: 'sine', vol: 0.15 });
-            g.burst(560, 1000, { n: 6, kind: 'star', color: C.yellow, speed: 300, size: 14, grav: 400 });
+            g.burst(560, 900, { n: 6, kind: 'star', color: T(0, 1), speed: 300, size: 14, grav: 400 });
           } else {
-            misses++; huh = 0.6; g.sfx('buzz'); g.shake(6);
+            misses++; huh = 0.6; g.sfx('buzz'); g.shake(6); if (boss) boss.kick(-6);
             if (misses >= 2) g.lose();
           }
         }

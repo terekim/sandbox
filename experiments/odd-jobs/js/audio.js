@@ -248,7 +248,40 @@ const Sfx = (() => {
     return { stop() { bus.gain.setTargetAtTime(0.0001, ac.currentTime, 0.02); setTimeout(() => bus.disconnect(), 600); } };
   }
 
+  // gibberish speech: a few vowel shaped syllables. o: { n, pitch, rate, vol, gruff }
+  const VOWELS = [[730, 1090], [530, 1840], [270, 2290], [570, 840], [300, 870], [660, 1700]];
+  function babble(o) {
+    if (!ok()) return 0;
+    o = o || {};
+    const n = o.n || 3 + ((Math.random() * 4) | 0), base = o.pitch || 140, rate = o.rate || 1;
+    let t = ac.currentTime + 0.01 + (o.delay || 0);
+    const out = ac.createGain(); out.gain.value = o.vol || 0.3; out.connect(sfxBus);
+    for (let i = 0; i < n; i++) {
+      const d = (0.07 + Math.random() * 0.07) / rate;
+      const f = base * (1 + (Math.random() - 0.5) * 0.35) * (i === n - 1 && o.ask ? 1.35 : 1);
+      const osc = ac.createOscillator(); osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * (0.82 + Math.random() * 0.3), t + d);
+      const v = VOWELS[(Math.random() * VOWELS.length) | 0];
+      const env = ac.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.exponentialRampToValueAtTime(1, t + 0.012);
+      env.gain.setValueAtTime(1, t + d * 0.6);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      osc.connect(env);
+      for (let j = 0; j < 2; j++) {
+        const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = v[j] * (o.gruff ? 0.85 : 1); bp.Q.value = j ? 9 : 6;
+        const g = ac.createGain(); g.gain.value = j ? 0.5 : 1;
+        env.connect(bp); bp.connect(g); g.connect(out);
+      }
+      osc.start(t); osc.stop(t + d + 0.02);
+      t += d + (Math.random() < 0.25 ? 0.05 : 0.012) / rate;
+    }
+    setTimeout(() => out.disconnect(), (t - ac.currentTime + 0.5) * 1000);
+    return t - ac.currentTime;
+  }
+
   function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
 
-  return { init, unlock, suspend, resume, setMuted, play, beep, hiss, hold, groove, jingle, now, ok, vibrate, NOTE, get muted() { return muted; } };
+  return { init, unlock, suspend, resume, setMuted, play, beep, hiss, hold, groove, jingle, babble, now, ok, vibrate, NOTE, get muted() { return muted; } };
 })();

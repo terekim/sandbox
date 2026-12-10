@@ -1,11 +1,13 @@
 // Odd Jobs: everything is cached on first visit so the game runs offline.
 // Bump VERSION whenever a file changes.
-const VERSION = 'oddjobs-1';
+const VERSION = 'oddjobs-2';
 const FILES = [
   './', './index.html', './manifest.json',
-  './js/ink.js', './js/audio.js', './js/engine.js',
+  './js/press.js', './js/ink.js', './js/cast.js', './js/audio.js', './js/engine.js',
   './js/games-core.js', './js/games-a.js', './js/games-b.js', './js/games-c.js', './js/games-boss.js',
-  './fonts/bagel-fat-one.woff2', './fonts/rubik.woff2',
+  './fonts/anton.woff2', './fonts/spacemono.woff2', './fonts/marker.woff2',
+  './cast/cast.json',
+  './cast/f01.webp', './cast/f02.webp', './cast/f03.webp', './cast/f04.webp', './cast/f05.webp', './cast/f06.webp', './cast/f07.webp', './cast/f08.webp', './cast/f09.webp', './cast/f10.webp', './cast/f11.webp', './cast/f12.webp', './cast/f13.webp', './cast/f14.webp',
   './img/icon-180.png', './img/icon-192.png', './img/icon-512.png'
 ];
 

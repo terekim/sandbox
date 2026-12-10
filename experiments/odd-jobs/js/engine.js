@@ -45,11 +45,22 @@ const OJ = (() => {
   // ---------- canvas ----------
   let cv, cx, dpr = 1, cw = 0, ch = 0, sc = 1, ox = 0, oy = 0, safeT = 0, safeB = 0;
   const view = { x: 0, y: 0, w: W, h: H };
+  // printing every frame is heavy: on a slow device, print at a lower resolution
+  let quality = 1, slowAvg = 16, slowN = 0;
+  function governor(dtMs) {
+    if (S.phase !== 'play' && S.phase !== 'between' && S.phase !== 'menu') return;
+    slowAvg += (Math.min(dtMs, 80) - slowAvg) * 0.05;
+    if (slowAvg > 26) slowN++; else slowN = Math.max(0, slowN - 1);
+    if (slowN > 45 && quality > 0.5 && Math.min(window.devicePixelRatio || 1, 2) * quality > 1.01) {
+      quality *= 0.8; slowN = 0; slowAvg = 16; resize();
+    }
+  }
   function resize() {
     cw = window.innerWidth; ch = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2) * quality);
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px';
+    Press.resize(cv.width, cv.height, dpr);
     sc = Math.min(cw / W, ch / H);
     ox = (cw - W * sc) / 2; oy = (ch - H * sc) / 2;
     view.x = -ox / sc; view.y = -oy / sc; view.w = cw / sc; view.h = ch / sc;
@@ -62,7 +73,7 @@ const OJ = (() => {
   const S = {
     phase: 'boot', t: 0, mode: 'shift', score: 0, lives: 4, maxLives: 4, speed: 1, level: 1,
     bag: [], last: null, run: null, prev: null, between: null, music: null, paused: false,
-    practiceId: null, newFound: 0, tier: 0, bossSeed: 0, lastStraw: null, force: {}, shown: { score: 0, lives: 4 }
+    practiceId: null, log: [], crew: [], newFound: 0, tier: 0, bossSeed: 0, lastStraw: null, force: {}, shown: { score: 0, lives: 4 }
   };
   let rt = 0; // real clock (seconds)
 
@@ -117,11 +128,23 @@ const OJ = (() => {
         const hnd = run.silent ? { set() {}, freq() {}, stop() {} } : Sfx.hold(kind);
         run.holds.push(hnd); return hnd;
       },
+      // the staff: Cast puppets a job can put on stage (update them in update(dt), draw them in draw)
+      cast: Cast,
+      speak: (p, o) => {
+        o = o || {};
+        const v = voice(p.id), n = o.n || 3;
+        let d = run.silent ? 0 : Sfx.babble({ n, pitch: v.pitch * (o.pitch || 1), gruff: v.gruff, ask: o.ask, vol: o.vol || 0.3, rate: o.rate || 1 });
+        if (!d) d = n * 0.11;
+        p.say(d); return d;
+      },
+      tone: Press.tone,
       shake: (a) => { run.shake = Math.max(run.shake, a == null ? 12 : a); },
       burst: (x, y, o) => burst(run, x, y, o),
       vibrate: (ms) => { if (!run.silent) Sfx.vibrate(ms); },
       get left() { return g.dur - g.t; }
     };
+    run.inks = spec.inks || Press.pairFor(spec.id);
+    run.seed = randi(1, 9999);
     try { run.inst = spec.make(g) || {}; } catch (e) { console.error(spec.id, e); run.inst = {}; run.err = e; }
     return run;
   }
@@ -190,7 +213,8 @@ const OJ = (() => {
     S.maxLives = S.mode === 'practice' ? 3 : 4;
     S.score = 0; S.lives = S.maxLives; S.bag = []; S.last = null; S.newFound = 0; S.lastStraw = null; S.prev = null;
     const d = diffFor(0); S.level = d.level; S.speed = d.speed; S.tier = 0; S.bossSeed = randi(0, 9);
-    S.shown.score = 0; S.shown.lives = S.maxLives;
+    S.shown.score = 0; S.shown.lives = S.maxLives; S.log = []; S.next = null; S.over = null;
+    S.crew = shuffle(Cast.ids({ noBoss: true })).slice(0, 2);
     // a very first shift opens with an easy, obvious job
     if (S.mode === 'shift' && !save.shifts) {
       const easy = ['swat', 'pump', 'feed', 'pop'].filter(id => BY[id]);
@@ -212,7 +236,9 @@ const OJ = (() => {
     S.level = d.level; S.speed = d.speed; S.tier = d.tier || 0;
     const bpm = BPM * S.speed, beat = 60 / bpm;
     const beats = first ? 4 : final ? 6 : banner ? 10 : 6;
-    S.between = { beat, beats, first, final, banner, result, fired: {} };
+    S.between = { beat, beats, first, final, banner, result, fired: {}, seed: randi(1, 9999) };
+    if (final) S.between.inks = OVER_INKS;
+    else { S.next = nextSpec(); S.between.inks = S.next.inks || Press.pairFor(S.next.id); }
     S.phase = 'between'; S.t = 0;
     if (first) { Sfx.jingle('start', bpm); Sfx.jingle('ready', bpm, 2 * beat); }
     else if (final) { Sfx.jingle('lose', bpm); Sfx.jingle('over', bpm, 2.6 * beat); }
@@ -226,21 +252,32 @@ const OJ = (() => {
 
   function updateBetween() {
     const B = S.between, bt = S.t / B.beat;
+    const crewSay = (lines) => { const id = pick(S.crew); if (id) B.say = speak(id, typeof lines === 'string' ? lines : pick(lines)); };
+    if (B.first && !B.fired.hello && bt >= 0.7) { B.fired.hello = true; crewSay(S.mode === 'practice' ? LINES.practice : LINES.first); }
     if (!B.first && !B.fired.apply && bt >= 0.5) {
       B.fired.apply = true;
-      if (B.result === 'win') { S.shown.score = S.score; B.popT = S.t; Sfx.play('coin'); }
-      else { S.shown.lives = S.lives; B.breakT = S.t; Sfx.play('crack'); }
+      if (B.result === 'win') { B.fromScore = S.shown.score; S.shown.score = S.score; B.popT = S.t; Sfx.play('stamp'); Sfx.play('coin', 0.05); S.crew.forEach(id => pup(id).kick(4)); }
+      else { S.shown.lives = S.lives; B.breakT = S.t; Sfx.play('crack', 0.25); }
+      if (!B.final) crewSay(B.result === 'win' ? LINES.win : LINES.lose);
     }
-    if (B.banner && !B.fired.banner && bt >= 4) { B.fired.banner = true; B.bannerT = S.t; }
+    if (B.banner && !B.fired.boss && bt >= 3.3 && B.banner !== 'faster') { B.fired.boss = true; B.bossT = S.t; Sfx.play('whoosh'); }
+    if (B.banner && !B.fired.banner && bt >= 4) {
+      B.fired.banner = true; B.bannerT = S.t; Sfx.play('stamp'); Sfx.vibrate(30);
+      if (B.banner === 'faster') crewSay(LINES.faster); else B.say = speak(Cast.BOSS, LINES[B.banner], { kick: 5 });
+    }
+    if (B.final && !B.fired.boss && bt >= 0.9) { B.fired.boss = true; B.bossT = S.t; Sfx.play('whoosh'); }
+    if (B.final && !B.fired.fire && bt >= 1.4) { B.fired.fire = true; B.say = speak(Cast.BOSS, LINES.final, { kick: 5 }); }
     if (B.final && !B.fired.stamp && bt >= 2.6) { B.fired.stamp = true; B.stampT = S.t; Sfx.play('stamp'); Sfx.vibrate(40); }
     if (bt >= B.beats) {
       if (B.final) return gameOver();
-      startPlay(nextSpec());
+      startPlay(S.next || nextSpec());
     }
   }
 
   function startPlay(spec) {
     const run = makeRun(spec, S.level, S.speed);
+    if (S.between && S.between.seed) run.seed = S.between.seed;
+    S.next = null;
     run.isNew = !save.seen[spec.id];
     if (run.isNew) { save.seen[spec.id] = 1; S.newFound++; store(); }
     S.run = run; S.prev = null; S.phase = 'play'; S.t = 0; S.last = spec.id;
@@ -273,6 +310,7 @@ const OJ = (() => {
     run.holds.forEach(h => h.stop());
     const st = save.stats[id] || (save.stats[id] = { p: 0, w: 0, b: 0 });
     st.p++; if (res === 'win') st.w++;
+    S.log.push({ n: S.log.length + 1, verb: run.spec.verb, res });
     if (res === 'win') S.score++; else { S.lives--; S.lastStraw = run.spec; }
     store();
     S.prev = run; S.run = null;
@@ -292,18 +330,12 @@ const OJ = (() => {
     }
     store();
     const p = S.mode === 'practice';
-    $('overNum').textContent = S.score;
-    $('overLabel').textContent = p ? (S.score === 1 ? 'in a row' : 'in a row') : (S.score === 1 ? 'job done' : 'jobs done');
-    const best = p ? (save.stats[S.practiceId].b || 0) : save.best;
-    $('overBest').textContent = isBest ? 'New best' : 'Best ' + best;
-    $('overBest').classList.toggle('new', isBest);
-    $('overStraw').textContent = S.lastStraw ? cap(S.lastStraw.verb) : '';
-    $('overStrawRow').style.display = S.lastStraw && !p ? '' : 'none';
-    $('overNew').textContent = S.newFound ? (S.newFound === 1 ? '1 new job found' : S.newFound + ' new jobs found') : '';
-    $('overNew').style.display = S.newFound && !p ? '' : 'none';
-    $('overMenu').textContent = p ? 'JOBS' : 'MENU';
-    S.overBest = isBest; S.confetti = [];
-    if (isBest) { Sfx.play('sparkle', 0.3); }
+    S.over = { isBest, best: p ? (save.stats[S.practiceId].b || 0) : save.best };
+    if (isBest && !p) S.over.say = speak(Cast.BOSS, 'Shame. You were good.');
+    if (isBest) { Sfx.play('stamp', 0.8); Sfx.play('sparkle', 0.85); }
+    Sfx.play('stamp', 0.35);
+    $('overMenu').textContent = p ? 'JOB BOOK' : 'MENU';
+    $('overAgain').textContent = p ? 'AGAIN' : 'CLOCK IN';
     showScreen('over');
   }
 
@@ -324,9 +356,7 @@ const OJ = (() => {
     Sfx.unlock();
     if (S.paused) return;
     const p = toStage(e);
-    if (S.phase === 'menu' && mascotHit && dist(p.x, p.y, mascotHit.x, mascotHit.y) < mascotHit.r + 30 && rt - pokeT > 0.5) {
-      pokeT = rt; Sfx.play('boing'); Sfx.vibrate(10);
-    }
+    if (S.phase === 'menu') lineTap(p);
     if (activeId == null) activeId = e.pointerId;
     const r = S.run;
     if (r) { r.g.ptr.x = p.x; r.g.ptr.y = p.y; r.g.ptr.down = true; }
@@ -364,185 +394,279 @@ const OJ = (() => {
     } catch (err) { console.error(err); }
   }
 
-  // ---------- drawing: shared pieces ----------
-  function stripes(col, t, ang) {
-    const c = cx;
-    c.fillStyle = col; c.fillRect(view.x - 10, view.y - 10, view.w + 20, view.h + 20);
-    c.save();
-    c.beginPath(); c.rect(view.x, view.y, view.w, view.h); c.clip();
-    c.translate(W / 2, H / 2); c.rotate(ang == null ? -0.5 : ang);
-    c.fillStyle = 'rgba(30,26,36,.07)';
-    const R = Math.hypot(view.w, view.h) * 0.6 + 200, off = (t * 40) % 120;
-    for (let x = -R - 120 + off; x < R; x += 120) c.fillRect(x, -R, 56, R * 2);
-    c.restore();
-  }
-
-  // The mascot: a yellow temp in a tie. y is the feet line.
-  function drawTemp(x, y, s, mood, bt, o) {
+  // ---------- drawing: the printed office ----------
+  // Everything here is printed in two inks: T(a, b) asks for exact densities (a dark drum, b light drum).
+  // OVER(a, b) overprints without knocking out what is under it, so the two inks mix where they cross.
+  const T = Press.tone;
+  const OVER = (a, b) => Press.tone(a, b, 0.9);
+  const F = { disp: '"Anton", Impact, sans-serif', mono: '"Mono", ui-monospace, monospace', hand: '"Marker", cursive' };
+  function txt(c, s, x, y, size, fam, fill, o) {
     o = o || {};
-    const c = cx;
-    const ph = ((bt % 1) + 1) % 1;
-    let hop = 0, sq = 0;
-    if (mood === 'happy') { hop = Math.sin(ph * Math.PI) * 46; sq = ph < 0.12 ? (0.12 - ph) * 1.1 : -Math.sin(ph * Math.PI) * 0.05; }
-    else if (mood === 'sad') { sq = Math.max(0, 1 - ph * 3) * 0.05; }
-    else { sq = Math.max(0, 1 - ph * 4) * 0.09; hop = Math.max(0, Math.sin((ph - 0.15) * Math.PI / 0.85)) * 10; }
-    Ink.shadow(x, y - 2, 100 * s * (1 - hop / 200), 0.2);
-    c.save();
-    c.translate(x, y - hop * s);
-    c.scale(s * (1 + sq), s * (1 - sq));
-    const col = o.color || C.yellow;
-    // feet
-    Ink.ellipse(-36, -10, 30, 15, C.ink, { lw: 0 });
-    Ink.ellipse(36, -10, 30, 15, C.ink, { lw: 0 });
-    // arms (behind for sad, up for happy)
-    const armY = -118;
-    let hl, hr;
-    if (mood === 'happy') { hl = [-150, -230 + Math.sin(ph * 6.28) * 10]; hr = [150, -230 - Math.sin(ph * 6.28) * 10]; }
-    else if (mood === 'sad') { hl = [-118, -40]; hr = [118, -40]; }
-    else if (mood === 'ready') { hl = [-140, -150]; hr = [140, -150]; }
-    else { hl = [-138, -70 + Math.sin(bt * 3.14) * 8]; hr = [138, -70 - Math.sin(bt * 3.14) * 8]; }
-    Ink.path([-82, armY, (hl[0] - 82) / 2 - 10, (hl[1] + armY) / 2 + 6, hl[0], hl[1]], { lw: 12 });
-    Ink.path([82, armY, (hr[0] + 82) / 2 + 10, (hr[1] + armY) / 2 + 6, hr[0], hr[1]], { lw: 12 });
-    Ink.circle(hl[0], hl[1], 15, C.white, { lw: 6 });
-    Ink.circle(hr[0], hr[1], 15, C.white, { lw: 6 });
-    // body
-    Ink.ellipse(0, -128, 96, 116, col, { lw: 9 });
-    Ink.gloss(0, -128, 100, 0.45);
-    // hair tuft
-    Ink.path([-4, -240, 6, -268, -14, -282], { lw: 8 });
-    // collar and tie
-    Ink.poly([-44, -74, -4, -66, -24, -46], C.white, { lw: 5 });
-    Ink.poly([44, -74, 4, -66, 24, -46], C.white, { lw: 5 });
-    Ink.poly([-11, -68, 11, -68, 18, -22, 0, -4, -18, -22], C.red, { lw: 5 });
-    // face
-    const lx = o.lookX != null ? o.lookX : Math.sin(bt * 0.7) * 8, ly = o.lookY != null ? o.lookY : 4;
-    if (mood === 'dead') { Ink.deadEye(-34, -162, 24); Ink.deadEye(34, -162, 24); }
-    else if (mood === 'happy' && o.squint) { Ink.happyEye(-34, -162, 24); Ink.happyEye(34, -162, 24); }
-    else { Ink.eye(-34, -162, 25, lx, ly, { dir: true }); Ink.eye(34, -162, 25, lx, ly, { dir: true }); }
-    c.save(); c.globalAlpha = 0.45;
-    Ink.ellipse(-64, -118, 16, 10, C.pink, { lw: 0 }); Ink.ellipse(64, -118, 16, 10, C.pink, { lw: 0 });
+    c.save(); c.translate(x, y); if (o.rot) c.rotate(o.rot);
+    c.font = size + 'px ' + F[fam];
+    c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'alphabetic';
+    c.fillStyle = fill; c.fillText(s, 0, 0);
     c.restore();
-    if (mood === 'happy') {
-      Ink.poly([-26, -122, 26, -122, 20, -100, 0, -92, -20, -100], '#7a1f2b', { lw: 5, smooth: true });
-    } else if (mood === 'sad' || mood === 'dead') {
-      Ink.path([-24, -104, -12, -114, 0, -106, 12, -114, 24, -104], { lw: 6 });
-      if (mood === 'sad') Ink.poly([86, -230, 100, -200, 92, -188, 78, -196], C.sky, { lw: 4, smooth: true });
-    } else if (mood === 'ready') {
-      Ink.circle(0, -108, 11, '#7a1f2b', { lw: 5 });
-    } else {
-      Ink.arc(0, -126, 22, 0.25 * Math.PI, 0.75 * Math.PI, { lw: 6 });
-    }
+  }
+  function tw(c, s, size, fam) { c.save(); c.font = size + 'px ' + F[fam]; const w = c.measureText(s).width; c.restore(); return w; }
+  // display type hit twice: the light ink slab, then the dark ink off register on top
+  function bold(c, s, x, y, size, o) {
+    o = o || {};
+    const d = o.off == null ? size * 0.04 : o.off;
+    txt(c, s, x + d, y + d, size, 'disp', o.under || OVER(0, 1), o);
+    txt(c, s, x, y, size, 'disp', o.over || OVER(1, 0), o);
+  }
+
+  // a rubber stamp; k runs 0..1 as it comes down
+  function stamp(c, text, x, y, size, k, o) {
+    o = o || {};
+    const e = clamp(k, 0, 1);
+    if (e <= 0) return;
+    const s = lerp(o.from || 2.2, 1, ease.out(e));
+    c.save(); c.translate(x, y); c.rotate(o.rot == null ? -0.13 : o.rot); c.scale(s, s);
+    c.globalAlpha = clamp(e * 5, 0, 1);
+    const ink = o.ink || OVER(1, 0);
+    const w = tw(c, text, size, 'disp') + size * 0.55, h = size * 1.25;
+    c.strokeStyle = ink; c.lineJoin = 'round';
+    c.lineWidth = size * 0.09; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, size * 0.14); c.stroke();
+    c.lineWidth = size * 0.035; c.beginPath(); c.roundRect(-w / 2 + size * 0.13, -h / 2 + size * 0.13, w - size * 0.26, h - size * 0.26, size * 0.06); c.stroke();
+    txt(c, text, 0, size * 0.36, size, 'disp', ink);
     c.restore();
   }
 
-  function drawMug(x, y, idx, state, k, t) {
-    const c = cx;
-    const cols = [C.red, C.sky, C.green, C.pink, C.orange];
-    const col = cols[idx % cols.length];
-    if (state === 'full') {
+  // a strip of paper tape with torn ends; (x, y) is its top left
+  function tape(c, x, y, w, h, seed, fill) {
+    const pts = [];
+    const n = Math.max(3, Math.round(h / 14));
+    for (let i = 0; i <= n; i++) pts.push(x + Ink.hash(seed + i) * 14, y + h * i / n);
+    for (let i = n; i >= 0; i--) pts.push(x + w + Ink.hash(seed + 40 + i) * 14, y + h * i / n);
+    c.beginPath(); c.moveTo(pts[0], pts[1]);
+    for (let i = 0; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.closePath();
+    c.fillStyle = fill || T(0, 0); c.fill();
+  }
+
+  // a coffee mug on the cubicle rail; y is where it sits
+  function mug(c, x, y, i, state, k) {
+    if (state === 'gone') return;
+    c.save(); c.translate(x, y);
+    if (state === 'falling') {
+      const e = clamp(k, 0, 1), dir = i % 2 ? 1 : -1;
+      c.translate(dir * e * 60, -Math.sin(Math.min(1, e * 2.2) * Math.PI) * 50 + e * e * 520);
+      c.rotate(dir * e * 2.2);
+    } else {
       // steam
-      for (let i = 0; i < 2; i++) {
-        const sx = x - 12 + i * 24, ph = t * 2 + i * 1.7;
-        const pts = [];
-        for (let j = 0; j <= 4; j++) pts.push(sx + Math.sin(ph + j * 1.3) * 7, y - 54 - j * 11);
-        Ink.path(pts, { lw: 5, color: 'rgba(255,255,255,.75)', still: true });
+      c.strokeStyle = T(0.5, 0, 0.8); c.lineWidth = 4; c.lineCap = 'round';
+      for (let j = 0; j < 2; j++) {
+        c.beginPath();
+        for (let q = 0; q <= 6; q++) {
+          const yy = -80 - q * 9, xx = -9 + j * 18 + Math.sin(rt * 3 + q * 0.9 + j * 2 + i) * 5;
+          if (q) c.lineTo(xx, yy); else c.moveTo(xx, yy);
+        }
+        c.stroke();
       }
-      Ink.arc(x + 36, y + 2, 20, -1.35, 1.35, { lw: 11 });
-      Ink.rect(x - 38, y - 42, 76, 86, C.white, { r: 14, lw: 7 });
-      cx.save(); cx.beginPath(); cx.rect(x - 34, y - 2, 68, 18); cx.fillStyle = col; cx.fill(); cx.restore();
-      Ink.ellipse(x, y - 40, 32, 7, C.brown, { lw: 4 });
-    } else {
-      // broken: two halves drift apart
-      const e = state === 'breaking' ? ease.out(clamp(k, 0, 1)) : 1;
-      const a = 0.5 + 0.5 * (1 - e);
-      c.save(); c.globalAlpha *= state === 'breaking' ? 1 - e * 0.45 : 0.55;
-      c.save(); c.translate(x - 8 - e * 16, y + e * 18); c.rotate(-e * 0.35);
-      Ink.poly([-30, -42, 6, -42, -4, -16, 8, 6, -2, 44, -30, 44], C.white, { lw: 6 });
-      c.restore();
-      c.save(); c.translate(x + 10 + e * 18, y + e * 24); c.rotate(e * 0.4);
-      Ink.poly([-6, -42, 30, -42, 30, 44, -10, 44, 0, 6, -12, -16], C.white, { lw: 6 });
-      c.restore();
-      c.restore();
-      void a;
     }
-  }
-
-  function drawBanner(text, col, k) {
-    const c = cx, e = ease.back(clamp(k, 0, 1));
-    const s = lerp(2.6, 1, e) * 0.86;
-    c.save();
-    c.translate(W / 2, H * 0.44); c.rotate(-0.07); c.scale(s, s);
-    c.globalAlpha = clamp(k * 3, 0, 1);
-    Ink.poly([-330, -40, -390, -60, -360, 0, -390, 60, -300, 50], Ink.shade(col, -0.25), { lw: 8 });
-    Ink.poly([330, -40, 390, -60, 360, 0, 390, 60, 300, 50], Ink.shade(col, -0.25), { lw: 8 });
-    Ink.rect(-320, -82, 640, 164, col, { r: 16, lw: 10, shade: [0, 12] });
-    const ts = Math.min(118, 118 * 560 / Ink.measure(text, 118));
-    Ink.text(text, 0, 6, ts, C.white, { lw: ts * 0.15 });
+    c.strokeStyle = T(1, 0); c.lineWidth = 9;
+    c.beginPath(); c.arc(28, -36, 15, -1.3, 1.3); c.stroke();
+    c.fillStyle = T(0, 0); c.lineWidth = 5;
+    c.beginPath(); c.roundRect(-28, -70, 56, 70, [4, 4, 12, 12]); c.fill(); c.stroke();
+    c.fillStyle = T(0, 1); c.fillRect(-25, -50, 50, 16);
+    c.fillStyle = T(1, 0); c.font = '15px ' + F.mono; c.textAlign = 'center';
     c.restore();
   }
 
-  function drawStamp(text, k, y) {
-    const c = cx, e = clamp(k, 0, 1);
-    const s = lerp(3, 1, ease.out(e));
+  // the cubicle wall everyone hides behind
+  function partition(c, y) {
+    const x0 = view.x - 20, x1 = view.x + view.w + 20, b = view.y + view.h + 20;
+    c.fillStyle = T(0.32, 0.12); c.fillRect(x0, y, x1 - x0, b - y);
+    c.fillStyle = T(0.6, 0.12);
+    for (let x = W / 2 - 3 - 720; x < x1; x += 360) if (x > x0) c.fillRect(x, y, 6, b - y);
+    c.fillStyle = T(1, 0); c.fillRect(x0, y - 16, x1 - x0, 20);
+  }
+
+  // a speech bubble pointing down at (x, y)
+  function bubble(c, x, y, text, k, o) {
+    o = o || {};
+    if (k <= 0) return;
+    const e = ease.back(clamp(k, 0, 1));
+    const size = o.size || 40;
+    const w = tw(c, text, size, 'hand') + size * 1.1, h = size * 1.7;
+    const lo = view.x + 16, hi = view.x + view.w - 16 - w;
+    const bx = clamp(x - w / 2 + (o.lean || 0), lo, hi), by = y - h - size * 0.7;
     c.save();
-    c.translate(W / 2, y); c.rotate(-0.12); c.scale(s, s);
-    c.globalAlpha = clamp(e * 4, 0, 1) * 0.95;
-    const red = '#e0262b';
-    Ink.rect(-280, -100, 560, 200, null, { r: 20, lw: 16, stroke: red });
-    Ink.rect(-258, -78, 516, 156, null, { r: 12, lw: 6, stroke: red });
-    Ink.text(text, 0, 8, 150, red, { lw: 0, shade: false });
+    c.translate(x, y); c.scale(e, e); c.translate(-x, -y);
+    c.fillStyle = T(0, 0); c.strokeStyle = T(1, 0); c.lineWidth = 5; c.lineJoin = 'round';
+    const tx = clamp(x, bx + 30, bx + w - 30);
+    c.beginPath();
+    c.moveTo(bx + 14, by); c.lineTo(bx + w - 14, by); c.quadraticCurveTo(bx + w, by, bx + w, by + 14);
+    c.lineTo(bx + w, by + h - 14); c.quadraticCurveTo(bx + w, by + h, bx + w - 14, by + h);
+    c.lineTo(tx + 16, by + h); c.lineTo(x, y); c.lineTo(tx - 10, by + h);
+    c.lineTo(bx + 14, by + h); c.quadraticCurveTo(bx, by + h, bx, by + h - 14);
+    c.lineTo(bx, by + 14); c.quadraticCurveTo(bx, by, bx + 14, by);
+    c.closePath(); c.fill(); c.stroke();
+    txt(c, text, bx + w / 2, by + h * 0.66, size, 'hand', T(1, 0));
     c.restore();
   }
 
-  // ---------- drawing: interstitial ----------
-  const LEVEL_BG = [C.sky, C.grape, C.red];
+  // a cast member peeking over the cubicle wall: neck at (x, y), head height size
+  function bust(c, id, x, y, size, o) {
+    const d = Cast.def(id);
+    if (!d) return null;
+    return Cast.bust(c, pup(id), x, y, size, Object.assign({ flip: (o && o.flipTo != null) ? (o.flipTo > 0) === (d.face < 0) : false, shadow: false }, o));
+  }
+
+  // ---------- the cast on stage ----------
+  const PUPS = {};
+  function pup(id) { return PUPS[id] || (PUPS[id] = Cast.puppet(id)); }
+  function voice(id) {
+    const d = Cast.def(id) || {};
+    const h = Ink.hash((id || 'x').charCodeAt(1) * 13 + (id || 'xx').charCodeAt(2) * 7);
+    let pitch = d.kind === 'woman' ? 235 : 132;
+    if (d.build === 'thin') pitch *= 1.12;
+    if (id === Cast.BOSS) pitch = 96;
+    return { pitch: pitch * (1 + h * 0.2), gruff: id === Cast.BOSS || d.build === 'big' };
+  }
+  // someone says something: their mouth moves for as long as the babble lasts
+  function speak(id, text, o) {
+    o = o || {};
+    const v = voice(id);
+    const n = Math.max(2, Math.min(7, Math.round(text.length / 3)));
+    let dur = Sfx.babble({ n, pitch: v.pitch, gruff: v.gruff, ask: /\?$/.test(text), vol: o.vol || 0.28, rate: o.rate || 1 });
+    if (!dur) dur = n * 0.11;
+    const p = pup(id);
+    p.say(dur); p.kick(o.kick == null ? 2.5 : o.kick);
+    return { id, text, t: rt, until: rt + Math.max(1.1, dur + 0.7) };
+  }
+  function updatePups(dt) {
+    for (const id in PUPS) PUPS[id].update(dt);
+  }
+
+  // ---------- drawing: time card (between jobs) ----------
+  const LINES = {
+    win: ['Good.', 'Fine.', 'Noted.', 'Next.', 'Okay.', 'Sure.', 'Keep going.', 'Not bad.', 'Huh.'],
+    lose: ['Hm.', 'Really?', "We'll talk.", 'In your file.', 'Oh dear.', 'Wow.', 'Yikes.', 'Again?'],
+    first: ['Morning.', "You're late.", 'Clock in.', 'The new temp.', 'Oh. You.'],
+    practice: ['Again.', 'Practice.', 'Once more.'],
+    boss: 'My office.', promoted: 'Promoted.', faster: 'Chop chop.', final: 'Clear your desk.'
+  };
+  function railY() { return Math.min(view.y + view.h - safeB - 190, H * 0.86); }
+  function cardBox() {
+    const top = view.y + safeT + 96;
+    const h = clamp(railY() - 250 - top, 470, 640);
+    return { x: W / 2 - 285, y: top, w: 570, h };
+  }
+
+  function timeCard(c, B, bt) {
+    const b = cardBox();
+    const practice = S.mode === 'practice';
+    const punch = B.popT != null ? clamp((S.t - B.popT) / 0.3, 0, 1) : 1;
+    const jolt = B.popT != null ? Math.sin(punch * Math.PI) * 0.02 : 0;
+    c.save();
+    c.translate(b.x + b.w / 2, b.y + b.h / 2); c.rotate(-0.025 + jolt); c.translate(-b.w / 2, -b.h / 2 + (B.popT != null ? Math.sin(punch * Math.PI) * 10 : 0));
+    // shadow, paper, the coloured edge
+    c.fillStyle = T(0.4, 0); c.fillRect(10, 12, b.w, b.h);
+    c.fillStyle = T(0, 0); c.fillRect(0, 0, b.w, b.h);
+    c.fillStyle = T(0, 1); c.fillRect(0, 0, 22, b.h);
+    const L = 48, R = b.w - 28;
+    // header
+    if (practice) {
+      const v = BY[S.practiceId].verb.toUpperCase();
+      const fs = Math.min(70, 70 * 330 / tw(c, v, 70, 'disp'));
+      txt(c, v, L, 82, fs, 'disp', T(1, 0), { align: 'left' });
+      txt(c, 'PRACTICE', R, 78, 22, 'mono', T(1, 0), { align: 'right' });
+    } else {
+      txt(c, 'TIME CARD', L, 82, 70, 'disp', T(1, 0), { align: 'left' });
+      txt(c, 'No. ' + String(save.shifts + 1).padStart(3, '0'), R, 78, 24, 'mono', T(1, 0), { align: 'right' });
+    }
+    c.fillStyle = T(1, 0); c.fillRect(L, 102, R - L, 4);
+    txt(c, 'NAME', L, 146, 20, 'mono', T(1, 0), { align: 'left' });
+    txt(c, 'Temp', L + 74, 150, 40, 'hand', T(1, 0.3), { align: 'left', rot: -0.04 });
+    txt(c, practice ? 'IN A ROW' : 'JOBS DONE', R, 146, 20, 'mono', T(1, 0), { align: 'right' });
+    // the counter rolls over when a job gets done
+    const nTop = 168, nH = b.h - 168 - 190;
+    const ns = Math.min(310, nH * 1.18);
+    const from = B.fromScore != null ? B.fromScore : S.shown.score;
+    const roll = B.popT != null ? ease.out(clamp((S.t - B.popT) / 0.32, 0, 1)) : 1;
+    c.save();
+    c.beginPath(); c.rect(L - 10, nTop, R - L + 20, nH + 10); c.clip();
+    const base = nTop + nH * 0.5 + ns * 0.42;
+    const dim = B.final && B.stampT != null ? 0.45 : 1;
+    const drawN = (v, dy) => {
+      const s = String(v).padStart(2, '0');
+      c.globalAlpha = dim; bold(c, s, b.w / 2 + 20, base + dy, ns, { off: ns * 0.035 }); c.globalAlpha = 1;
+    };
+    if (roll < 1 && from !== S.shown.score) { drawN(from, -roll * (nH + 40)); drawN(S.shown.score, (1 - roll) * (nH + 40)); }
+    else drawN(S.shown.score, 0);
+    c.restore();
+    // the last few jobs, punched in
+    const rows = 3, rowH = 46, ry0 = b.h - 34 - rows * rowH;
+    c.fillStyle = T(1, 0); c.fillRect(L, ry0 - 16, R - L, 3);
+    const log = S.log.slice(-rows);
+    for (let i = 0; i < rows; i++) {
+      const y = ry0 + i * rowH + 32;
+      c.fillStyle = T(0.35, 0); c.fillRect(L, y + 12, R - L, 2);
+      const e = log[i];
+      if (!e) continue;
+      if (e === S.log[S.log.length - 1] && !B.first && !B.fired.apply) continue;
+      txt(c, String(e.n).padStart(2, '0'), L, y, 24, 'mono', T(1, 0), { align: 'left' });
+      txt(c, e.verb.toUpperCase(), L + 62, y, 24, 'mono', T(1, 0), { align: 'left' });
+      if (e.res === 'win') txt(c, 'done', R - 8, y + 4, 34, 'hand', T(0, 1), { align: 'right', rot: -0.08 });
+      else txt(c, 'nope', R - 8, y + 4, 34, 'hand', T(1, 0.6), { align: 'right', rot: 0.06 });
+    }
+    c.restore();
+    return b;
+  }
+
   function drawBetween(tOverride) {
     const B = S.between;
     const t = tOverride != null ? tOverride : S.t;
     const bt = t / B.beat;
-    const bg = S.mode === 'practice' ? C.green : LEVEL_BG[S.level - 1];
-    stripes(bg, rt * S.speed, -0.5);
-    // lives
-    const n = S.maxLives, gap = 128, y0 = view.y + safeT + 150 > 170 ? Math.max(170, view.y + safeT + 120) : 170;
+    const c = cx;
+    // the wall
+    c.fillStyle = T(0, 0.24); c.fillRect(view.x - 20, view.y - 20, view.w + 40, view.h + 40);
+    const b = timeCard(c, B, bt);
+    // the boss rises behind the wall for big news
+    const ry = railY();
+    if (B.bossT != null && Cast.BOSS) {
+      const k = clamp((S.t - B.bossT) / 0.45, 0, 1);
+      bust(c, Cast.BOSS, W / 2 + 10, ry + 30 + (1 - ease.back(k)) * 420, 330, { flipTo: -1 });
+    }
+    // two coworkers peek over the wall
+    const crew = S.crew || [];
+    const cxs = [W / 2 - 250, W / 2 + 250];
+    crew.forEach((id, i) => {
+      const rise = clamp((S.t + (B.first ? 0 : 1) - 0.1 * i) / 0.4, 0, 1);
+      bust(c, id, cxs[i], ry + 24 + (1 - ease.out(rise)) * 260, 250, { flipTo: i ? -1 : 1 });
+    });
+    partition(c, ry);
+    // lives: mugs on the rail
+    const n = S.maxLives, gap = 92;
     for (let i = 0; i < n; i++) {
       const x = W / 2 + (i - (n - 1) / 2) * gap;
       const lost = i >= S.shown.lives;
-      const breaking = lost && i === S.shown.lives && B.breakT != null && S.t - B.breakT < 0.6;
-      const k = breaking ? (S.t - B.breakT) / 0.4 : 1;
-      const bob = Math.max(0, 1 - ((bt + i * 0.25) % 1) * 4) * 8;
-      drawMug(x, y0 - bob, i, lost ? (breaking ? 'breaking' : 'broken') : 'full', k, rt + i);
+      const falling = lost && i === S.shown.lives && B.breakT != null && S.t - B.breakT < 0.9;
+      mug(c, x, ry - 16, i, falling ? 'falling' : lost ? 'gone' : 'full', falling ? (S.t - B.breakT) / 0.9 : 0);
     }
-    // score
-    const pulse = Math.max(0, 1 - (bt % 1) * 3.5);
-    let s = 1 + pulse * 0.06;
-    if (B.popT != null) { const k = (S.t - B.popT) / 0.35; if (k < 1) s += (1 - ease.out(k)) * 0.5; }
-    const ny = H * 0.44;
-    if (S.mode === 'practice') {
-      Ink.text(cap(BY[S.practiceId].verb), W / 2, ny - 220, 64, C.white, { lw: 12 });
-    }
-    const dim = B.final && B.stampT != null ? 1 - 0.7 * clamp((S.t - B.stampT) / 0.2, 0, 1) : 1;
-    Ink.text(String(S.shown.score), W / 2, ny, 300, C.white, { lw: 30, scale: s, shadeY: 22, alpha: dim });
-    // banner
+    // big news, stamped on the card
+    const mid = b.y + b.h * 0.47;
     if (B.banner && B.bannerT != null) {
-      const k = (S.t - B.bannerT) / 0.3, endK = (bt - 8.2) / 0.6;
+      const k = (S.t - B.bannerT) / 0.2, endK = (bt - 8.4) / 0.5;
       if (endK < 1) {
-        cx.save(); if (endK > 0) cx.globalAlpha = 1 - endK;
-        const BN = { boss: ['BOSS JOB', C.red], promoted: ['PROMOTED', C.green], faster: ['FASTER', C.orange] }[B.banner];
-        drawBanner(BN[0], BN[1], k);
-        cx.restore();
-        if (!B.fired.bslam && k >= 0.7) { B.fired.bslam = true; Sfx.play('slam'); }
+        c.save(); if (endK > 0) c.globalAlpha = 1 - endK;
+        const word = { boss: 'BOSS JOB', promoted: 'PROMOTED', faster: 'FASTER' }[B.banner];
+        stamp(c, word, W / 2, mid, word.length > 6 ? 104 : 124, k, { rot: -0.16, ink: OVER(1, 0.0) });
+        c.restore();
       }
     }
-    // mascot
-    let mood = 'neutral';
-    if (B.first) mood = bt > B.beats - 2 ? 'ready' : 'happy';
-    else if (B.final) mood = bt > 2.6 ? 'dead' : 'sad';
-    else if (bt > B.beats - 2) mood = 'ready';
-    else if (B.banner === 'boss' && bt >= 4) mood = 'sad';
-    else mood = B.result === 'win' ? 'happy' : 'sad';
-    const my = Math.min(view.y + view.h - safeB - 70, H * 0.86);
-    drawTemp(W / 2, my, 1.05, mood, bt, { squint: B.result === 'win' && bt < 2 });
-    if (B.final && B.stampT != null) drawStamp('FIRED', (S.t - B.stampT) / 0.22, H * 0.44);
+    if (B.final && B.stampT != null) stamp(c, 'FIRED', W / 2, mid, 170, (S.t - B.stampT) / 0.18, { rot: -0.18 });
+    // whoever is talking
+    const say = B.say;
+    if (say && rt < say.until) {
+      const i = crew.indexOf(say.id);
+      const k = (rt - say.t) / 0.18;
+      if (say.id === Cast.BOSS && i < 0) bubble(c, W / 2 + 120, ry - 300, say.text, k, { lean: 60, size: 44 });
+      else if (i >= 0) bubble(c, cxs[i] + (i ? -40 : 40), ry - 230, say.text, k, { lean: i ? -70 : 70 });
+    }
   }
 
   // ---------- drawing: game window, command, timer ----------
@@ -560,6 +684,7 @@ const OJ = (() => {
     drawFx(run.fx);
     c.restore();
   }
+  // the next job arrives as a print, slapped down from the middle
   function drawWindow(run, k, out) {
     const c = cx;
     const e = out ? ease.inOut(clamp(k, 0, 1)) : ease.out(clamp(k, 0, 1));
@@ -567,17 +692,17 @@ const OJ = (() => {
     const cxx = W / 2, cyy = H * 0.5;
     const x = lerp(cxx - cw0 / 2, view.x, e), y = lerp(cyy - ch0 / 2, view.y, e);
     const w = lerp(cw0, view.w, e), h = lerp(ch0, view.h, e);
-    const s = lerp(cw0 / W, 1, e), r = lerp(36, 0, e);
+    const s = lerp(cw0 / W, 1, e);
     const rot = out ? (1 - e) * 0.12 : (1 - e) * -0.08;
     c.save();
     c.translate(W / 2, H / 2); c.rotate(rot); c.translate(-W / 2, -H / 2);
-    if (out) c.globalAlpha = clamp(e * 3, 0, 1);
+    if (e < 0.995) { c.fillStyle = T(0.45, 0); c.fillRect(x + 12 * (1 - e), y + 14 * (1 - e), w, h); }
     c.save();
-    roundRect(c, x, y, w, h, r); c.clip();
+    c.beginPath(); c.rect(x, y, w, h); c.clip();
     c.translate(W / 2, H / 2 + (cyy - H / 2) * (1 - e)); c.scale(s, s); c.translate(-W / 2, -H / 2);
     drawGame(run);
     c.restore();
-    if (e < 0.995) Ink.rect(x, y, w, h, null, { r, lw: 12 * (1 - e) + 2 });
+    if (e < 0.995) { c.strokeStyle = T(0, 0); c.lineWidth = 14 * (1 - e) + 1; c.strokeRect(x, y, w, h); }
     c.restore();
   }
 
@@ -588,131 +713,165 @@ const OJ = (() => {
     const SHOW = 0.95;
     if (tt > SHOW + 0.25) return;
     const c = cx;
-    const a = clamp(S.t / 0.2, 0, 1);
-    let s = lerp(2.4, 1, ease.back(a)), al = clamp(a * 3, 0, 1);
-    if (tt > SHOW) { const k = (tt - SHOW) / 0.25; s *= 1 + ease.in(k) * 0.5; al *= 1 - k; }
+    // printed things never fade (a fade would turn the paper see-through): they land and fly off
+    const a = clamp(S.t / 0.16, 0, 1);
+    const s = lerp(1.9, 1, ease.out(a)), al = 1;
+    let lift = 0;
+    if (tt > SHOW) { const k = (tt - SHOW) / 0.25; lift = ease.in(k) * -(H * 0.38 + 400); }
     const verb = run.spec.verb.toUpperCase();
-    const base = 150, wv = Ink.measure(verb, base);
-    const size = Math.min(170, base * 620 / wv);
-    const y = H * 0.4;
+    const fs = Math.min(200, 160 * 540 / tw(c, verb, 160, 'disp'));
+    const vw = tw(c, verb, fs, 'disp');
+    const y = H * 0.38 + lift;
+    const seed = run.spec.id.length * 7 + run.spec.id.charCodeAt(0);
     c.save(); c.globalAlpha = al;
-    Ink.text(verb, W / 2, y, size, C.white, { lw: size * 0.2, scale: s, rot: -0.04, shadeY: size * 0.1 });
-    // hint pill
+    c.translate(W / 2, y); c.rotate(-0.045); c.scale(s, s);
+    const tW = vw + 90, tH = fs * 1.02;
+    tape(c, -tW / 2 + 14, -tH / 2 + 16, tW, tH, seed, T(0, 1));
+    tape(c, -tW / 2, -tH / 2, tW, tH, seed);
+    txt(c, verb, 0, fs * 0.37, fs, 'disp', T(1, 0));
+    // how: a little label underneath
     const hint = HINTS[run.spec.hint] || run.spec.hint.toUpperCase();
-    const hs = 34, hw = Ink.measure(hint, hs, 'ui') + 56;
-    const hy = y + size * 0.62 + 30;
-    c.translate(W / 2, hy); c.scale(clamp(s, 0.6, 1.4), clamp(s, 0.6, 1.4));
-    Ink.rect(-hw / 2, -32, hw, 64, C.ink, { r: 32, lw: 5, stroke: C.white });
-    cx.font = '800 ' + hs + 'px ' + Ink.UI; cx.fillStyle = C.white; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    cx.fillText(hint, 0, 2);
+    const hw = tw(c, hint, 32, 'mono') + 40;
+    c.save(); c.translate(tW * 0.12, tH / 2 + 36); c.rotate(0.06);
+    tape(c, -hw / 2, -26, hw, 52, seed + 5, T(1, 0));
+    txt(c, hint, 0, 11, 32, 'mono', T(0, 0));
     c.restore();
-    if (run.isNew) {
-      c.save(); c.globalAlpha = al;
-      const bx = W / 2 + Math.min(wv * size / base, 620) / 2 - 10, by = y - size * 0.62;
-      c.translate(bx, by); c.rotate(0.2 + Math.sin(rt * 6) * 0.08); c.scale(s, s);
-      Ink.star(0, 0, 62, C.yellow, { lw: 6, points: 10, inner: 0.72 });
-      Ink.text('NEW', 0, 3, 30, C.ink, { lw: 0, shade: false, font: 'ui', weight: '800' });
-      c.restore();
-    }
+    if (run.isNew) stamp(c, 'NEW', tW / 2 - 20, -tH / 2 - 14, 46, 1, { rot: 0.22, ink: OVER(0, 1) });
+    c.restore();
   }
 
-  function timerY() { return Math.min(view.y + view.h - safeB - 46, H + 200); }
+  function timerY() { return Math.min(view.y + view.h - safeB - 50, H + 200); }
   function drawTimer(run) {
-    const g = run.g;
+    const g = run.g, c = cx;
     const frac = clamp(1 - g.t / g.dur, 0, 1);
-    const y = timerY(), w = 470, x = W / 2 - w / 2, h = 30;
+    const y = timerY(), w = 500, x = W / 2 - w / 2, h = 26;
     const late = !run.done && g.dur - g.t < 1.5;
-    Ink.rect(x, y - h / 2, w, h, 'rgba(30,26,36,.32)', { r: 15, lw: 0, still: true });
-    const fw = Math.max(h, w * frac);
-    const col = run.done ? C.white : late && Math.floor(rt * 10) % 2 ? C.red : C.white;
-    Ink.rect(x, y - h / 2, fw, h, col, { r: 15, lw: 5 });
-    if (!run.done) {
-      const sx = x + fw - 6;
-      Ink.star(sx, y, 26 + Math.sin(rt * 40) * 4, rt * 20 % 2 < 1 ? C.yellow : C.orange, { lw: 4, rot: rt * 9, points: 6, inner: 0.5 });
-    }
+    c.fillStyle = T(0, 0); c.fillRect(x - 10, y - h / 2 - 10, w + 20, h + 20);
+    c.fillStyle = late && Math.floor(rt * 8) % 2 ? T(1, 0) : T(0, 1);
+    c.fillRect(x, y - h / 2, w * frac, h);
+    c.fillStyle = T(1, 0);
+    const beats = Math.round(g.dur / 0.5);
+    for (let i = 0; i <= beats; i++) c.fillRect(x + w * i / beats - 1.5, y - h / 2 - 10, 3, i % 2 ? 12 : 20);
+    c.strokeStyle = T(1, 0); c.lineWidth = 4; c.strokeRect(x - 10, y - h / 2 - 10, w + 20, h + 20);
   }
   function drawResult(run) {
-    const k = clamp((S.t - run.doneT) / 0.2, 0, 1);
-    const s = lerp(2, 1, ease.back(k));
-    const c = cx;
-    c.save();
-    c.translate(W / 2, Math.max(190, view.y + safeT + 150)); c.scale(s, s); c.rotate(-0.1);
-    c.globalAlpha = clamp(k * 3, 0, 1);
+    const k = (S.t - run.doneT) / 0.16;
     const win = run.done === 'win';
-    Ink.circle(0, 0, 82, win ? C.green : C.red, { lw: 9, shade: [0, 10] });
-    if (win) {
-      Ink.path([-38, 2, -10, 30, 40, -28], { lw: 30, color: C.ink });
-      Ink.path([-38, 2, -10, 30, 40, -28], { lw: 15, color: C.white, still: true });
-    } else {
-      Ink.line(-30, -30, 30, 30, { lw: 30 }); Ink.line(30, -30, -30, 30, { lw: 30 });
-      Ink.line(-30, -30, 30, 30, { lw: 15, color: C.white }); Ink.line(30, -30, -30, 30, { lw: 15, color: C.white });
-    }
-    c.restore();
+    stamp(cx, win ? 'DONE' : 'NOPE', W / 2, Math.max(200, view.y + safeT + 170), 120, k, { rot: win ? -0.12 : 0.1, ink: win ? OVER(1, 0) : OVER(1, 0.0) });
   }
 
   // ---------- drawing: title ----------
   let thumbs = {};
+  const LINE = { slots: [], swapT: 0, say: null, idleT: 0, hit: [] };
+  const IDLE = ['Hello.', 'Busy.', 'Not now.', "I'm on break.", 'Who are you?', "Coffee's out.", 'Ask %.', 'Is it Friday?', 'Meetings.', 'Hm?', 'New temp?'];
+  function buildLine() {
+    LINE.slots = [];
+    if (!Cast.count) return;
+    const rest = shuffle(Cast.ids({ noBoss: true }));
+    const order = [Cast.BOSS];
+    for (let i = 0; i < 8 && rest.length; i++) order.push(rest.shift());
+    // slot j sits at offset (j odd: left, even: right) from the middle
+    order.forEach((id, j) => {
+      const off = j === 0 ? 0 : (j % 2 ? -1 : 1) * Math.ceil(j / 2);
+      LINE.slots.push({ id, off, enter: -9, leave: null });
+    });
+    LINE.swapT = rt + 4;
+  }
+  function lineVisible() {
+    const m = clamp(Math.floor((view.w - 40) / 150), 3, 9);
+    return LINE.slots.filter(s => Math.abs(s.off) <= Math.floor(m / 2));
+  }
+  function updateLine(dt) {
+    if (!LINE.slots.length) return;
+    const vis = lineVisible();
+    for (const s of LINE.slots) {
+      if (s.leave != null && rt - s.leave > 0.4) {
+        const used = new Set(LINE.slots.map(q => q.id));
+        const pool = Cast.ids({ noBoss: true }).filter(id => !used.has(id));
+        if (pool.length) s.id = pick(pool);
+        s.leave = null; s.enter = rt;
+      }
+    }
+    if (rt > LINE.swapT) {
+      LINE.swapT = rt + rand(3.5, 6);
+      const cand = vis.filter(s => s.off !== 0 && s.leave == null);
+      if (cand.length && Cast.count > vis.length) pick(cand).leave = rt;
+    }
+    if (rt > LINE.idleT) {
+      LINE.idleT = rt + rand(5, 9);
+      const cand = vis.filter(s => s.leave == null && rt - s.enter > 1);
+      if (cand.length && (!LINE.say || rt > LINE.say.until)) {
+        const s = pick(cand);
+        LINE.say = sayLine(s);
+      }
+    }
+  }
+  function sayLine(s, tapped) {
+    let text = s.id === Cast.BOSS ? pick(['Get to work.', 'Clock in.', 'You. Temp.', 'Chop chop.']) : pick(IDLE);
+    if (text.includes('%')) { const o = LINE.slots.find(q => q.id !== s.id && q.id !== Cast.BOSS); text = text.replace('%', o ? Cast.name(o.id) : 'Doris'); }
+    const r = speak(s.id, text, { vol: tapped ? 0.3 : 0.12 });
+    r.slot = s;
+    return r;
+  }
+  function lineTap(p) {
+    let best = null;
+    for (const h of LINE.hit) if (p.x > h.x0 && p.x < h.x1 && p.y > h.y0 && p.y < h.y1 && (!best || Math.abs(h.s.off) < Math.abs(best.s.off))) best = h;
+    if (!best) return false;
+    LINE.say = sayLine(best.s, true);
+    Sfx.vibrate(8);
+    return true;
+  }
+
   function drawTitle() {
     const c = cx;
-    const bt = rt * 110 / 60;
-    stripes(C.sky, rt, -0.5);
-    // conveyor of jobs
-    const cardW = 150, cardH = 200, gap = 26, step = cardW + gap;
-    const ids = LIST.map(s => s.id);
-    const r0 = view.y + safeT + 150;
-    const rows = [{ y: r0, dir: -1, ang: -0.1, off: 0 }, { y: r0 + 230, dir: 1, ang: -0.1, off: 7 }];
-    if (view.h < 1700) rows.pop();
-    for (const row of rows) {
-      c.save();
-      c.translate(W / 2, row.y); c.rotate(row.ang);
-      const span = Math.ceil((view.w + 600) / step) + 1;
-      const shift = ((rt * 38 * row.dir) % step + step) % step;
-      for (let i = -Math.ceil(span / 2); i <= Math.ceil(span / 2); i++) {
-        const idx = ((i + row.off + Math.floor(rt * 38 * row.dir / step) * -1) % ids.length + ids.length) % ids.length;
-        const x = i * step + shift - step;
-        const id = ids[idx];
-        c.save(); c.translate(x, 0); c.rotate(Math.sin(i * 1.7) * 0.05);
-        const seen = save.seen[id];
-        Ink.rect(-cardW / 2, -cardH / 2, cardW, cardH, seen ? C.white : C.dark, { r: 16, lw: 7, shade: [0, 8] });
-        if (seen && thumbs[id]) {
-          c.save(); roundRect(c, -cardW / 2 + 8, -cardH / 2 + 8, cardW - 16, cardH - 16, 10); c.clip();
-          c.drawImage(thumbs[id], -cardW / 2 + 8, -cardH / 2 + 8, cardW - 16, cardH - 16);
-          c.restore();
-        } else {
-          Ink.text('?', 0, 6, 90, C.grey, { lw: 0, shade: false });
-        }
-        c.restore();
-      }
-      c.restore();
-    }
-    // title and mascot share the room between the cards and the buttons
+    const top = view.y + safeT;
     const menuTop = menuTopY();
-    const top = rows[rows.length - 1].y + 150;
-    const room = menuTop - top;
-    const ms = clamp(room / 900, 0.5, 0.92);
-    const mascotH = 300 * ms;
-    const titleH = 360;
-    const ts = clamp((room - mascotH - 60) / titleH, 0.6, 1.1);
-    const ty = top + (room - mascotH - titleH * ts) * 0.42 + 90 * ts;
-    const words = ['ODD', 'JOBS'];
-    const cols = [C.yellow, C.white];
-    words.forEach((wd, wi) => {
-      const size = 196 * ts, y = ty + wi * 178 * ts;
-      let total = 0; const ws = [];
-      for (const ch of wd) { const w = Ink.measure(ch, size); ws.push(w); total += w - 6 * ts; }
-      let x = W / 2 - total / 2;
-      for (let i = 0; i < wd.length; i++) {
-        const ph = (bt + i * 0.18 + wi * 0.5) % 1;
-        const hop = Math.max(0, Math.sin(ph * Math.PI)) * 16 * ts;
-        Ink.text(wd[i], x + ws[i] / 2, y - hop, size, cols[wi], { lw: 26 * ts, rot: (i % 2 ? 0.05 : -0.05) + wi * 0.02 - 0.04, shadeY: 18 * ts });
-        x += ws[i] - 6 * ts;
-      }
-    });
-    const poked = rt - pokeT < 0.7;
-    mascotHit = { x: W / 2, y: menuTop - 24 - 130 * ms, r: 130 * ms };
-    drawTemp(W / 2, menuTop - 24, ms, poked ? 'happy' : 'neutral', poked ? (rt - pokeT) * 2.2 : bt, { squint: poked, lookX: Math.sin(rt * 0.9) * 10, lookY: Math.cos(rt * 1.3) * 6 });
+    const feet = menuTop + 70;
+    // paper, and a floor
+    c.fillStyle = T(0, 0); c.fillRect(view.x - 20, view.y - 20, view.w + 40, view.h + 40);
+    // masthead
+    const mw = Math.min(view.w - 60, 700);
+    const s1 = 300 * mw / tw(c, 'JOBS', 300, 'disp');
+    const s0 = Math.min(s1 * 1.05, 300 * mw / tw(c, 'ODD', 300, 'disp'));
+    const y0 = top + 40 + s0 * 0.86;
+    const y1 = y0 + s1 * 0.84;
+    txt(c, 'ODD', W / 2, y0, s0, 'disp', T(0, 1));
+    // the staff, posing for the photo, heads over the masthead; JOBS is printed over them
+    const y1b = menuTop - 18;
+    const fh = clamp((feet - (y0 - s0 * 0.3)) / 1.08, 300, 760);
+    void y1;
+    const vis = lineVisible().slice().sort((a, b) => Math.abs(b.off) - Math.abs(a.off) || b.off - a.off);
+    const gap = Math.min(150, (view.w - 60) / (Math.max(...vis.map(s => Math.abs(s.off))) * 2 + 1.2));
+    LINE.hit = [];
+    for (const s of vis) {
+      const d = Cast.def(s.id);
+      if (!d) continue;
+      const j = Ink.hash(s.off * 17 + 3);
+      const h = s.id === Cast.BOSS ? fh * 1.06 : fh * (0.86 + j * 0.16);
+      const x = W / 2 + s.off * gap + (s.off ? j * 18 : 0);
+      let y = feet;
+      if (s.leave != null) y += ease.in(clamp((rt - s.leave) / 0.4, 0, 1)) * (h + 80);
+      else if (rt - s.enter < 0.5) y += (1 - ease.back(clamp((rt - s.enter) / 0.5, 0, 1))) * (h + 80);
+      const faceIn = s.off === 0 ? (d.face || 1) : -Math.sign(s.off);
+      const breathe = Math.sin(rt * 2.1 + s.off * 1.3) * 0.012;
+      const a = Cast.draw(c, pup(s.id), x, y, h, { flip: (d.face || 1) !== faceIn, squash: breathe, shadow: false });
+      if (!a) continue;
+      Cast.tag(c, a.chest.x + (s.off ? 0 : 10), a.chest.y + 34, Cast.name(s.id), { rot: (j - 0.5) * 0.2, s: 0.82 });
+      LINE.hit.push({ s, x0: x - gap * 0.55, x1: x + gap * 0.55, y0: y - h, y1: y, hx: a.head.x, hy: a.head.y - a.head.r });
+    }
+    // floor
+    c.fillStyle = T(1, 0); c.fillRect(view.x - 20, feet - 4, view.w + 40, 8);
+    c.fillStyle = T(0.2, 0); c.fillRect(view.x - 20, feet + 4, view.w + 40, view.h);
+    txt(c, 'JOBS', W / 2, y1b, s1, 'disp', OVER(0, 1));
+    stamp(c, 'NOW HIRING', W / 2 + Math.min(view.w / 2 - 150, 230), top + 64, 34, 1, { rot: 0.12, from: 1 });
+    // chatter
+    const say = LINE.say;
+    if (say && rt < say.until && say.slot) {
+      const h = LINE.hit.find(q => q.s === say.slot);
+      if (h) bubble(c, h.hx, h.hy, say.text, (rt - say.t) / 0.18, { lean: h.s.off > 0 ? -60 : 60, size: 36 });
+    }
   }
-  let menuH = 0, pokeT = -9, mascotHit = null;
+  let menuH = 0;
   function menuTopY() {
     const el = document.querySelector('.menu-bottom');
     const h = el && el.offsetHeight ? el.offsetHeight : menuH;
@@ -732,13 +891,16 @@ const OJ = (() => {
       const steps = Math.round((spec.thumbT != null ? spec.thumbT : 1.1) * 30);
       for (let i = 0; i < steps; i++) { run.g.t += 1 / 30; if (run.inst.update) run.inst.update(1 / 30); }
       run.fx.length = 0;
-      cx = c2;
-      Ink.freeze(true); Ink.begin(c2, 0);
-      // crop the middle 720 x 960 of the stage
-      const s = pw / W;
-      c2.setTransform(s, 0, 0, s, 0, -160 * s);
-      c2.fillStyle = spec.bg; c2.fillRect(0, 0, W, H);
-      if (run.inst.draw) run.inst.draw(c2);
+      Ink.freeze(true);
+      Press.setInks(run.inks, run.seed);
+      Press.print(c2, (c) => {
+        cx = c; Ink.begin(c, 0);
+        // crop the middle 720 x 960 of the stage
+        const s = pw / W;
+        c.setTransform(s, 0, 0, s, 0, -160 * s);
+        c.fillStyle = spec.bg; c.fillRect(0, 0, W, H);
+        if (run.inst.draw) run.inst.draw(c);
+      }, { still: true, seed: 11 });
     } catch (e) { console.error('thumb', spec.id, e); }
     Ink.freeze(false);
     cx = prevC;
@@ -753,20 +915,50 @@ const OJ = (() => {
   let last = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+    const raw = now - last;
+    const dt = Math.min(0.05, Math.max(0, raw / 1000)); last = now;
+    if (raw > 0 && raw < 1000 && !document.hidden) governor(raw);
     if (!S.paused) {
       rt += dt; S.t += dt;
       if (S.phase === 'between') updateBetween(dt);
       else if (S.phase === 'play') updatePlay(dt);
       if (S.prev && S.phase === 'between') { stepFx(S.prev.fx, dt * S.prev.g.speed); }
+      if (S.phase === 'menu') updateLine(dt);
+      updatePups(dt);
     }
     draw();
   }
+  let mainCx = null;
+  function inksNow() {
+    if (S.phase === 'play' && S.run) return [S.run.inks, S.run.seed];
+    if (S.phase === 'between' && S.between && S.between.inks) return [S.between.inks, S.between.seed];
+    if (S.phase === 'over') return [OVER_INKS, 9];
+    return [S.shellInks || Press.PAIRS[0], 5];
+  }
+  const OVER_INKS = ['black', 'pink'];
+  // the title wants a light ink strong enough to carry the masthead
+  const TITLE_INKS = [['blue', 'pink'], ['federal', 'red'], ['teal', 'orange'], ['green', 'pink'], ['purple', 'orange'], ['black', 'red'], ['federal', 'pink'], ['blue', 'orange']];
+  let domPair = '';
   function draw() {
-    cx.setTransform(1, 0, 0, 1, 0, 0);
-    Ink.begin(cx, rt);
-    cx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
-    if (S.phase === 'boot') { cx.fillStyle = C.sky; cx.fillRect(view.x, view.y, view.w, view.h); return; }
+    const [inks, seed] = inksNow();
+    Press.setInks(inks, seed);
+    // the HTML buttons wear the same two inks
+    const pk = Press.pair.join();
+    if (pk !== domPair) {
+      domPair = pk;
+      const st = document.documentElement.style;
+      st.setProperty('--a', Press.ink(0)); st.setProperty('--b', Press.ink(1));
+    }
+    Press.print(mainCx, (c) => {
+      cx = c;
+      Ink.begin(cx, rt);
+      cx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * ox, dpr * oy);
+      drawScene();
+    }, { time: rt });
+    cx = mainCx;
+  }
+  function drawScene() {
+    if (S.phase === 'boot') { cx.fillStyle = T(0, 0); cx.fillRect(view.x, view.y, view.w, view.h); return; }
     if (S.phase === 'menu' || S.phase === 'jobs') { drawTitle(); return; }
     if (S.phase === 'between') {
       drawBetween();
@@ -788,29 +980,61 @@ const OJ = (() => {
     }
     if (S.phase === 'over') drawOver();
   }
+  // the pink slip
   function drawOver() {
-    const bg = S.mode === 'practice' ? C.green : LEVEL_BG[S.level - 1];
-    stripes(bg, rt * 0.5, -0.5);
-    const el = document.querySelector('.over-card');
+    const c = cx, p = S.mode === 'practice', O = S.over || {};
+    c.fillStyle = T(0.16, 0); c.fillRect(view.x - 20, view.y - 20, view.w + 40, view.h + 40);
+    const el = document.querySelector('.over-btns');
     const r = el ? el.getBoundingClientRect() : null;
-    const cardTop = r && r.height ? (r.top - oy) / sc : H * 0.6;
-    const top = view.y + safeT + 40;
-    const mid = (top + cardTop) / 2 - 60;
-    const k = clamp(S.t / 0.25, 0, 1);
-    drawTemp(W / 2, cardTop + 70, 0.95, S.mode === 'practice' ? 'sad' : 'dead', rt * 0.6, { lookX: 0, lookY: -4 });
-    const sy = Math.max(top + 140, Math.min(mid, cardTop - 360));
-    if (S.mode === 'practice') Ink.text(BY[S.practiceId].verb.toUpperCase(), W / 2, sy, 130, C.white, { lw: 22, rot: -0.05 });
-    else drawStamp('FIRED', 1, sy);
-    if (S.overBest) {
-      const cf = S.confetti;
-      if (S.t < 2.5 && cf.length < 90) for (let i = 0; i < 2; i++) cf.push({ x: rand(view.x, view.x + view.w), y: view.y - 20, vx: rand(-60, 60), vy: rand(200, 420), r: rand(6.28), vr: rand(-8, 8), s: rand(14, 24), c: pick([C.yellow, C.red, C.white, C.green, C.pink]) });
-      for (const p of cf) {
-        p.x += p.vx / 60; p.y += p.vy / 60; p.r += p.vr / 60;
-        cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(1, Math.cos(p.r * 1.7));
-        cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66); cx.restore();
-      }
+    const btnTop = r && r.height ? (r.top - oy) / sc : view.y + view.h - 200;
+    const top = view.y + safeT + 24;
+    const head = p ? 0 : 220;
+    const sw = 600, sh = 660;
+    const avail = btnTop - 30 - (top + head * 1.05);
+    const k = Math.min(1, avail / sh, (view.w - 40) / sw);
+    const sx = W / 2, sy = top + head * 1.05 + sh * k / 2;
+    const rise = ease.out(clamp(S.t / 0.45, 0, 1));
+    // the boss holds it up
+    if (!p && Cast.BOSS) {
+      c.save(); c.beginPath(); c.rect(view.x - 20, view.y - 20, view.w + 40, sy - view.y + 20); c.clip();
+      bust(c, Cast.BOSS, sx - 10, sy - sh * k / 2 + head * 0.15 + (1 - rise) * 300, head, { flipTo: 1 });
+      c.restore();
     }
-
+    c.save();
+    c.translate(sx, sy + (1 - rise) * 120); c.rotate(0.02 - (1 - rise) * 0.05); c.scale(k, k); c.translate(-sw / 2, -sh / 2);
+    c.fillStyle = T(0.4, 0); c.fillRect(10, 12, sw, sh);
+    c.fillStyle = T(0, 0.5); c.fillRect(0, 0, sw, sh);
+    const L = 40, R = sw - 40;
+    txt(c, 'ODD JOBS INC.', L, 52, 22, 'mono', T(1, 0), { align: 'left' });
+    txt(c, p ? 'PRACTICE' : 'No. ' + String(save.shifts).padStart(3, '0'), R, 52, 22, 'mono', T(1, 0), { align: 'right' });
+    const head1 = p ? BY[S.practiceId].verb.toUpperCase() : 'NOTICE';
+    txt(c, head1, L, 150, Math.min(104, 104 * (R - L) / tw(c, head1, 104, 'disp')), 'disp', T(1, 0), { align: 'left' });
+    c.fillStyle = T(1, 0); c.fillRect(L, 172, R - L, 5);
+    const rows = p
+      ? [['IN A ROW', String(S.score)], ['BEST', String(O.best || 0)]]
+      : [['NAME', 'Temp'], ['JOBS DONE', String(S.score)], ['BEST', String(O.best || 0)], ['LAST STRAW', S.lastStraw ? cap(S.lastStraw.verb) : '']];
+    if (!p && S.newFound) rows.push(['NEW JOBS', String(S.newFound)]);
+    const rh = p ? 92 : 62;
+    rows.forEach((row, i) => {
+      const y = 236 + i * rh;
+      txt(c, row[0], L, y, 24, 'mono', T(1, 0), { align: 'left' });
+      c.fillStyle = T(1, 0);
+      for (let x = L + tw(c, row[0], 24, 'mono') + 14; x < R - 10; x += 12) c.fillRect(x, y - 2, 3, 3);
+      const vw = tw(c, row[1], 44, 'hand') + 24;
+      c.fillStyle = T(0, 0.5); c.fillRect(R - vw, y - 40, vw, 52);
+      txt(c, row[1], R, y + 4, 44, 'hand', T(1, 0), { align: 'right', rot: -0.03 + Ink.hash(i * 7) * 0.04 });
+    });
+    // signed
+    const gy = sh - 70;
+    c.fillStyle = T(1, 0); c.fillRect(R - 260, gy, 260, 3);
+    txt(c, 'SIGNED', R - 260, gy + 30, 18, 'mono', T(1, 0), { align: 'left' });
+    if (!p) txt(c, 'The Boss', R - 130, gy - 12, 46, 'hand', T(1, 0), { rot: -0.1 });
+    c.restore();
+    // stamps
+    const st = clamp((S.t - 0.35) / 0.16, 0, 1);
+    if (!p) stamp(c, 'FIRED', sx - 130 * k, sy + sh * k * 0.37, 104 * k, st, { rot: -0.16 });
+    if (O.isBest) stamp(c, 'NEW BEST', sx + 140 * k, sy - sh * k * 0.36, 60 * k, (S.t - 0.8) / 0.16, { rot: 0.12, ink: OVER(0, 1) });
+    if (O.say && rt < O.say.until && !p) bubble(c, sx + head * 0.45, sy - sh * k / 2 - head * 0.3, O.say.text, (rt - O.say.t) / 0.18, { lean: 80, size: 40 });
   }
 
   // ---------- screens (HTML) ----------
@@ -826,6 +1050,8 @@ const OJ = (() => {
     else { Sfx.resume(); $('pause').classList.remove('show'); }
   }
   function toMenu(which) {
+    if (S.phase !== 'menu' && S.phase !== 'jobs') S.shellInks = pick(TITLE_INKS.filter(p => p !== S.shellInks));
+    if (!LINE.slots.length) buildLine();
     S.phase = 'menu'; S.t = 0;
     setPauseBtn(false);
     refreshMenu();
@@ -834,7 +1060,7 @@ const OJ = (() => {
   function seenCount() { return LIST.filter(s => save.seen[s.id]).length; }
   function refreshMenu() {
     $('jobsCount').textContent = seenCount() + '/' + LIST.length;
-    $('bestLine').textContent = save.best ? 'Best shift ' + save.best + (save.best === 1 ? ' job' : ' jobs') : 'Every job takes about four seconds';
+    $('bestLine').textContent = save.best ? 'Best shift: ' + save.best + (save.best === 1 ? ' job' : ' jobs') : 'Every job takes about four seconds';
     $('sound').classList.toggle('off', save.muted);
   }
   function renderJobs() {
@@ -870,7 +1096,7 @@ const OJ = (() => {
 
   // ---------- boot ----------
   function boot() {
-    cv = $('cv'); cx = cv.getContext('2d');
+    cv = $('cv'); cx = mainCx = cv.getContext('2d');
     resize();
     window.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -899,10 +1125,12 @@ const OJ = (() => {
     $('quit').addEventListener('click', () => quit());
 
     const fontsReady = document.fonts && document.fonts.load
-      ? Promise.all([document.fonts.load('100px Bagel'), document.fonts.load('800 30px Rubik')]).catch(() => {})
+      ? Promise.all(['100px Anton', '30px Mono', '30px Marker'].map(f => document.fonts.load(f))).catch(() => {})
       : Promise.resolve();
-    Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]).then(() => {
+    const castReady = Cast.load('cast/cast.json').then(() => new Promise(r => Cast.preprint(r)));
+    Promise.race([Promise.all([fontsReady, castReady]), new Promise(r => setTimeout(r, 6000))]).then(() => {
       buildThumbs();
+      S.shellInks = pick(TITLE_INKS);
       const q = new URLSearchParams(location.search);
       if (q.get('lvl')) S.force.lvl = +q.get('lvl');
       if (q.get('spd')) S.force.spd = +q.get('spd');
@@ -925,16 +1153,17 @@ const OJ = (() => {
       run: () => S.run,
       thumbs: () => thumbs,
       makeThumb,
+      // the app icon: the boss, printed in black and red
       icon(c2, size) {
-        const prevC = cx; cx = c2;
-        Ink.freeze(true); Ink.begin(c2, 0);
-        c2.setTransform(size / 512, 0, 0, size / 512, 0, 0);
-        c2.fillStyle = C.sky; c2.fillRect(0, 0, 512, 512);
-        c2.save(); c2.translate(256, 256); c2.rotate(-0.5); c2.fillStyle = 'rgba(30,26,36,.07)';
-        for (let x = -600; x < 600; x += 120) c2.fillRect(x, -600, 56, 1200);
-        c2.restore();
-        drawTemp(256, 640, 2.05, 'neutral', 0.5, { lookX: 0, lookY: 2 });
-        Ink.freeze(false); cx = prevC;
+        const prev = Press.pair.slice();
+        Press.setInks(['black', 'red'], 3);
+        Press.print(c2, (c) => {
+          c.setTransform(size / 512, 0, 0, size / 512, 0, 0);
+          c.fillStyle = T(0, 1); c.fillRect(0, 0, 512, 512);
+          c.fillStyle = T(0, 0.55); c.beginPath(); c.arc(256, 270, 196, 0, 7); c.fill();
+          if (Cast.BOSS) Cast.bust(c, Cast.BOSS, 262, 400, 280, { shadow: false });
+        }, { still: true, seed: 3, mis: [2 * size / 512, 1.5 * size / 512] });
+        Press.setInks(prev);
       }
     }
   };

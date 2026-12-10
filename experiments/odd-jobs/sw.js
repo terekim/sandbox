@@ -1,6 +1,6 @@
 // Odd Jobs: everything is cached on first visit so the game runs offline.
 // Bump VERSION whenever a file changes.
-const VERSION = 'oddjobs-2';
+const VERSION = 'oddjobs-3';
 const FILES = [
   './', './index.html', './manifest.json',
   './js/press.js', './js/ink.js', './js/cast.js', './js/audio.js', './js/engine.js',

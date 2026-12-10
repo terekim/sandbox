@@ -1152,7 +1152,7 @@ const OJ = (() => {
       skipTo(phase) { if (phase === 'play' && S.phase === 'between') { startPlay(nextSpec()); } },
       run: () => S.run,
       thumbs: () => thumbs,
-      makeThumb,
+      makeThumb, makeRun,
       // the app icon: the boss, printed in black and red
       icon(c2, size) {
         const prev = Press.pair.slice();

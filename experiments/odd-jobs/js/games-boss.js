@@ -178,12 +178,17 @@
 
   // ======================================================================
   // NOD: the boss talks. Nod on every "right?".
+  // Windows are set in real seconds (the shift speeds the clock up), and one
+  // nervous tap per lull is forgiven; a second one, or a missed RIGHT?, is a strike.
   // ======================================================================
   OJ.def({
-    id: 'nod', verb: 'Nod along', hint: 'tap', boss: true, dur: 8, bg: 'p:0,0.2', inks: BOSS_INKS, thumbT: 2.0,
+    id: 'nod', verb: 'Nod on RIGHT?', hint: 'tap', boss: true, dur: 8, bg: 'p:0,0.2', inks: BOSS_INKS, thumbT: 2.0,
     make(g) {
       const cues = [[4, 7, 10, 13], [3, 6, 8, 11, 13], [3, 5, 7, 9, 11, 13]][g.level - 1];
-      const EARLY = 0.14, LATE = 0.3;
+      // about 0.22 s early and 0.45 s late in real time, capped so windows never overlap
+      const gap = Math.min(...cues.slice(1).map((b, i) => b - cues[i])) * 0.5;
+      const EARLY = Math.min(0.3 * gap, 0.22 * g.speed), LATE = Math.min(0.6 * gap, 0.45 * g.speed);
+      let warned = -1, stun = 0;
       const st = cues.map(b => ({ t: b * 0.5, hit: false, miss: false }));
       let misses = 0, huh = 0, lastBeat = -1, bounce = 0, okT = -9, lastWord = '', said = false;
       const lines = g.shuffle(['BLAH', 'SYNERGY', 'Q3', 'BANDWIDTH', 'PIVOT', 'METRICS', 'CIRCLE BACK', 'BLAH']);
@@ -194,7 +199,7 @@
         // what the bubble says right now
         for (let i = 0; i < st.length; i++) {
           const c = st[i], d = c.t - g.t;
-          if (d <= 0 && d > -0.45) return { word: 'RIGHT?', hot: true };
+          if (d <= 0 && d > -LATE) return { word: 'RIGHT?', hot: true };
           if (d > 0 && d <= 1.0) return { word: lines[i % lines.length] + (d <= 0.5 ? ' BLAH' : ''), hot: false };
         }
         return null;
@@ -202,6 +207,7 @@
       return {
         update(dt) {
           huh = Math.max(0, huh - dt);
+          stun = Math.max(0, stun - dt);
           const beat = Math.floor(g.t / 0.5);
           if (beat !== lastBeat) { lastBeat = beat; bounce = 1; }
           bounce = Math.max(0, bounce - dt * 6);
@@ -275,13 +281,20 @@
             }
           }
           if (g.t - okT < 0.35) label(c, 'YES', 470, 930, 46, T(1, 0), DISP);
+          if (stun > 0 && !g.done) label(c, 'HM?', 170, 420, 54, T(1, 0), DISP);
           void huh;
         },
         down() {
           if (g.done) return;
           if (you) you.kick(9);
+          // a nod mid stare doesn't count, and keeps the stare going (no mashing)
+          if (stun > 0) { stun = 0.3 * g.speed; return; }
           const c = st.find(q => !q.hit && !q.miss && g.t >= q.t - EARLY && g.t <= q.t + LATE);
-          if (c) {
+          const next = st.findIndex(q => !q.hit && !q.miss);
+          if (!c && warned !== next) {
+            // first stray nod this lull: the boss just stares
+            warned = next; stun = 0.3 * g.speed; huh = 0.6; g.sfx('tick'); if (boss) boss.kick(-4);
+          } else if (c) {
             c.hit = true; okT = g.t; g.sfx('blip'); g.beep(880, 0.08, { type: 'sine', vol: 0.15 });
             g.burst(560, 900, { n: 6, kind: 'star', color: T(0, 1), speed: 300, size: 14, grav: 400 });
           } else {

@@ -1,0 +1,19 @@
+[
+  {"id": "vfboss", "file": "vfboss.webp", "face": 1, "boss": true},
+  {"id": "vf01", "file": "vf01.webp", "face": 1},
+  {"id": "vf02", "file": "vf02.webp", "face": -1},
+  {"id": "vf03", "file": "vf03.webp", "face": -1},
+  {"id": "vf04", "file": "vf04.webp", "face": 1},
+  {"id": "vf05", "file": "vf05.webp", "face": -1},
+  {"id": "vf06", "file": "vf06.webp", "face": -1},
+  {"id": "vf07", "file": "vf07.webp", "face": -1},
+  {"id": "vf08", "file": "vf08.webp", "face": -1},
+  {"id": "vf09", "file": "vf09.webp", "face": -1},
+  {"id": "vf10", "file": "vf10.webp", "face": 1},
+  {"id": "vf11", "file": "vf11.webp", "face": 1},
+  {"id": "vf12", "file": "vf12.webp", "face": 1},
+  {"id": "vf13", "file": "vf13.webp", "face": -1},
+  {"id": "vf14", "file": "vf14.webp", "face": 1},
+  {"id": "vf15", "file": "vf15.webp", "face": -1},
+  {"id": "vf16", "file": "vf16.webp", "face": -1}
+]

@@ -8,7 +8,7 @@ const Home = (() => {
   const P = Paper, C = P.PAL;
   const TYPE = '"Typer", ui-monospace, monospace';
   const FLOOR = 1060;
-  const QUEUE = ['vf15', 'vf07', 'vf12', 'vf05', 'vf09', 'vf11', 'vf14', 'vf06', 'vf10', 'vf08', 'vf13', 'vf16'];
+  const QUEUE = ['s07', 's03', 's15', 's05', 's23', 's02', 's16', 's13', 's06', 's21', 's19', 's25'];
   const H = { punchT: -1 };
 
   // ---------- the room ----------

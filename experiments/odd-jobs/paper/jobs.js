@@ -5,7 +5,7 @@
 */
 const Jobs = (() => {
   const P = Paper, C = P.PAL, J = {};
-  const MONO = '"Mono", ui-monospace, monospace';
+  const MONO = '"Typer", ui-monospace, monospace';
 
   // a plain wall above a floor or desk line, run past the view's edges
   function wall(c, v, col, y1) { P.lay(c, P.rect(v.x - 30, v.y - 30, v.w + 60, y1 - v.y + 30, 1, 0), col, 0, { tex: 0.65, edge: false }); }
@@ -27,7 +27,7 @@ const Jobs = (() => {
   // SWAT: flies circle a treat on the desk. Tap them.
   // ======================================================================
   J.swat = {
-    id: 'swat', verb: 'SWAT', hint: 'tap', dur: 4,
+    id: 'swat', verb: 'Swat', hint: 'tap', dur: 4,
     make(g) {
       const v = g.view, n = [2, 3, 4][g.level - 1], max = 300 + 110 * g.level;
       const flies = [];
@@ -125,7 +125,7 @@ const Jobs = (() => {
   // WATER IT: drag the can over the plant and keep pouring till it blooms.
   // ======================================================================
   J.water = {
-    id: 'water', verb: 'WATER IT', hint: 'drag', dur: 4.5,
+    id: 'water', verb: 'Water it', hint: 'drag', dur: 4.5,
     make(g) {
       const v = g.view, need = [1.0, 1.35, 1.7][g.level - 1];
       const can = { x: 560, y: 520, tip: 0, held: false }, POT = { x: 330, y: 900 };
@@ -215,7 +215,7 @@ const Jobs = (() => {
   // SERVE THE BOSS: carry the coffee through the busy office. Boss job.
   // ======================================================================
   J.serve = {
-    id: 'serve', verb: 'SERVE THE BOSS', hint: 'drag', dur: 8, boss: true,
+    id: 'serve', verb: 'Serve the boss', hint: 'drag', dur: 8, boss: true,
     make(g) {
       const v = g.view, goal = { x: 200, y: 330, w: 320, h: 92 };
       const laneYs = g.level === 1 ? [880, 640] : [900, 730, 560];
@@ -258,7 +258,7 @@ const Jobs = (() => {
       });
       const steamS = (k) => P.sprite('steam' + k, 30, 70, (c) => { c.globalAlpha = 0.75; const pts = []; for (let i = 0; i <= 8; i++) pts.push([Math.sin(i * 0.9 + k * 2) * 7, 30 - i * 7.5]); for (let i = 8; i >= 0; i--) pts.push([Math.sin(i * 0.9 + k * 2) * 7 + 5, 30 - i * 7.5]); P.lay(c, pts, C.card, 1.4, { tex: 0.2 }); });
       const puddleS = () => P.sprite('puddle', 220, 80, (c) => P.lay(c, P.ell(0, 0, 100, 30, 420, 8), C.coffee, 0.4, { tex: 0.4 }));
-      const tapS = () => P.sprite('taptag', 90, 50, (c) => { P.lay(c, P.rect(-38, -20, 76, 40, 430, 1.5), C.mustard, 2); P.text(c, 'TAP', 0, 10, 26, 'Anton', C.ink); });
+      const tapS = () => P.sprite('taptag', 90, 50, (c) => { P.lay(c, P.rect(-38, -20, 76, 40, 430, 1.5), C.mustard, 2); P.text(c, 'TAP', 0, 9, 22, '"Ultra"', C.ink); });
       function spill() {
         if (g.done) return;
         m.spilled = true; m.held = false; g.sfx('crash'); g.sfx('splash', 0.05); g.shake(14); g.lose();

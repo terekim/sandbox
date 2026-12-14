@@ -7,7 +7,7 @@
 const PT = (() => {
   const P = Paper, C = P.PAL, W = 720, H = 1280;
   const cv = document.getElementById('c'), cx = cv.getContext('2d');
-  const MONO = '"Mono", ui-monospace, monospace', HAND = '"Marker", cursive';
+  const MONO = '"Typer", ui-monospace, monospace', HAND = '"Hand", cursive', SIGN = '"Sign", cursive';
   let dpr = 1, sc = 1, view = { x: 0, y: 0, w: W, h: H };
   const ORDER = ['swat', 'water', 'serve'];
   const S = { phase: 'boot', t: 0, score: 0, lives: 4, round: 0, idx: 0, run: null, best: +(localStorage.getItem('oj-paper-best') || 0), shake: 0, lost: -1, crew: [] };
@@ -49,8 +49,14 @@ const PT = (() => {
   }
 
   // ---------- flow ----------
+  // the card goes into the recorder, ka-chunk, then the first job
+  function punchIn() {
+    if (Home.punchT >= 0) return;
+    Sfx.unlock(); Home.punchT = S.t; Sfx.play('whoosh', 0); setTimeout(() => { Sfx.play('stamp'); S.shake = 10; }, 160);
+    setTimeout(() => { Home.punchT = -1; clockIn(); }, 620);
+  }
   function clockIn() {
-    Sfx.unlock(); Sfx.play('stamp');
+    Sfx.unlock();
     Object.assign(S, { score: 0, lives: 4, round: 0, idx: 0, lost: -1 });
     const pool = P.cast.filter(d => !d.boss); S.crew = [pool[(Math.random() * pool.length) | 0], pool[(Math.random() * pool.length) | 0]];
     if (S.crew[0] === S.crew[1] && pool.length > 1) S.crew[1] = pool.find(d => d !== S.crew[0]);
@@ -75,29 +81,15 @@ const PT = (() => {
     P.put(cx, s, view.x + view.w / 2, view.y + view.h / 2);
   }
   function button(label, x, y, w, col) {
-    const s = P.sprite('btn:' + label + w, w, 110, (c) => { P.lay(c, P.rect(-w / 2, -48, w, 96, 900 + label.length, 2.2), col, 2.6); P.text(c, label, 0, 22, 62, 'Anton', C.ink); });
+    const s = P.sprite('btn:' + label + w, w, 110, (c) => { P.lay(c, P.rect(-w / 2, -48, w, 96, 900 + label.length, 2.2), col, 2.6); P.text(c, label, 0, 20, 50, '"Ultra"', C.ink); });
     P.put(cx, s, x, y + Math.sin(S.t * 3) * 3, Math.sin(S.t * 2) * 0.015);
   }
-  function drawTitle() {
-    bg(C.teal, 'title');
-    const top = view.y + 60;
-    P.letters(cx, 'ODD', 360, top + 130, 200, S.t, 11, { paper: C.mustard });
-    P.letters(cx, 'JOBS', 360, top + 350, 200, S.t - 0.25, 21);
-    // the cast, on card, in a row
-    const pick = ['vf07', 'vf12', 'vf05', 'vfboss', 'vf09', 'vf11', 'vf14'].map(P.who).filter(Boolean), row = pick.length > 4 ? pick : P.cast.slice(0, 7), n = row.length, base = view.y + view.h - 235;
-    row.forEach((d, i) => {
-      const x = 360 + (i - (n - 1) / 2) * Math.min(120, (view.w - 120) / Math.max(1, n - 1));
-      const k = P.back((S.t - 0.6 - i * 0.07) / 0.4);
-      if (k > 0) P.stand(cx, d, x, base + (1 - k) * 500 + (i % 2) * 20, d.boss ? 450 : 390 + (i % 3) * 20, x < 360 ? 1 : -1, Math.sin(S.t * 2 + i) * 0.02);
-    });
-    button('CLOCK IN', 360, view.y + view.h - 140, 400, C.mustard);
-    P.text(cx, 'PAPER TEST  ·  3 JOBS  ·  BEST ' + S.best, 360, view.y + view.h - 50, 24, MONO, C.card);
-  }
+  function drawTitle() { Home.draw(cx, view, S.t, S.best); }
   function timeCard(x, y, k) {
     const s = P.sprite('timecard', 520, 640, (c) => {
       P.lay(c, P.rect(-250, -310, 500, 620, 600, 2), C.card, 3);
       P.lay(c, P.rect(-250, -310, 18, 620, 601, 1.5), C.tomato, 3.2);
-      P.text(c, 'TIME CARD', -200, -238, 64, 'Anton', C.navy, 'left');
+      P.text(c, 'TIME CARD', -200, -238, 50, '"Ultra"', C.navy, 'left');
       P.text(c, 'NAME', -200, -176, 22, MONO, C.navy, 'left'); P.text(c, 'Temp', -110, -174, 40, HAND, C.ink, 'left');
       P.text(c, 'JOBS DONE', 210, -176, 22, MONO, C.navy, 'right');
       for (let i = 0; i < 4; i++) P.lay(c, P.rect(-200, 130 + i * 44, 410, 2, 610 + i, 0.4), 'rgba(43,58,103,.45)', 0, { tex: 0, edge: false });
@@ -148,22 +140,46 @@ const PT = (() => {
     cx.save(); cx.translate(3, 4); cx.fillStyle = 'rgba(45,28,12,.28)'; P.path(cx, pts); cx.fill(); cx.restore();
     P.lay(cx, pts, run.g.t / run.g.dur > 0.7 ? C.tomato : C.navy, 0);
   }
+  const CMDF = '"Fraunces"';
+  function command(run, ct) {
+    const spec = run.spec, off = ct > 0.85 ? P.ease((ct - 0.85) / 0.2) : 0;
+    const words = spec.verb.split(' '), lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [spec.verb];
+    cx.save(); cx.translate(0, -off * 1000);
+    const LO = { font: CMDF, weight: 'italic 900', mode: 'cut', paper: C.card, gap: 0.035, jitter: 0.45, depth: 1.6 };
+    let size = lines.length > 1 ? 150 : 180;
+    const widest = Math.max(...lines.map(l => P.lettersWidth(cx, l, size, LO)));
+    size = Math.min(size, size * 520 / widest);
+    const lh = size * 1.12, y0 = 600 - (lines.length - 1) * lh / 2;
+    lines.forEach((ln, i) => {
+      const w = P.lettersWidth(cx, ln, size, LO) + size * 0.5, y = y0 + i * lh;
+      const sk = P.back((ct - i * 0.08) / 0.22);
+      if (sk > 0) {
+        const strip = P.sprite('strip:' + spec.id + i + ':' + w.toFixed(0), w + 20, size * 1.08, (c) => {
+          const r = P.rng(spec.id.length * 13 + i), hh = size * 0.5, pts = [];
+          for (let x = -w / 2; x <= w / 2; x += 18) pts.push([x, -hh + (r() - 0.5) * 7]);
+          for (let y = -hh; y <= hh; y += 14) pts.push([w / 2 + (r() - 0.5) * 9, y]);
+          for (let x = w / 2; x >= -w / 2; x -= 18) pts.push([x, hh + (r() - 0.5) * 7]);
+          for (let y = hh; y >= -hh; y -= 14) pts.push([-w / 2 + (r() - 0.5) * 9, y]);
+          P.lay(c, pts, spec.boss ? C.tomato : C.navy, 3.2, { tex: 0.8 });
+        });
+        P.put(cx, strip, 360, y - size * 0.06, (i % 2 ? 0.03 : -0.035) * (2 - sk), sk, sk);
+      }
+      P.letters(cx, ln, 360, y, size, (ct - 0.1 - i * 0.08) * 1.7, 800 + i * 9 + spec.id.length, LO);
+    });
+    const hk = P.back((ct - 0.35) / 0.25);
+    if (hk > 0) {
+      const s = P.sprite('hint:' + spec.hint, 170, 70, (c) => { P.lay(c, P.rect(-66, -26, 132, 52, 820, 2), C.mustard, 2.4); P.text(c, spec.hint.toUpperCase(), 0, 10, 28, MONO, C.ink); });
+      P.put(cx, s, 360 + 150, y0 + (lines.length - 1) * lh + size * 0.62, 0.08, hk, hk);
+    }
+    cx.restore();
+  }
   function drawPlay() {
     const run = S.run, g = run.g;
     run.inst.draw(cx);
     timer(run);
-    // the command: cut letters that drop in, then fly off
+    // the command: a torn strip slaps down, cut letters drop onto it, then all of it flies off
     const ct = g.t;
-    if (ct < 1.05 && !run.done) {
-      const off = ct > 0.85 ? P.ease((ct - 0.85) / 0.2) : 0;
-      cx.save(); cx.translate(0, -off * 900);
-      const words = run.spec.verb.split(' '), lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [run.spec.verb];
-      const size = lines.length > 1 ? 150 : 190;
-      lines.forEach((ln, i) => P.letters(cx, ln, 360, 560 + i * size * 1.1, Math.min(size, size * 640 / (ln.length * size * 0.5)), ct * 1.6 - i * 0.2, 800 + i * 9 + run.spec.id.length));
-      const hk = P.back((ct - 0.35) / 0.25);
-      if (hk > 0) { const s = P.sprite('hint:' + run.spec.hint, 170, 70, (c) => { P.lay(c, P.rect(-70, -28, 140, 56, 820, 2), C.mustard, 2.4); P.text(c, run.spec.hint, 0, 12, 34, MONO, C.ink); }); P.put(cx, s, 360, 560 + lines.length * size * 1.1 + 10, 0.05, hk, hk); }
-      cx.restore();
-    }
+    if (ct < 1.05 && !run.done) command(run, ct);
     if (run.done) P.seal(cx, run.done === 'win' ? 'DONE' : 'NOPE', 360, view.y + view.h * 0.3, P.back((S.t - run.doneT) / 0.3), { bad: run.done === 'lose' });
   }
   function drawOver() {
@@ -174,7 +190,7 @@ const PT = (() => {
     const s = P.sprite('slip', 560, 620, (c) => {
       P.lay(c, P.rect(-270, -290, 540, 580, 900, 2.5), C.slip, 3);
       P.text(c, 'ODD JOBS INC.', -220, -250, 22, MONO, C.ink, 'left');
-      P.text(c, 'NOTICE', -222, -128, 92, 'Anton', C.ink, 'left');
+      P.text(c, 'NOTICE', -222, -132, 76, '"Ultra"', C.ink, 'left');
       const rows = ['NAME', 'JOBS DONE', 'BEST', 'REASON'];
       rows.forEach((r, i) => { P.text(c, r, -220, -70 + i * 62, 24, MONO, C.ink, 'left'); P.lay(c, P.rect(-220, -62 + i * 62, 440, 2, 910 + i, 0.4), 'rgba(42,38,34,.4)', 0, { tex: 0, edge: false }); });
       P.text(c, 'The Boss', 60, 230, 44, HAND, C.ink, 'left');
@@ -220,7 +236,7 @@ const PT = (() => {
   function toStage(e) { return [view.x + e.clientX / sc, view.y + e.clientY / sc]; }
   cv.addEventListener('pointerdown', (e) => {
     e.preventDefault(); Sfx.unlock();
-    if (S.phase === 'title') { if (S.t > 0.6) clockIn(); return; }
+    if (S.phase === 'title') { if (S.t > 0.6) punchIn(); return; }
     if (S.phase === 'over') { if (S.t > 1.4) { S.phase = 'title'; S.t = 0; } return; }
     if (S.phase === 'play' && !S.run.done && S.run.inst.down) { const [x, y] = toStage(e); S.run.inst.down(x, y); }
   });
@@ -230,7 +246,7 @@ const PT = (() => {
   async function boot() {
     resize();
     const list = await fetch('cast/cast.json').then(r => r.json()).catch(() => []);
-    await Promise.all([P.loadCast(list.map(d => Object.assign({}, d, { file: 'cast/' + d.file }))), document.fonts.load('40px Anton'), document.fonts.load('40px Mono'), document.fonts.load('40px Marker')]);
+    await Promise.all([P.loadCast(list.map(d => Object.assign({}, d, { file: 'cast/' + d.file }))), ...['40px Ultra', 'italic 900 40px Fraunces', '40px Typer', 'bold 40px Typer', '40px Hand', '40px Sign'].map(f => document.fonts.load(f))]);
     P.cast.sort((a, b) => list.findIndex(d => d.id === a.id) - list.findIndex(d => d.id === b.id));
     S.phase = 'title'; S.t = 0;
     requestAnimationFrame(frame);

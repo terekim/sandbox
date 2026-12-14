@@ -139,22 +139,49 @@ const Paper = (() => {
   };
 
   // ---------- type: letters cut out one by one ----------
+  // mode 'tile': each letter printed on its own cut slip (ransom note); mode 'cut': the glyph
+  // itself is cut from coloured paper (o.paper) and laid down with its own shadow.
+  const glyphFx = (g, ch, x, y, F, col, depth, w, hh) => {
+    // the glyph is cut with its fibre in a scratch canvas, then laid with a shadow
+    const q = P.q, pad = 8, tc = document.createElement('canvas');
+    tc.width = Math.ceil((w + pad * 2) * q); tc.height = Math.ceil((hh + pad * 2) * q);
+    const t = tc.getContext('2d'); t.setTransform(q, 0, 0, q, (w / 2 + pad) * q, (hh / 2 + pad) * q);
+    t.font = F; t.textAlign = 'left'; t.textBaseline = 'alphabetic'; t.fillStyle = col; t.fillText(ch, x, y);
+    // fibre in overlay, then cut back to the glyph (overlay paints the empty space too)
+    t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'overlay'; t.globalAlpha = 0.5; t.fillStyle = fibre(t); t.fillRect(0, 0, tc.width, tc.height);
+    t.setTransform(q, 0, 0, q, (w / 2 + pad) * q, (hh / 2 + pad) * q); t.globalAlpha = 1; t.globalCompositeOperation = 'destination-in'; t.fillText(ch, x, y);
+    g.save(); shadow(g, depth); g.drawImage(tc, -w / 2 - pad, -hh / 2 - pad, w + pad * 2, hh + pad * 2); g.restore();
+  };
+  // how wide P.letters will set a line
+  P.lettersWidth = (c, txt, size, o = {}) => {
+    c.font = (o.weight ? o.weight + ' ' : '') + size + 'px ' + (o.font || '"Ultra"');
+    const chars = [...txt], gap = size * (o.gap ?? 0.17);
+    return chars.reduce((a, ch) => { const m = c.measureText(ch); return a + (ch === ' ' ? size * 0.3 : (m.actualBoundingBoxLeft + m.actualBoundingBoxRight || m.width * 0.5)); }, 0) + (chars.length - 1) * gap;
+  };
   P.letters = (c, txt, cx, cy, size, t, seed, o = {}) => {
-    c.font = size + 'px Anton'; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    const ms = [...txt].map(ch => c.measureText(ch));
-    const gap = size * 0.17, ws = ms.map(m => m.actualBoundingBoxLeft + m.actualBoundingBoxRight || m.width * 0.5), tot = ws.reduce((a, b) => a + b, 0) + (txt.length - 1) * gap;
+    const F = (o.weight ? o.weight + ' ' : '') + size + 'px ' + (o.font || '"Ultra"'), mode = o.mode || 'tile';
+    c.font = F; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    const chars = [...txt], ms = chars.map(ch => c.measureText(ch));
+    const gap = size * (o.gap ?? 0.17), ws = ms.map((m, i) => chars[i] === ' ' ? size * 0.3 : (m.actualBoundingBoxLeft + m.actualBoundingBoxRight || m.width * 0.5));
+    const tot = ws.reduce((a, b) => a + b, 0) + (chars.length - 1) * gap;
     let px = cx - tot / 2; const r = rng(seed);
-    [...txt].forEach((ch, i) => {
-      const w = ws[i], k = P.back((t - i * 0.05) / 0.3), rr = r(), rc = r();
+    chars.forEach((ch, i) => {
+      const w = ws[i], m = ms[i], k = P.back((t - i * 0.05) / 0.3), rr = r(), rc = r(), ry = r();
       if (ch === ' ') { px += w + gap; return; }
+      const asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent, hh = asc + desc;
       if (k > 0) {
-        const s = P.sprite('let:' + ch + ':' + size + ':' + (seed + i) + ':' + (o.paper || ''), w + 24, size * 1.05, (g) => {
-          const pad = size * 0.07;
-          P.lay(g, P.rect(-w / 2 - pad, -size * 0.52, w + pad * 2, size * 1.04, seed + i * 7, 2.4), o.paper || (i % 2 ? PAL.cream : PAL.card), 2.2);
-          const m = ms[i]; g.fillStyle = o.ink || PAL.ink; g.font = size + 'px Anton'; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-          g.fillText(ch, -w / 2 + m.actualBoundingBoxLeft, size * 0.38);
+        const pad = size * 0.07;
+        const s = P.sprite('let:' + mode + ch + ':' + F + ':' + (seed + i) + ':' + (o.paper || '') + (o.ink || ''), w + pad * 2 + 24, hh + pad * 2 + 24, (g) => {
+          const gx = -w / 2 + m.actualBoundingBoxLeft, gy = -hh / 2 + asc;
+          if (mode === 'cut') { glyphFx(g, ch, gx, gy, F, o.paper || PAL.card, o.depth ?? 2.2, w, hh); return; }
+          P.lay(g, P.rect(-w / 2 - pad, -hh / 2 - pad, w + pad * 2, hh + pad * 2, seed + i * 7, 2.4), o.paper || (i % 2 ? PAL.cream : PAL.card), o.depth ?? 2.2);
+          g.fillStyle = o.ink || PAL.ink; g.font = F; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+          g.fillText(ch, gx, gy);
         });
-        P.put(c, s, px + w / 2, cy - (1 - k) * size * 0.7, (rr - 0.5) * 0.12 + (1 - k) * (rc - 0.5) * 1.2);
+        // letters sit on a common baseline: centre of each ink box placed relative to it
+        const yc = cy + size * 0.38 - asc + hh / 2 + (o.jitter ?? 1) * (ry - 0.5) * size * 0.04;
+        const rot = (o.jitter ?? 1) * (rr - 0.5) * 0.12 + (1 - k) * (rc - 0.5) * 1.2;
+        P.put(c, s, px + w / 2, yc - (1 - k) * size * 0.7, rot);
       }
       px += w + gap;
     });
@@ -165,7 +192,7 @@ const Paper = (() => {
     const s = P.sprite('seal:' + word + (o.bad ? 'b' : ''), 400, 400, (g) => {
       P.lay(g, P.star(0, 0, 190, 150, 16, 9), o.bad ? PAL.grey : PAL.mustard, 3.6);
       P.lay(g, P.ell(0, 0, 130, 130, 500, 2), o.bad ? PAL.navy : PAL.tomato, 4);
-      g.font = '96px Anton'; g.textAlign = 'center'; g.fillStyle = PAL.card; g.fillText(word, 0, 34);
+      g.font = '72px Ultra'; const fw = g.measureText(word).width, fs = Math.min(72, 72 * 214 / fw); g.font = fs.toFixed(1) + 'px Ultra'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAL.card; g.fillText(word, 0, 4);
     });
     P.put(c, s, x, y, -0.12 + (1 - k) * 0.5, k, k);
   };

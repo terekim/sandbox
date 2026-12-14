@@ -84,7 +84,7 @@ const Paper = (() => {
   P.text = (c, s, x, y, size, font, col, align = 'center') => {
     c.font = size + 'px ' + font; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = col;
     // signs and labels are spaced Caslon caps, the way a jobbing printer set them
-    const tr = font.indexOf('Label') >= 0 && s === s.toUpperCase() ? size * (window.LABEL_TRACK || 0.12) : 0;
+    const tr = font.indexOf('Label') >= 0 && s === s.toUpperCase() ? size * 0.08 : 0;
     if (tr) { c.letterSpacing = tr + 'px'; if (align === 'center') x += tr / 2; }
     c.fillText(s, x, y); if (tr) c.letterSpacing = '0px';
   };

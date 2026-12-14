@@ -35,8 +35,9 @@ should look art directed, not programmer drawn. Study `jobs.js` (Swat, Water it,
 
 - The shell sets the command from `verb` (sentence case, a few words: `'Swat'`, `'Fill it'`). Don't
   draw your own command.
-- In scene text: `'"Ultra"'` for signs and labels on objects, `'"Typer"'` (typewriter) for small print,
-  `'"Hand"'` for handwriting. `P.text(c, s, x, y, size, font, colour, align)`. Words in scenes are rare.
+- Type is Victorian poster slab, chosen by Terence: `'"Title"'` (Alfa Slab One) for big titles,
+  `'"Label"'` (Zilla Slab bold, caps get spaced automatically) for signs and labels on objects,
+  `'"Typer"'` (Special Elite typewriter) for small print, `'"Hand"'` for handwriting, `'"Sign"'` for signatures. `P.text(c, s, x, y, size, font, colour, align)`. Words in scenes are rare.
 - No em dashes or hyphens in any words a player sees.
 
 ## Performance (phones)

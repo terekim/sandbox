@@ -304,12 +304,8 @@ const PT = (() => {
         for (let x = w / 2; x >= -w / 2; x -= 18) pts.push([x, hh + (r() - 0.5) * 7]);
         for (let y = hh; y >= -hh; y -= 14) pts.push([-w / 2 + (r() - 0.5) * 9, y]);
         P.lay(c, pts, spec.boss ? C.navy : C.tomato, 3.2, { tex: 0.8 });
-        // ink sits a touch rough, like a press that wants cleaning
         c.font = size + 'px ' + CMDF; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
         c.fillStyle = C.card; c.fillText(ln, 0, size * 0.34);
-        c.save(); c.fillStyle = spec.boss ? C.navy : C.tomato; c.globalAlpha = 0.55;
-        for (let k = 0; k < 160; k++) { c.beginPath(); c.arc((r() - 0.5) * w, (r() - 0.5) * hh * 1.6, 0.8 + r() * 1.8, 0, 6.3); c.fill(); }
-        c.restore();
       });
       P.put(cx, strip, 360, y - size * 0.06, (i % 2 ? 0.025 : -0.03) * (2 - sk), sk, sk);
     });
@@ -366,7 +362,7 @@ const PT = (() => {
       vals.forEach((v, i) => P.text(cx, v, 360 + 210, sy - 76 + i * 62, 40, HAND, C.navy, 'right'));
       // stamped across the slip
       const fk = P.cl((S.t - 0.75) / 0.1);
-      if (fk > 0) { const sc = 1 + (1 - fk) * 0.5; cx.globalAlpha = fk; P.put(cx, stampInk('FIRED', 96, C.tomato), 455, sy - 180, 0.17, sc, sc); cx.globalAlpha = 1; }
+      if (fk > 0) { const sc = 1 + (1 - fk) * 0.5; cx.globalAlpha = fk; P.put(cx, stampInk('FIRED', 84, C.tomato), 245, sy + 214, -0.12, sc, sc); cx.globalAlpha = 1; }
       if (fk >= 1 && !S.firedThump) { S.firedThump = true; Sfx.play('stamp'); S.shake = 12; }
       if (S.newBest) P.seal(cx, 'BEST', 560, sy - 260, P.back((S.t - 1.0) / 0.3));
       if (S.t > 1.4) P.text(cx, 'TAP TO CLOCK IN AGAIN', 360, view.y + view.h - 60, 26, MONO, C.card);

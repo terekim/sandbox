@@ -138,6 +138,39 @@ const Paper = (() => {
     c.save(); c.translate(x, feetY); c.rotate(rot); c.drawImage(s.cv, -s.w / 2, -h / 2 - s.h / 2, s.w, s.h); c.restore();
   };
 
+  // ---------- puppets: a mounted figure that bobs, hops, leans and talks ----------
+  // P.puppet(d) -> { d, say(sec), kick(v), hop(v), update(dt), draw(c, x, feetY, h, dir, o) }
+  // Talking is a quick nodding bounce on the card (no mouths: these are prints, not drawings).
+  P.puppet = (d) => {
+    const p = {
+      d, t: Math.random() * 10, talkLeft: 0, talk: false, nod: 0, nodV: 0, y: 0, vy: 0,
+      say(sec) { p.talkLeft = Math.max(p.talkLeft, sec); },
+      kick(v) { p.nodV += (v || 6) * 0.03; },
+      hop(v) { if (p.y >= 0) p.vy = -(v || 420); },
+      update(dt) {
+        p.t += dt;
+        if (p.talkLeft > 0) { p.talkLeft -= dt; p.talk = true; } else p.talk = false;
+        const target = p.talk ? Math.sin(p.t * 16) * 0.035 : 0;
+        p.nodV += ((target - p.nod) * 160 - p.nodV * 12) * dt; p.nod += p.nodV * dt;
+        if (p.y < 0 || p.vy < 0) { p.vy += 2600 * dt; p.y += p.vy * dt; if (p.y > 0) { p.y = 0; p.vy = 0; } }
+      },
+      // o: { rot, squash, alpha }
+      draw(c, x, feetY, h, dir, o = {}) {
+        const sq = (o.squash || 0) + (p.talk ? Math.abs(Math.sin(p.t * 16)) * 0.025 : 0);
+        c.save(); c.translate(x, feetY + p.y); c.rotate((o.rot || 0) + p.nod); c.scale(1 + sq * 0.5, 1 - sq);
+        if (o.alpha != null) c.globalAlpha = o.alpha;
+        P.stand(c, d, 0, 0, h, dir); c.restore();
+      }
+    };
+    return p;
+  };
+  // a voice per figure, steady for the whole game
+  P.voice = (d) => {
+    const id = (d && d.id) || 'x', h = [...id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) % 1000 / 1000;
+    let pitch = d && d.woman ? 235 : 132; if (d && d.boss) pitch = 96;
+    return { pitch: pitch * (1 + h * 0.25), gruff: !!(d && (d.boss || d.big)) };
+  };
+
   // ---------- type: letters cut out one by one ----------
   // mode 'tile': each letter printed on its own cut slip (ransom note); mode 'cut': the glyph
   // itself is cut from coloured paper (o.paper) and laid down with its own shadow.

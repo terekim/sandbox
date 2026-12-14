@@ -21,7 +21,7 @@ const Jobs = (() => {
     P.lay(c, P.poly([[x - 24, y - 64], [x + 24, y - 64], [x + 20, y], [x - 20, y]], seed + 2, 1.2), C.card, 1.6);
     P.lay(c, P.rect(x - 23, y - 46, 46, 12, seed + 3, 1), col || C.tomato, 1.8);
   }
-  J.mug = mug; J.clock = clock;
+  J.mug = mug; J.clock = clock; J.wall = wall;
 
   // ======================================================================
   // SWAT: flies circle a treat on the desk. Tap them.

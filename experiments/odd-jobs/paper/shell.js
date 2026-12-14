@@ -9,9 +9,9 @@ const PT = (() => {
   const cv = document.getElementById('c'), cx = cv.getContext('2d');
   const MONO = '"Typer", ui-monospace, monospace', HAND = '"Hand", cursive', SIGN = '"Sign", cursive';
   let dpr = 1, sc = 1, view = { x: 0, y: 0, w: W, h: H };
-  const ORDER = ['swat', 'water', 'serve'];
-  const S = { phase: 'boot', t: 0, score: 0, lives: 4, round: 0, idx: 0, run: null, best: +(localStorage.getItem('oj-paper-best') || 0), shake: 0, lost: -1, crew: [] };
-  const rand = (a, b) => a + Math.random() * (b - a);
+  const S = { phase: 'boot', t: 0, score: 0, lives: 4, round: 0, idx: 0, bag: [], last: null, bossSeed: 0, run: null, best: +(localStorage.getItem('oj-paper-best') || 0), shake: 0, lost: -1, crew: [] };
+  // rand(n) is 0..n, rand(a, b) is a..b, as in the riso engine
+  const rand = (a, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -24,27 +24,100 @@ const PT = (() => {
   addEventListener('resize', resize);
 
   // ---------- runs ----------
-  function diff() { return { level: Math.min(3, 1 + S.round), speed: 1 + S.round * 0.14 }; }
+  // a promotion at 12 jobs, then every 14 after that; each one starts a little faster (as the riso game)
+  function tierFor(score) { return score < 12 ? 0 : 1 + Math.floor((score - 12) / 14); }
+  function diff() {
+    if (S.force) return { level: S.force, speed: 1 + (S.force - 1) * 0.12 };
+    const score = S.score, tier = tierFor(score), base = tier === 0 ? 0 : 12 + (tier - 1) * 14;
+    return { level: Math.min(3, 1 + tier), speed: Math.min(2.3, 1 + tier * 0.12 + Math.floor((score - base) / 4) * 0.1) };
+  }
+  const LIST = () => Object.values(Jobs).filter(j => j && j.make);
+  function bossDue() { const n = LIST().filter(j => !j.boss).length; return n >= 12 ? (S.score === 11 || (S.score >= 25 && (S.score - 25) % 14 === 0)) : (S.score > 0 && S.score % Math.max(2, n) === n - 1); }
+  function nextJob() {
+    const bosses = LIST().filter(j => j.boss);
+    if (bosses.length && bossDue() && S.bossAt !== S.score) { S.bossAt = S.score; return bosses[(tierFor(S.score) + S.bossSeed) % bosses.length]; }
+    if (!S.bag.length) {
+      const ids = LIST().filter(j => !j.boss && (j.weight == null || j.weight >= 1 || Math.random() < j.weight)).map(j => j.id);
+      for (let i = ids.length - 1; i > 0; i--) { const k = (Math.random() * (i + 1)) | 0; [ids[i], ids[k]] = [ids[k], ids[i]]; }
+      if (ids[0] === S.last && ids.length > 1) [ids[0], ids[1]] = [ids[1], ids[0]];
+      S.bag = ids;
+    }
+    const j = Jobs[S.bag.shift()]; S.last = j.id; return j;
+  }
   function makeRun(spec) {
     const d = diff(), bakes = {};
-    const run = { spec, done: null, doneT: 0 };
+    const run = { spec, done: null, doneT: 0, fx: [], holds: [] };
+    const ptr = { x: W / 2, y: H * 0.6, down: false };
     const g = run.g = {
-      W, H, view, level: d.level, speed: d.speed, t: 0, dur: spec.dur, done: null,
-      rand, pick: a => a[(Math.random() * a.length) | 0], clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+      W, H, view, level: d.level, speed: d.speed, t: 0, dur: spec.dur, done: null, thumb: false, ptr, P, C,
+      rand, randi: (a, b) => Math.floor(rand(a, b + 1)), chance: (p) => Math.random() < p,
+      pick: a => a[(Math.random() * a.length) | 0], clamp: (v, a, b) => Math.max(a, Math.min(b, v)),
+      lerp: (a, b, t) => a + (b - a) * t, dist: (ax, ay, bx, by) => Math.hypot(bx - ax, by - ay), ease: P.ease,
       shuffle: a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; },
       win: () => finish(run, 'win'), lose: () => finish(run, 'lose'),
-      sfx: (n, d) => Sfx.play(n, d), babble: (o) => Sfx.babble(o), shake: (px) => { S.shake = Math.max(S.shake, px); },
+      sfx: (n, dl) => Sfx.play(n, dl), beep: (f, du, o) => Sfx.beep(f, du, o), hiss: (du, o) => Sfx.hiss(du, o),
+      hold: (kind) => { const h = Sfx.hold(kind); run.holds.push(h); return h; },
+      vibrate: (ms) => Sfx.vibrate(ms), babble: (o) => Sfx.babble(o),
+      shake: (px) => { S.shake = Math.max(S.shake, px == null ? 12 : px); },
+      // paper scraps flying off: see burst() below for the options
+      burst: (x, y, o) => burst(run, x, y, o),
+      // the staff: cast members as puppets, and a voice for each
+      staff: (n, o = {}) => g.shuffle(P.cast.filter(c => o.boss ? true : !c.boss)).slice(0, n),
+      boss: () => P.cast.find(c => c.boss) || P.cast[0],
+      puppet: (d) => P.puppet(d),
+      speak: (p, o = {}) => { const v = P.voice(p.d), n = o.n || 3; const du = Sfx.babble({ n, pitch: v.pitch * (o.pitch || 1), gruff: v.gruff, ask: o.ask, vol: o.vol || 0.3, rate: o.rate || 1 }) || n * 0.11; p.say(du); return du; },
       // static scenery, cut once for the whole view
       bake: (key, fn) => bakes[key] || (bakes[key] = P.sprite('bake:' + key + ':' + view.w.toFixed(0) + 'x' + view.h.toFixed(0), view.w, view.h, (c) => { c.translate(-(view.x + view.w / 2), -(view.y + view.h / 2)); fn(c); })),
-      put: (s) => P.put(cx, s, view.x + view.w / 2, view.y + view.h / 2)
+      // full view layers are a 1:1 copy: no smoothing (resampling a whole screen is the costliest thing we draw)
+      put: (s) => { cx.imageSmoothingEnabled = false; P.put(cx, s, view.x + view.w / 2, view.y + view.h / 2); cx.imageSmoothingEnabled = true; },
+      get left() { return g.dur - g.t; }
     };
-    run.inst = spec.make(g);
+    run.inst = spec.make(g) || {};
     return run;
+  }
+  // ---------- paper scraps ----------
+  // o: { n, color, colors, kind: 'scrap'|'dot'|'puff'|'drop'|'star'|'shard', speed, angle, spread, up, life, size, grav, drag }
+  function burst(run, x, y, o = {}) {
+    const n = o.n || 12, cols = o.colors || [o.color || C.card];
+    for (let i = 0; i < n; i++) {
+      const a = o.angle != null ? o.angle + rand(-(o.spread || 0.6), o.spread || 0.6) : rand(0, Math.PI * 2), sp = (o.speed || 520) * rand(0.35, 1);
+      run.fx.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (o.up || 0), life: 0, max: (o.life || 0.6) * rand(0.7, 1.2),
+        size: (o.size || 12) * rand(0.6, 1.25), color: cols[(Math.random() * cols.length) | 0], kind: o.kind || 'scrap',
+        grav: o.grav == null ? 1300 : o.grav, rot: rand(0, 6.28), vr: rand(-12, 12), drag: o.drag == null ? 0.5 : o.drag, seed: (Math.random() * 6) | 0 });
+    }
+  }
+  function stepFx(fx, dt) {
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const p = fx[i]; p.life += dt;
+      if (p.life >= p.max) { fx.splice(i, 1); continue; }
+      const dr = Math.pow(p.drag, dt); p.vx *= dr; p.vy = p.vy * dr + p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    }
+  }
+  function fxSprite(kind, col, seed) {
+    return P.sprite('fx:' + kind + col + seed, 40, 40, (c) => {
+      const sd = 9000 + seed * 7;
+      if (kind === 'scrap' || kind === 'confetti') P.lay(c, P.poly([[-12, -8], [12, -10], [10, 8], [-11, 9]], sd, 3, 6), col, 1.4);
+      else if (kind === 'star') P.lay(c, P.star(0, 0, 16, 7, 5, sd), col, 1.4);
+      else if (kind === 'shard') P.lay(c, P.poly([[-14, -6], [14, -2], [0, 12]], sd, 2, 6), col, 1.4);
+      else if (kind === 'drop') P.lay(c, P.ell(0, 0, 14, 8, sd, 1.5), col, 0.8, { tex: 0.3 });
+      else P.lay(c, P.ell(0, 0, 14, 14, sd, 2), col, kind === 'puff' ? 0.4 : 1.2, { tex: kind === 'puff' ? 0.3 : 0.5 });
+    });
+  }
+  function drawFx(fx) {
+    for (const p of fx) {
+      const k = 1 - p.life / p.max, s = fxSprite(p.kind, p.color, p.seed), u = p.size / 14;
+      if (p.kind === 'puff') { cx.globalAlpha = Math.min(1, k * 1.5); P.put(cx, s, p.x, p.y, p.rot, u * (1.7 - k * 0.7), u * (1.7 - k * 0.7)); cx.globalAlpha = 1; }
+      else if (p.kind === 'drop') P.put(cx, s, p.x, p.y, Math.atan2(p.vy, p.vx), u, u);
+      else if (p.kind === 'scrap' || p.kind === 'confetti') P.put(cx, s, p.x, p.y, p.rot, u, u * Math.cos(p.rot * 1.7));
+      else P.put(cx, s, p.x, p.y, p.rot, u * (0.4 + 0.6 * k), u * (0.4 + 0.6 * k));
+    }
   }
   function finish(run, res) {
     if (run.done || S.run !== run) return;
     run.done = res; run.g.done = res; run.doneT = S.t;
     if (S.music) { S.music.stop(0.04); S.music = null; }
+    run.holds.forEach(h => h.stop());
+    Sfx.vibrate(res === 'win' ? 12 : [25, 40, 25]);
     Sfx.play(res === 'win' ? 'good' : 'bad'); Sfx.play('stamp', 0.12);
   }
 
@@ -57,21 +130,25 @@ const PT = (() => {
   }
   function clockIn() {
     Sfx.unlock();
-    Object.assign(S, { score: 0, lives: 4, round: 0, idx: 0, lost: -1 });
+    Object.assign(S, { won: false, thumped: false, score: 0, lives: 4, round: 0, idx: 0, lost: -1, bag: [], last: null, bossAt: -1, bossSeed: (Math.random() * 9) | 0, speedWas: 1 });
     const pool = P.cast.filter(d => !d.boss); S.crew = [pool[(Math.random() * pool.length) | 0], pool[(Math.random() * pool.length) | 0]];
     if (S.crew[0] === S.crew[1] && pool.length > 1) S.crew[1] = pool.find(d => d !== S.crew[0]);
     between();
   }
-  function between() { S.phase = 'between'; S.t = 0; S.next = Jobs[ORDER[S.idx % ORDER.length]]; S.bt = S.score === 0 ? 1.9 : 1.5; Sfx.play('whoosh', 0.1); }
+  function between() {
+    S.phase = 'between'; S.t = 0; S.next = S.forceJob ? Jobs[S.forceJob] : nextJob(); S.bt = S.score === 0 && S.lives === 4 ? 1.9 : 1.5; Sfx.play('whoosh', 0.1);
+    const sp = diff().speed; S.faster = sp > S.speedWas + 0.001; S.speedWas = sp;
+  }
   function play() {
     S.phase = 'play'; S.t = 0; S.run = makeRun(S.next);
     S.music = Sfx.groove(110 * S.run.g.speed, { groove: S.idx % 5 });
   }
   function endPlay() {
     const res = S.run.done;
-    if (res === 'win') S.score++; else { S.lives--; S.lost = S.lives; }
-    S.idx++; if (S.idx % ORDER.length === 0) S.round++;
-    if (S.lives <= 0) { S.phase = 'over'; S.t = 0; if (S.score > S.best) { S.best = S.score; localStorage.setItem('oj-paper-best', S.best); S.newBest = true; } else S.newBest = false; return; }
+    S.won = res === 'win'; S.thumped = false;
+    if (res === 'win') S.score++; else { S.lives--; S.lost = S.lives; S.lostOn = S.run.spec; }
+    S.idx++;
+    if (S.lives <= 0) { S.phase = 'over'; S.t = 0; S.firedThump = false; if (S.score > S.best) { S.best = S.score; localStorage.setItem('oj-paper-best', S.best); S.newBest = true; } else S.newBest = false; return; }
     between();
   }
 
@@ -85,42 +162,106 @@ const PT = (() => {
     P.put(cx, s, x, y + Math.sin(S.t * 3) * 3, Math.sin(S.t * 2) * 0.015);
   }
   function drawTitle() { Home.draw(cx, view, S.t, S.best); }
-  function timeCard(x, y, k) {
-    const s = P.sprite('timecard', 520, 640, (c) => {
-      P.lay(c, P.rect(-250, -310, 500, 620, 600, 2), C.card, 3);
-      P.lay(c, P.rect(-250, -310, 18, 620, 601, 1.5), C.tomato, 3.2);
-      P.text(c, 'TIME CARD', -200, -238, 50, '"Ultra"', C.navy, 'left');
-      P.text(c, 'NAME', -200, -176, 22, MONO, C.navy, 'left'); P.text(c, 'Temp', -110, -174, 40, HAND, C.ink, 'left');
-      P.text(c, 'JOBS DONE', 210, -176, 22, MONO, C.navy, 'right');
-      for (let i = 0; i < 4; i++) P.lay(c, P.rect(-200, 130 + i * 44, 410, 2, 610 + i, 0.4), 'rgba(43,58,103,.45)', 0, { tex: 0, edge: false });
+  // ---------- between jobs: the break room corkboard ----------
+  function stampInk(txt, size, col) {
+    // rubber stamp ink: solid where pressed, starved at the edges and in specks
+    return P.sprite('stamp:' + txt + size + col, size * txt.length * 0.9 + 40, size * 1.1, (c) => {
+      c.font = size + 'px Ultra'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.globalAlpha = 0.92; c.fillText(txt, 0, size * 0.04);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
+      const r = P.rng(txt.length * 97 + size), w = size * txt.length * 0.9;
+      for (let i = 0; i < 260; i++) { c.globalAlpha = 0.25 + r() * 0.6; c.beginPath(); c.arc((r() - 0.5) * w, (r() - 0.5) * size, 0.8 + r() * 2.6, 0, 6.283); c.fill(); }
+      for (let i = 0; i < 4; i++) { c.globalAlpha = 0.18; c.fillRect(-w / 2, (r() - 0.5) * size, w, 2 + r() * 4); }
     });
-    P.put(cx, s, x, y + (1 - k) * 900, -0.03 + (1 - k) * 0.4);
-    if (k > 0.6) P.letters(cx, String(S.score).padStart(2, '0'), x, y + 30, 240, (S.t - 0.25) * 1.4, 700 + S.score, { paper: C.cream });
+  }
+  function board() {
+    return P.sprite('cork', 640, 780, (c) => {
+      P.lay(c, P.rect(-310, -380, 620, 760, 600, 2), C.brown, 3);
+      P.lay(c, P.rect(-288, -358, 576, 716, 601, 1.6), '#b98a56', 0.6, { tex: 0.95 });
+      const r = P.rng(602);
+      for (let i = 0; i < 520; i++) { c.fillStyle = r() < 0.5 ? 'rgba(90,54,32,.28)' : 'rgba(255,240,210,.18)'; c.fillRect(-286 + r() * 572, -356 + r() * 712, 1.5 + r() * 2.5, 1.5 + r() * 2); }
+      // old pin holes and a scrap of an old notice
+      P.lay(c, P.poly([[150, 230], [262, 214], [270, 320], [158, 332]], 603, 3), C.cream, 1.2);
+      for (let i = 0; i < 3; i++) P.lay(c, P.rect(170, 250 + i * 18, 80, 3, 604 + i, 0.5), 'rgba(42,38,34,.35)', 0, { tex: 0, edge: false });
+    });
+  }
+  function timeCard() {
+    return P.sprite('timecard2', 460, 580, (c) => {
+      P.lay(c, P.rect(-220, -280, 440, 560, 610, 1.6), C.card, 2.4);
+      P.lay(c, P.rect(-220, -280, 440, 70, 611, 1.2), C.navy, 0.4, { tex: 0.6 });
+      P.text(c, 'TIME CARD', 0, -230, 44, '"Ultra"', C.card);
+      P.text(c, 'NAME', -184, -168, 20, MONO, C.navy, 'left'); P.text(c, 'Temp', -112, -166, 40, HAND, C.ink, 'left');
+      P.lay(c, P.rect(-120, -160, 300, 1.5, 612, 0.3), 'rgba(43,58,103,.5)', 0, { tex: 0, edge: false });
+      P.text(c, 'JOBS DONE', -184, -118, 20, MONO, C.navy, 'left');
+      // the stamp box
+      c.save(); c.strokeStyle = 'rgba(43,58,103,.55)'; c.lineWidth = 2; c.setLineDash([7, 6]); c.strokeRect(-184, -100, 368, 210); c.restore();
+      for (let i = 0; i < 4; i++) { P.text(c, ['MON', 'TUE', 'WED', 'THU'][i], -184, 160 + i * 30, 16, MONO, C.navy, 'left'); P.lay(c, P.rect(-120, 156 + i * 30, 304, 1.5, 613 + i, 0.3), 'rgba(43,58,103,.35)', 0, { tex: 0, edge: false }); }
+    });
+  }
+  function pin(col) { return P.sprite('pin' + col, 40, 40, (c) => { P.lay(c, P.ell(0, 0, 13, 13, 620, 1), col, 2.6); P.lay(c, P.ell(-3, -3, 5, 4, 621, 0.5), 'rgba(255,255,255,.45)', 0, { tex: 0, edge: false }); }); }
+  function room2() {
+    const v = view;
+    return P.sprite('break:' + v.w.toFixed(0) + 'x' + v.h.toFixed(0), v.w, v.h, (c) => {
+      c.translate(-(v.x + v.w / 2), -(v.y + v.h / 2));
+      P.lay(c, P.rect(v.x - 30, v.y - 30, v.w + 60, 1030 - v.y, 630, 0), C.wall, 0, { tex: 0.7, edge: false });
+      for (let x = Math.floor((v.x - 60) / 180) * 180; x < v.x + v.w + 180; x += 180) P.lay(c, P.rect(x, v.y - 30, 2, 1060 - v.y, 631 + x, 0.6), 'rgba(90,70,50,.18)', 0, { tex: 0, edge: false });
+      P.lay(c, P.rect(v.x - 30, 1000, v.w + 60, v.y + v.h - 1000 + 30, 632, 0), C.brown, 0.4, { tex: 0.7, edge: false });
+      for (let x = Math.floor((v.x - 60) / 150) * 150; x < v.x + v.w + 150; x += 150) P.lay(c, P.rect(x + 18, 1100, 114, v.y + v.h - 1130, 640 + x, 1.2), '#6c4426', 0.8, { tex: 0.6 });
+      // the shelf the mugs stand on
+      P.lay(c, P.rect(v.x - 30, 1046, v.w + 60, 26, 633, 1), C.kraft2, 2.6);
+      [150, 570].forEach((x, i) => P.lay(c, P.poly([[x - 10, 1070], [x + 10, 1070], [x + 10, 1120], [x - 10, 1080]], 634 + i, 1), C.coffee, 2));
+    });
   }
   function drawBetween() {
-    bg(C.kraft, 'between');
-    const t = S.t, k = P.back(t / 0.4), bossy = S.next.boss;
-    // before a boss job the card is swept aside and the boss rises instead
-    const away = bossy ? P.ease((t - 0.45) / 0.35) : 0;
-    cx.save(); cx.translate(-away * 760, 0); timeCard(360, view.y + 140 + 330, k); cx.restore();
-    // the cubicle wall, the crew peeking over it, and the mugs on the rail
-    const wallY = view.y + view.h - 330;
-    const boss = P.cast.find(d => d.boss);
-    if (bossy && boss) { const bk = P.back((t - 0.55) / 0.45); P.stand(cx, boss, 360, wallY + 760 - bk * 560, 820, 1, Math.sin(t * 3) * 0.015); }
-    S.crew.forEach((d, i) => { if (!d) return; const pk = P.ease((t - 0.3 - i * 0.15) / 0.35); P.stand(cx, d, i ? 560 : 150, wallY + 360 - pk * 170, 380, i ? -1 : 1, Math.sin(t * 4 + i) * 0.03); });
-    const ws = P.sprite('partition:' + view.w.toFixed(0), view.w + 60, 360, (c) => { P.lay(c, P.rect(-view.w / 2 - 30, -150, view.w + 60, 330, 640, 1.5), C.grey, 2.4, { tex: 0.8 }); P.lay(c, P.rect(-view.w / 2 - 30, -164, view.w + 60, 26, 641, 1.2), C.navy, 2.8); });
-    P.put(cx, ws, view.x + view.w / 2, wallY + 150);
+    const t = S.t, v = view, bossy = S.next.boss;
+    P.put(cx, room2(), v.x + v.w / 2, v.y + v.h / 2);
+    // the board and the card; before a boss job they are shoved aside
+    const away = bossy ? P.ease((t - 0.45) / 0.35) : 0, k = P.back(t / 0.4);
+    cx.save(); cx.translate(-away * 820, 0);
+    P.put(cx, board(), 360, 520, -0.008);
+    P.put(cx, timeCard(), 360, 512 + (1 - k) * 1100, -0.025 + (1 - k) * 0.3);
+    P.put(cx, pin(C.tomato), 168, 252 + (1 - k) * 1100); P.put(cx, pin(C.mustard), 548, 244 + (1 - k) * 1100);
+    // the count, stamped: the old number fades as the new one thumps down
+    const prev = String(Math.max(0, S.score - (S.won ? 1 : 0))).padStart(2, '0'), now = String(S.score).padStart(2, '0');
+    const st = (t - 0.45) / 0.12, sk = P.cl(st);
+    if (k > 0.8) {
+      const ink = stampInk(sk >= 1 || prev === now ? now : prev, 190, C.tomato);
+      const sc = sk < 1 && prev !== now ? 1 : 1;
+      P.put(cx, ink, 360, 518 + (1 - k) * 1100, -0.05, sc, sc);
+      if (prev !== now && t > 0.3 && t < 0.75) {
+        // the stamp itself coming down and lifting off
+        const down = t < 0.45 ? P.ease((t - 0.3) / 0.15) : 1 - P.ease((t - 0.5) / 0.25);
+        const ss = P.sprite('stamper', 300, 300, (c) => {
+          P.lay(c, P.rect(-130, 40, 260, 60, 650, 1.4), C.coffee, 2.6);
+          P.lay(c, P.rect(-110, 30, 220, 20, 651, 1), C.ink, 2.4);
+          P.lay(c, P.poly([[-40, 40], [40, 40], [28, -40], [-28, -40]], 652, 1.4), C.brown, 2.8);
+          P.lay(c, P.ell(0, -80, 56, 52, 653, 1.6), C.tomato, 3);
+        });
+        P.put(cx, ss, 360, 440 - (1 - down) * 900, 0.04, 1, 1);
+      }
+    }
+    cx.restore();
+    if (S.won && st >= 1 && !S.thumped) { S.thumped = true; Sfx.play('stamp'); S.shake = 9; }
+    // the crew lean in from the edges
+    S.crew.forEach((d, i) => {
+      if (!d) return;
+      const pk = P.ease((t - 0.2 - i * 0.12) / 0.4), side = i ? 1 : -1;
+      const x = 360 + side * (v.w / 2 + 150 - pk * 200), lean = side * (0.17 - pk * 0.05) + Math.sin(t * 3 + i) * 0.012;
+      P.stand(cx, d, x, 1560, 1000, -side, lean);
+    });
+    // lives: mugs on the shelf; a lost one topples off
     for (let i = 0; i < 4; i++) {
-      const alive = i < S.lives, justLost = i === S.lost && t < 0.8;
+      const alive = i < S.lives, justLost = i === S.lost && t < 0.9;
       if (!alive && !justLost) continue;
       const s = P.sprite('mug' + i, 80, 90, (c) => Jobs.mug(c, 0, 40, 650 + i * 5));
-      const fall = justLost ? P.ease(t / 0.6) : 0;
-      P.put(cx, s, 210 + i * 100 + fall * 60, wallY - 40 + fall * 300, fall * 2.2);
+      const fall = justLost ? P.ease((t - 0.15) / 0.6) : 0;
+      P.put(cx, s, 210 + i * 100 + fall * 70, 1006 + fall * fall * 600, fall * 2.4);
     }
+    const boss = P.cast.find(d => d.boss);
+    if (bossy && boss) { const bk = P.back((t - 0.55) / 0.45); P.stand(cx, boss, 360, 1560 + (1 - bk) * 1300, 1150, 1, Math.sin(t * 3) * 0.012); }
     const n = S.next;
-    if (n.boss && t > 0.8) P.seal(cx, 'BOSS JOB', 530, view.y + 250, 0.85 * P.back((t - 0.8) / 0.3));
-    if (S.idx > 0 && S.idx % ORDER.length === 0 && t > 0.5 && !n.boss) P.seal(cx, 'FASTER', 430, view.y + 660, 0.85 * P.back((t - 0.5) / 0.3));
-    if (S.lost >= 0 && t < 1 && S.lost === S.lives) bubble('Oops.', 360, wallY - 140, t);
+    if (n.boss && t > 0.8) P.seal(cx, 'BOSS JOB', 540, 230, 0.85 * P.back((t - 0.8) / 0.3));
+    if (S.faster && t > 0.5 && !n.boss) P.seal(cx, 'FASTER', 560, 880, 0.75 * P.back((t - 0.5) / 0.3));
+    if (S.lost >= 0 && t < 1.1 && S.lost === S.lives) bubble('Oops.', 210, 150, t);
   }
   function bubble(s, x, y, t) {
     const k = P.back((t - 0.25) / 0.25); if (k <= 0) return;
@@ -175,33 +316,52 @@ const PT = (() => {
   }
   function drawPlay() {
     const run = S.run, g = run.g;
-    run.inst.draw(cx);
+    run.inst.draw(cx); drawFx(run.fx);
     timer(run);
     // the command: a torn strip slaps down, cut letters drop onto it, then all of it flies off
     const ct = g.t;
     if (ct < 1.05 && !run.done) command(run, ct);
-    if (run.done) P.seal(cx, run.done === 'win' ? 'DONE' : 'NOPE', 360, view.y + view.h * 0.3, P.back((S.t - run.doneT) / 0.3), { bad: run.done === 'lose' });
+    if (run.done) P.seal(cx, run.done === 'win' ? 'DONE' : 'NOPE', 540, Math.max(view.y + 190, 120), 0.72 * P.back((S.t - run.doneT) / 0.3), { bad: run.done === 'lose' });
   }
   function drawOver() {
-    bg(C.navy, 'over');
+    const v = view, DESK = 560;
+    P.put(cx, P.sprite('office:' + v.w.toFixed(0) + 'x' + v.h.toFixed(0), v.w, v.h, (c) => {
+      c.translate(-(v.x + v.w / 2), -(v.y + v.h / 2));
+      P.lay(c, P.rect(v.x - 30, v.y - 30, v.w + 60, DESK - v.y + 30, 700, 0), C.navy, 0, { tex: 0.7, edge: false });
+      for (let x = Math.floor((v.x - 80) / 96) * 96; x < v.x + v.w + 96; x += 96) P.lay(c, P.rect(x, v.y - 30, 30, DESK - v.y + 30, 701 + x, 0.8), '#26345c', 0.2, { tex: 0.5, edge: false });
+      // a framed certificate and the desk
+      P.lay(c, P.rect(500, 120, 170, 130, 702, 1.4), C.mustard, 2.4); P.lay(c, P.rect(514, 134, 142, 102, 703, 1), C.card, 0.6);
+      for (let i = 0; i < 4; i++) P.lay(c, P.rect(534, 160 + i * 18, 102 - (i % 2) * 30, 3, 704 + i, 0.5), 'rgba(42,38,34,.35)', 0, { tex: 0, edge: false });
+      P.lay(c, P.ell(585, 224, 14, 14, 708, 0.8), C.tomato, 1);
+      P.lay(c, P.rect(v.x - 30, DESK, v.w + 60, v.y + v.h - DESK + 30, 710, 0), C.brown, 2.4, { tex: 0.8, edge: false });
+      for (let i = 0; i < 9; i++) P.lay(c, P.rect(v.x - 30, DESK + 40 + i * 92, v.w + 60, 3, 711 + i, 2), 'rgba(60,34,18,.3)', 0, { tex: 0, edge: false });
+      P.lay(c, P.rect(v.x - 30, DESK - 6, v.w + 60, 18, 720, 1), '#8a5a35', 1.6);
+      // a fountain pen
+      c.save(); c.translate(110, 1180); c.rotate(-0.5);
+      P.lay(c, P.rect(-110, -11, 190, 22, 721, 1), C.ink, 2.2); P.lay(c, P.rect(60, -12, 26, 24, 722, 0.6), C.mustard, 2.3); P.lay(c, P.poly([[80, -9], [126, 0], [80, 9]], 723, 0.6), C.grey, 2.3);
+      c.restore();
+    }), v.x + v.w / 2, v.y + v.h / 2);
     const boss = P.cast.find(d => d.boss) || P.cast[0];
     const k = P.ease(S.t / 0.5);
-    if (boss) { cx.save(); cx.beginPath(); cx.rect(view.x, view.y, view.w, view.y + 470 - view.y); cx.clip(); P.stand(cx, boss, 380, view.y + 470 + 420 - k * 140, 600, -1); cx.restore(); }
+    if (boss) { cx.save(); cx.beginPath(); cx.rect(v.x, v.y, v.w, DESK - v.y); cx.clip(); P.stand(cx, boss, 330, DESK + 470 - k * 150, 640, 1); cx.restore(); }
     const s = P.sprite('slip', 560, 620, (c) => {
       P.lay(c, P.rect(-270, -290, 540, 580, 900, 2.5), C.slip, 3);
       P.text(c, 'ODD JOBS INC.', -220, -250, 22, MONO, C.ink, 'left');
       P.text(c, 'NOTICE', -222, -132, 76, '"Ultra"', C.ink, 'left');
       const rows = ['NAME', 'JOBS DONE', 'BEST', 'REASON'];
       rows.forEach((r, i) => { P.text(c, r, -220, -70 + i * 62, 24, MONO, C.ink, 'left'); P.lay(c, P.rect(-220, -62 + i * 62, 440, 2, 910 + i, 0.4), 'rgba(42,38,34,.4)', 0, { tex: 0, edge: false }); });
-      P.text(c, 'The Boss', 60, 230, 44, HAND, C.ink, 'left');
+      P.text(c, 'The Boss', 40, 236, 54, SIGN, C.navy, 'left');
       P.text(c, 'SIGNED', 60, 256, 18, MONO, C.ink, 'left');
     });
-    const sy = view.y + 470 + 300;
+    const sy = DESK + 330;
     P.put(cx, s, 360, sy + (1 - k) * 900, -0.03);
     if (k > 0.9) {
-      const vals = ['Temp', String(S.score), String(S.best), 'Spilled it'];
+      const lo = S.lostOn || {}, vals = ['Temp', String(S.score), String(S.best), lo.fired || ("Couldn't " + (lo.verb || 'cope').toLowerCase())];
       vals.forEach((v, i) => P.text(cx, v, 360 + 210, sy - 76 + i * 62, 40, HAND, C.navy, 'right'));
-      P.seal(cx, 'FIRED', 170, sy + 275, 0.8 * P.back((S.t - 0.7) / 0.3), { bad: true });
+      // stamped across the slip
+      const fk = P.cl((S.t - 0.75) / 0.1);
+      if (fk > 0) { const sc = 1 + (1 - fk) * 0.5; cx.globalAlpha = fk; P.put(cx, stampInk('FIRED', 96, C.tomato), 455, sy - 180, 0.17, sc, sc); cx.globalAlpha = 1; }
+      if (fk >= 1 && !S.firedThump) { S.firedThump = true; Sfx.play('stamp'); S.shake = 12; }
       if (S.newBest) P.seal(cx, 'BEST', 560, sy - 260, P.back((S.t - 1.0) / 0.3));
       if (S.t > 1.4) P.text(cx, 'TAP TO CLOCK IN AGAIN', 360, view.y + view.h - 60, 26, MONO, C.card);
     }
@@ -209,7 +369,8 @@ const PT = (() => {
   function draw() {
     cx.setTransform(1, 0, 0, 1, 0, 0);
     const q = sc * dpr, j = P.rng((performance.now() / 66) | 0), sh = S.shake;
-    cx.setTransform(q, 0, 0, q, (-view.x + (j() - 0.5) * 1.2 + (Math.random() - 0.5) * sh) * q, (-view.y + (j() - 0.5) * 1.2 + (Math.random() - 0.5) * sh) * q);
+    // snapped to whole device pixels: full screen layers then copy 1:1 (several times cheaper than resampling)
+    cx.setTransform(q, 0, 0, q, Math.round((-view.x + (j() - 0.5) * 1.2 + (Math.random() - 0.5) * sh) * q), Math.round((-view.y + (j() - 0.5) * 1.2 + (Math.random() - 0.5) * sh) * q));
     if (S.phase === 'title' || S.phase === 'boot') drawTitle();
     else if (S.phase === 'between') drawBetween();
     else if (S.phase === 'play') drawPlay();
@@ -225,8 +386,8 @@ const PT = (() => {
     if (S.phase === 'between' && S.t > S.bt) play();
     else if (S.phase === 'play') {
       const run = S.run, g = run.g, gdt = dt * g.speed;
-      if (!run.done) { g.t += gdt; if (g.t >= g.dur) finish(run, 'lose'); }
-      run.inst.update(gdt);
+      if (!run.done) { g.t += gdt; if (g.t >= g.dur) { g.t = g.dur; finish(run, run.spec.mode === 'survive' ? 'win' : 'lose'); } }
+      if (run.inst.update) run.inst.update(gdt); stepFx(run.fx, gdt);
       if (run.done && S.t - run.doneT > 1.0) endPlay();
     }
     if (now - lastDraw > 30 || window.__all) { lastDraw = now; draw(); }
@@ -238,10 +399,10 @@ const PT = (() => {
     e.preventDefault(); Sfx.unlock();
     if (S.phase === 'title') { if (S.t > 0.6) punchIn(); return; }
     if (S.phase === 'over') { if (S.t > 1.4) { S.phase = 'title'; S.t = 0; } return; }
-    if (S.phase === 'play' && !S.run.done && S.run.inst.down) { const [x, y] = toStage(e); S.run.inst.down(x, y); }
+    if (S.phase === 'play') { const [x, y] = toStage(e), pt = S.run.g.ptr; pt.x = x; pt.y = y; pt.down = true; if (!S.run.done && S.run.inst.down) S.run.inst.down(x, y); }
   });
-  cv.addEventListener('pointermove', (e) => { if (S.phase === 'play' && S.run.inst.move) { const [x, y] = toStage(e); S.run.inst.move(x, y); } });
-  addEventListener('pointerup', (e) => { if (S.phase === 'play' && S.run.inst.up) { const [x, y] = toStage(e); S.run.inst.up(x, y); } });
+  cv.addEventListener('pointermove', (e) => { if (S.phase === 'play') { const [x, y] = toStage(e), pt = S.run.g.ptr; pt.x = x; pt.y = y; if (S.run.inst.move) S.run.inst.move(x, y); } });
+  addEventListener('pointerup', (e) => { if (S.phase === 'play') { const [x, y] = toStage(e); S.run.g.ptr.down = false; if (S.run.inst.up) S.run.inst.up(x, y); } });
 
   async function boot() {
     resize();
@@ -252,5 +413,5 @@ const PT = (() => {
     requestAnimationFrame(frame);
   }
   boot();
-  return { S, Jobs, start: (id, lvl) => { clockIn(); S.next = Jobs[id]; if (lvl) S.round = lvl - 1; S.bt = 0; }, view: () => view };
+  return { S, Jobs, start: (id, lvl) => { S.forceJob = id; S.force = lvl || 1; clockIn(); S.bt = 0; }, view: () => view };
 })();

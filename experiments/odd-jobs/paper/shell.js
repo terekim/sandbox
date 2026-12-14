@@ -412,6 +412,8 @@ const PT = (() => {
 
   // the gramophone stops when the phone does
   document.addEventListener('visibilitychange', () => document.hidden ? Sfx.suspend() : Sfx.resume());
+  // play like a music app, so an iPhone on silent still plays the records
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
   async function boot() {
     resize();
     const list = await fetch('cast/cast.json').then(r => r.json()).catch(() => []);

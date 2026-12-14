@@ -115,17 +115,17 @@ const PT = (() => {
   function finish(run, res) {
     if (run.done || S.run !== run) return;
     run.done = res; run.g.done = res; run.doneT = S.t;
-    if (S.music) { S.music.stop(0.04); S.music = null; }
     run.holds.forEach(h => h.stop());
     Sfx.vibrate(res === 'win' ? 12 : [25, 40, 25]);
     Sfx.play(res === 'win' ? 'good' : 'bad'); Sfx.play('stamp', 0.12);
+    if (res !== 'win') Records.wobble();
   }
 
   // ---------- flow ----------
   // the card goes into the recorder, ka-chunk, then the first job
   function punchIn() {
     if (Home.punchT >= 0) return;
-    Sfx.unlock(); Home.punchT = S.t; Sfx.play('whoosh', 0); setTimeout(() => { Sfx.play('stamp'); S.shake = 10; }, 160);
+    Sfx.unlock(); S.rec = Records.shift(); Records.load(S.rec); Home.punchT = S.t; Sfx.play('whoosh', 0); setTimeout(() => { Sfx.play('stamp'); S.shake = 10; }, 160);
     setTimeout(() => { Home.punchT = -1; clockIn(); }, 620);
   }
   function clockIn() {
@@ -134,6 +134,7 @@ const PT = (() => {
     const pool = P.cast.filter(d => !d.boss); S.crew = [pool[(Math.random() * pool.length) | 0], pool[(Math.random() * pool.length) | 0]];
     if (S.crew[0] === S.crew[1] && pool.length > 1) S.crew[1] = pool.find(d => d !== S.crew[0]);
     between();
+    Records.play(S.rec || Records.shift(), { next: Records.shift }); S.rec = null;
   }
   function between() {
     S.phase = 'between'; S.t = 0; S.next = S.forceJob ? Jobs[S.forceJob] : nextJob(); S.bt = S.score === 0 && S.lives === 4 ? 1.9 : 1.5; Sfx.play('whoosh', 0.1);
@@ -141,14 +142,17 @@ const PT = (() => {
   }
   function play() {
     S.phase = 'play'; S.t = 0; S.run = makeRun(S.next);
-    S.music = Sfx.groove(110 * S.run.g.speed, { groove: S.idx % 5 });
+    // the record plays on through the shift; a boss job gets the minor key rag
+    Records.speed(S.run.g.speed);
+    if (S.run.spec.boss) Records.play('boss', { next: () => 'boss' });
+    else if (!Records.name || Records.name === 'boss') { Records.play(S.rec || Records.shift(), { next: Records.shift }); S.rec = null; }
   }
   function endPlay() {
     const res = S.run.done;
     S.won = res === 'win'; S.thumped = false;
     if (res === 'win') S.score++; else { S.lives--; S.lost = S.lives; S.lostOn = S.run.spec; }
     S.idx++;
-    if (S.lives <= 0) { S.phase = 'over'; S.t = 0; S.firedThump = false; if (S.score > S.best) { S.best = S.score; localStorage.setItem('oj-paper-best', S.best); S.newBest = true; } else S.newBest = false; return; }
+    if (S.lives <= 0) { Records.windDown(); S.phase = 'over'; S.t = 0; S.firedThump = false; if (S.score > S.best) { S.best = S.score; localStorage.setItem('oj-paper-best', S.best); S.newBest = true; } else S.newBest = false; return; }
     between();
   }
 
@@ -400,12 +404,14 @@ const PT = (() => {
   cv.addEventListener('pointerdown', (e) => {
     e.preventDefault(); Sfx.unlock();
     if (S.phase === 'title') { if (S.t > 0.6) punchIn(); return; }
-    if (S.phase === 'over') { if (S.t > 1.4) { S.phase = 'title'; S.t = 0; } return; }
+    if (S.phase === 'over') { if (S.t > 1.4) { S.phase = 'title'; S.t = 0; Records.play('home', { next: () => 'home' }); } return; }
     if (S.phase === 'play') { const [x, y] = toStage(e), pt = S.run.g.ptr; pt.x = x; pt.y = y; pt.down = true; if (!S.run.done && S.run.inst.down) S.run.inst.down(x, y); }
   });
   cv.addEventListener('pointermove', (e) => { if (S.phase === 'play') { const [x, y] = toStage(e), pt = S.run.g.ptr; pt.x = x; pt.y = y; if (S.run.inst.move) S.run.inst.move(x, y); } });
   addEventListener('pointerup', (e) => { if (S.phase === 'play') { const [x, y] = toStage(e); S.run.g.ptr.down = false; if (S.run.inst.up) S.run.inst.up(x, y); } });
 
+  // the gramophone stops when the phone does
+  document.addEventListener('visibilitychange', () => document.hidden ? Sfx.suspend() : Sfx.resume());
   async function boot() {
     resize();
     const list = await fetch('cast/cast.json').then(r => r.json()).catch(() => []);

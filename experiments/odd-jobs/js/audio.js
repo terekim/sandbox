@@ -283,5 +283,5 @@ const Sfx = (() => {
 
   function vibrate(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ignore */ } }
 
-  return { init, unlock, suspend, resume, setMuted, play, beep, hiss, hold, groove, jingle, babble, now, ok, vibrate, NOTE, get muted() { return muted; } };
+  return { get ctx() { return ac; }, get musicBus() { return musBus; }, init, unlock, suspend, resume, setMuted, play, beep, hiss, hold, groove, jingle, babble, now, ok, vibrate, NOTE, get muted() { return muted; } };
 })();

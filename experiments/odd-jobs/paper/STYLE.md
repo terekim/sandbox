@@ -31,6 +31,11 @@ should look art directed, not programmer drawn. Study `jobs.js` (Swat, Water it,
 - Animals and creatures (flies, fish, a dog) are allowed as simple cut paper shapes, no faces beyond
   dots for eyes. Keep them graphic.
 
+## Music
+
+- Real 1910s records (records.js, files and credits in records/). The shell plays them through the shift and
+  speeds the turntable up with the jobs. Jobs never start music of their own; use `g.sfx`, `g.beep` and friends.
+
 ## Type
 
 - The shell sets the command from `verb` (sentence case, a few words: `'Swat'`, `'Fill it'`). Don't

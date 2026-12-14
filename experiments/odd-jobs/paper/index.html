@@ -9,15 +9,31 @@
 @font-face { font-family: "Anton"; src: url(../fonts/anton.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Mono"; src: url(../fonts/spacemono.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Marker"; src: url(../fonts/marker.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: "Title"; src: url(../fonts/abrilfatface-normal-400.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: "Label"; src: url(../fonts/librecaslontext-normal-700.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: "Typer"; font-weight: 400; src: url(../fonts/specialelite-normal-400.woff2) format("woff2"); font-display: block; }
-@font-face { font-family: "Typer"; font-weight: 700; src: url(../fonts/specialelite-normal-400.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Hand"; src: url(../fonts/caveat-normal-600.woff2) format("woff2"); font-display: block; }
 @font-face { font-family: "Sign"; src: url(../fonts/pinyonscript-normal-400.woff2) format("woff2"); font-display: block; }
 html, body { margin: 0; height: 100%; background: #2f7f86; overflow: hidden; overscroll-behavior: none; }
 canvas { display: block; touch-action: none; -webkit-user-select: none; user-select: none; }
 </style>
+<script>
+// Type sets for comparing. ?type=<n> picks one. Title: job titles and the big sign. Label: signs, stamps, headers. Typer: forms.
+(function () {
+  const SETS = {
+    1: ['bodonimoda-normal-900', 'bodonimoda-normal-700', 'courierprime-normal-400', 0.14],
+    2: ['alfaslabone-normal-400', 'zillaslab-normal-700', 'specialelite-normal-400', 0.08],
+    3: ['librefranklin-normal-800', 'librefranklin-normal-800', 'specialelite-normal-400', 0.1],
+    4: ['youngserif-normal-400', 'youngserif-normal-400', 'courierprime-normal-400', 0.1],
+    5: ['playfairdisplay-normal-900', 'oldstandardtt-normal-700', 'specialelite-normal-400', 0.14],
+    6: ['holtwoodonesc-normal-400', 'oldstandardtt-normal-700', 'courierprime-normal-400', 0.12],
+    7: ['gloock-normal-400', 'librecaslontext-normal-700', 'specialelite-normal-400', 0.12],
+    8: ['dmserifdisplay-normal-400', 'librefranklin-normal-800', 'courierprime-normal-400', 0.1],
+    9: ['abrilfatface-normal-400', 'librecaslontext-normal-700', 'specialelite-normal-400', 0.12],
+  };
+  const k = new URLSearchParams(location.search).get('type'), t = SETS[k] || SETS[9];
+  window.LABEL_TRACK = t[3];
+  const ff = (fam, file) => '@font-face { font-family: "' + fam + '"; font-weight: 100 900; src: url(../fonts/' + file + '.woff2) format("woff2"); font-display: block; }';
+  const st = document.createElement('style'); st.textContent = ff('Title', t[0]) + ff('Label', t[1]) + ff('Typer', t[2]); document.head.appendChild(st);
+})();
+</script>
 </head>
 <body>
 <canvas id="c"></canvas>

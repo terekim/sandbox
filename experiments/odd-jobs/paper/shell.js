@@ -403,7 +403,16 @@ const PT = (() => {
   function toStage(e) { return [view.x + e.clientX / sc, view.y + e.clientY / sc]; }
   cv.addEventListener('pointerdown', (e) => {
     e.preventDefault(); Sfx.unlock();
-    if (S.phase === 'title') { if (S.t > 0.6) punchIn(); return; }
+    if (S.phase === 'title') {
+      if (S.t < 0.6) return;
+      // the card clocks you in; the gramophone starts and stops the record; any other tap starts the record
+      const [x, y] = toStage(e), hit = Home.hit(x, y), home = () => Records.play('home', { next: () => 'home' });
+      if (hit === 'card') punchIn();
+      else if (hit === 'gram') { if (Records.name === 'home') Records.stop(0.4); else home(); }
+      else if (Records.name !== 'home') home();
+      else Home.nudgeT = S.t;
+      return;
+    }
     if (S.phase === 'over') { if (S.t > 1.4) { S.phase = 'title'; S.t = 0; Records.play('home', { next: () => 'home' }); } return; }
     if (S.phase === 'play') { const [x, y] = toStage(e), pt = S.run.g.ptr; pt.x = x; pt.y = y; pt.down = true; if (!S.run.done && S.run.inst.down) S.run.inst.down(x, y); }
   });

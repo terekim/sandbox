@@ -9,7 +9,10 @@ const Home = (() => {
   const TYPE = '"Typer", ui-monospace, monospace';
   const FLOOR = 1060;
   const QUEUE = ['s07', 's03', 's15', 's05', 's23', 's02', 's16', 's13', 's06', 's21', 's19', 's25'];
-  const H = { punchT: -1 };
+  const H = { punchT: -1, nudgeT: -1 };
+  const inBox = (b, x, y) => b && x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  // what a tap on the front page touched
+  H.hit = (x, y) => inBox(H.cardBox, x, y) ? 'card' : inBox(H.gramBox, x, y) ? 'gram' : null;
 
   // ---------- the room ----------
   function room(c, v) {
@@ -57,6 +60,72 @@ const Home = (() => {
     s(81, 7, r * 0.5, C.ink, h / 12 * 6.283); s(82, 5, r * 0.75, C.ink, m / 60 * 6.283);
     s(83, 2, r * 0.82, C.tomato, Math.floor(d.getSeconds() + d.getMilliseconds() / 1000) / 60 * 6.283);
     P.lay(c, P.ell(x, y, 5, 5, 84, 0.3), C.tomato, 1.4, { tex: 0 });
+  }
+
+
+  // ---------- the gramophone ----------
+  // a brass horn, an oak cabinet, a 78 on the platter. Tap it to start or stop the record.
+  function horn() {
+    return P.sprite('home:horn', 260, 300, (c) => {
+      const L = 236, w = (u) => 7 + 100 * Math.pow(u, 2.6), pts = [];
+      for (let u = 0; u <= 1.001; u += 0.05) pts.push([-w(u), 118 - u * L]);
+      for (let u = 1; u >= -0.001; u -= 0.05) pts.push([w(u), 118 - u * L]);
+      P.lay(c, P.poly(pts, 610, 1), C.mustard, 3);
+      // seams between the brass petals
+      c.save(); c.strokeStyle = 'rgba(120,84,20,.45)'; c.lineWidth = 2;
+      [-0.55, 0, 0.55].forEach(f => { c.beginPath(); for (let u = 0.15; u <= 1; u += 0.05) c.lineTo(f * w(u), 118 - u * L); c.stroke(); });
+      c.restore();
+      P.lay(c, P.ell(0, 118 - L, 107, 30, 611, 1.4), '#c9952c', 1.6);
+      P.lay(c, P.ell(0, 120 - L, 90, 21, 612, 1.2), '#5b3f12', 0.4, { tex: 0.4 });
+    });
+  }
+  function cabinet() {
+    return P.sprite('home:gram', 230, 170, (c) => {
+      P.lay(c, P.rect(-92, -40, 184, 112, 620, 1.4), C.coffee, 3.2);
+      P.lay(c, P.rect(-76, -24, 152, 80, 621, 1.2), '#7a4a26', 0.8);
+      P.lay(c, P.rect(-98, -52, 196, 16, 622, 1), '#5e3a1d', 2.4);
+      // the crank
+      P.lay(c, P.rect(92, 6, 22, 6, 623, 0.4), C.ink, 1.2, { tex: 0 });
+      P.lay(c, P.rect(108, 6, 6, 26, 624, 0.4), C.ink, 1.2, { tex: 0 });
+      P.lay(c, P.ell(111, 34, 7, 7, 625, 0.4), C.mustard, 1.2);
+      P.lay(c, P.rect(-78, 70, 14, 12, 626, 0.4), '#3b2412', 1.2); P.lay(c, P.rect(64, 70, 14, 12, 627, 0.4), '#3b2412', 1.2);
+    });
+  }
+  function note(k) {
+    return P.sprite('home:note' + k, 60, 80, (c) => {
+      P.lay(c, P.ell(-8, 18, 13, 10, 640 + k, 1), C.navy, 2.2);
+      P.lay(c, P.rect(2, -26, 5, 46, 642 + k, 0.4), C.navy, 2.2, { tex: 0 });
+      if (k) P.lay(c, P.poly([[5, -26], [22, -14], [20, -6], [5, -16]], 644, 0.6), C.navy, 2.2, { tex: 0 });
+    });
+  }
+  function gramophone(c, v, t, on) {
+    const gx = Math.max(v.x + 120, 104), gy = Math.min(v.y + v.h - 34, 1252), k = P.back((t - 1.4) / 0.45);
+    if (k <= 0) return;
+    c.save(); c.translate(0, (1 - k) * 420);
+    const nx = gx + 66, ny = gy - 132, ang = -0.5;
+    const hcx = nx + 118 * Math.sin(ang), hcy = ny - 118 * Math.cos(ang);
+    P.put(c, horn(), hcx, hcy, ang);
+    P.put(c, cabinet(), gx, gy - 72);
+    // the record spins; a glint goes round with it
+    const rx = gx - 6, ry = gy - 128;
+    P.lay(c, P.ell(rx, ry, 70, 17, 630, 0.6), '#1c1a18', 1.6, { tex: 0.2 });
+    P.lay(c, P.ell(rx, ry, 20, 5, 631, 0.3), C.tomato, 0.2, { tex: 0 });
+    if (on) { const a = t * 4.6; c.fillStyle = 'rgba(255,245,220,.35)'; c.beginPath(); c.ellipse(rx + Math.cos(a) * 44, ry + Math.sin(a) * 10, 12, 2.5, 0, 0, 6.3); c.fill(); }
+    // the tone arm swings onto the record when it plays
+    const arm = H.armK = (H.armK || 0) + ((on ? 1 : 0) - (H.armK || 0)) * 0.12;
+    const ax = gx + 64, ay = gy - 138, hx = ax - 30 - arm * 18, hy = ay + 2 + arm * 10 - (1 - arm) * 14;
+    c.save(); c.strokeStyle = C.mustard; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(ax, ay); c.lineTo(hx, hy); c.stroke(); c.restore();
+    P.lay(c, P.rect(hx - 9, hy - 5, 14, 12, 632, 0.3), C.ink, 1.2, { tex: 0 });
+    // notes drift out of the horn
+    if (on) {
+      const mx = hcx + 118 * Math.sin(ang), my = hcy - 118 * Math.cos(ang);
+      for (let i = 0; i < 4; i++) {
+        const ph = (t * 0.42 + i / 4) % 1, a = Math.sin(ph * Math.PI);
+        c.globalAlpha = a; P.put(c, note(i % 2), mx - 40 + ph * 150 + Math.sin(t * 2 + i) * 16, my - 20 - ph * 230, Math.sin(t * 1.5 + i) * 0.25, 1.1 + 0.4 * ph, 1.1 + 0.4 * ph); c.globalAlpha = 1;
+      }
+    }
+    c.restore();
+    H.gramBox = [gx - 130, ny - 260, gx + 130, gy + 10];
   }
 
   // ---------- the sign ----------
@@ -130,6 +199,7 @@ const Home = (() => {
       const lean = Math.sin(t * 1.7 + i * 2.1) * 0.018 + (Math.sin(t * 0.37 + i) > 0.97 ? 0.05 : 0);
       P.stand(c, d, x, FLOOR + 18 + (i % 2) * 16 + (1 - k) * 640, 470 + ((i * 37) % 3) * 26, x < 360 ? 1 : -1, lean);
     });
+    gramophone(c, v, t, Records.name === 'home');
     // the time recorder and the card, which bobs until it is punched
     const bottom = v.y + v.h, py = Math.min(bottom - 150, 1250);
     const ck = P.back((t - 1.25) / 0.45);
@@ -138,7 +208,9 @@ const Home = (() => {
       hands(c, 360, py - 8 + (1 - ck) * 400, 46, t + 0.5);
       const pt = H.punchT >= 0 ? (t - H.punchT) : -1;
       const into = pt >= 0 ? P.ease(pt / 0.16) : 0;
-      const cy = py - 214 + (1 - ck) * 500 + Math.sin(t * 2.6) * 6 * (1 - into) + into * 120;
+      const nud = H.nudgeT >= 0 ? Math.max(0, 1 - (t - H.nudgeT) / 0.5) : 0;
+      const cy = py - 214 + (1 - ck) * 500 + Math.sin(t * 2.6) * 6 * (1 - into) + into * 120 - Math.sin(nud * Math.PI) * 26;
+      H.cardBox = [360 - 180, cy - 110, 360 + 180, py + 160];
       c.save(); c.beginPath(); c.rect(v.x, v.y, v.w, py - 134 - v.y); c.clip();
       P.put(c, card(best), 360, cy, (Math.sin(t * 1.9) * 0.02 - 0.03) * (1 - into));
       c.restore();

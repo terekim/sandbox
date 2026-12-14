@@ -75,3 +75,17 @@ something we can't (then say what changed and why).
 `node tools/shot.cjs <id> <level> <outDir> 0.5,1.4,2.6` with `python3 -m http.server 8765` running at
 the repo root. Look at every screenshot at full size: edges, shadows, overlaps, readability at phone
 size. Check levels 1 and 3, a win and a loss. No page errors.
+
+## Lessons from batch 1
+
+- On a phone the timer strip sits near y 1188: keep job art that matters above y 1150.
+- The result seal (DONE / NOPE) sits top right, near (540, 120 to 190). Keep key action clear of it.
+- `fired: '...'` gives the pink slip a reason in plain words ("Got caught", "Touched it"). Add one
+  whenever "Couldn't <verb>" would read oddly.
+- Cutting a big sprite (a cast card) can take 80 ms: cut the ones you need during the first frames
+  while the command is up (one per frame), not at the moment they first appear.
+- Full view layers drawn with `g.put` are copied without smoothing. Draw other full size layers the
+  same way (`c.imageSmoothingEnabled = false` around a 1:1 put).
+- Placing something on a cast figure's face: figures differ. Use the card's size, not a fixed offset,
+  and check with several figures.
+- A small `peek()` on the job object for tests is welcome.

@@ -730,7 +730,7 @@ Object.assign(Jobs, (() => {
       const signS = () => S('feed:closed', 260, 120, (c) => {
         P.lay(c, P.rect(-112, -46, 224, 92, 770, 1.6), C.card, 3.4);
         P.lay(c, P.rect(-102, -36, 204, 72, 771, 1), C.tomato, 0.6);
-        P.text(c, 'CLOSED', 0, 17, 46, '"Ultra"', C.card);
+        P.text(c, 'CLOSED', 0, 17, 46, '"Label"', C.card);
         P.lay(c, P.ell(-60, -36, 5, 5, 772, 0.3), C.ink, 3.6, { tex: 0 }); P.lay(c, P.ell(60, -36, 5, 5, 773, 0.3), C.ink, 3.6, { tex: 0 });
       });
       return {

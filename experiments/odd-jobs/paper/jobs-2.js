@@ -2,7 +2,7 @@
 // Paper jobs: sneak, dont, pump, nod. Ported from ../js/games-core.js and ../js/games-boss.js. See STYLE.md.
 Object.assign(Jobs, (() => {
   const P = Paper, C = P.PAL, J = {};
-  const MONO = '"Typer", ui-monospace, monospace', ULTRA = '"Ultra"';
+  const MONO = '"Typer", ui-monospace, monospace', ULTRA = '"Label"';
 
   // ---------- local helpers ----------
   // a soft contact shadow on the floor (cheap: one ellipse, no blur)

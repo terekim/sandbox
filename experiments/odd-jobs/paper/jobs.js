@@ -258,7 +258,7 @@ const Jobs = (() => {
       });
       const steamS = (k) => P.sprite('steam' + k, 30, 70, (c) => { c.globalAlpha = 0.75; const pts = []; for (let i = 0; i <= 8; i++) pts.push([Math.sin(i * 0.9 + k * 2) * 7, 30 - i * 7.5]); for (let i = 8; i >= 0; i--) pts.push([Math.sin(i * 0.9 + k * 2) * 7 + 5, 30 - i * 7.5]); P.lay(c, pts, C.card, 1.4, { tex: 0.2 }); });
       const puddleS = () => P.sprite('puddle', 220, 80, (c) => P.lay(c, P.ell(0, 0, 100, 30, 420, 8), C.coffee, 0.4, { tex: 0.4 }));
-      const tapS = () => P.sprite('taptag', 90, 50, (c) => { P.lay(c, P.rect(-38, -20, 76, 40, 430, 1.5), C.mustard, 2); P.text(c, 'TAP', 0, 9, 22, '"Ultra"', C.ink); });
+      const tapS = () => P.sprite('taptag', 90, 50, (c) => { P.lay(c, P.rect(-38, -20, 76, 40, 430, 1.5), C.mustard, 2); P.text(c, 'TAP', 0, 9, 22, '"Label"', C.ink); });
       function spill() {
         if (g.done) return;
         m.spilled = true; m.held = false; g.sfx('crash'); g.sfx('splash', 0.05); g.shake(14); g.lose();

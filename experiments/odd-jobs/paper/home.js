@@ -79,13 +79,13 @@ const Home = (() => {
     c.restore();
     c.save(); c.translate(360, top); c.rotate(sway); c.translate(0, cy - top);
     P.put(c, board(), 0, 0);
-    P.letters(c, 'ODD', 0, -62, 142, t - 0.45, 11, { font: '"Ultra"', mode: 'cut', paper: C.cream, gap: 0.06, depth: 2.6 });
-    P.letters(c, 'JOBS', 0, 104, 142, t - 0.6, 21, { font: '"Ultra"', mode: 'cut', paper: C.mustard, gap: 0.05, depth: 2.6 });
+    P.letters(c, 'ODD', 0, -62, 142, t - 0.45, 11, { font: '"Title"', mode: 'cut', paper: C.cream, gap: 0.06, depth: 2.6 });
+    P.letters(c, 'JOBS', 0, 104, 142, t - 0.6, 21, { font: '"Title"', mode: 'cut', paper: C.mustard, gap: 0.05, depth: 2.6 });
     c.restore();
     // a small tag hung off the corner
     const tk = P.back((t - 1.1) / 0.35);
     if (tk > 0) {
-      const s = P.sprite('home:inc', 120, 60, (g) => { P.lay(g, P.rect(-52, -22, 104, 44, 330, 1.6), C.tomato, 2.4); P.text(g, 'INC.', 0, 11, 30, '"Ultra"', C.card); });
+      const s = P.sprite('home:inc', 120, 60, (g) => { P.lay(g, P.rect(-52, -22, 104, 44, 330, 1.6), C.tomato, 2.4); P.text(g, 'INC.', 0, 11, 30, '"Label"', C.card); });
       P.put(c, s, 360 - 262, cy + 206, -0.2 + Math.sin(t * 2.1) * 0.04, tk, tk);
     }
   }
@@ -96,7 +96,7 @@ const Home = (() => {
       P.lay(c, P.rect(-160, -84, 320, 168, 400, 1.6), C.card, 3);
       P.lay(c, P.rect(-160, -84, 320, 14, 401, 1), C.tomato, 3.1);
       for (let i = 0; i < 3; i++) P.lay(c, P.rect(-136, 42 + i * 14, 272, 1.5, 402 + i, 0.3), 'rgba(43,58,103,.35)', 0, { tex: 0, edge: false });
-      P.text(c, 'CLOCK IN', 0, 24, 54, '"Ultra"', C.navy);
+      P.text(c, 'CLOCK IN', 0, 22, 42, '"Label"', C.navy);
       P.text(c, best ? 'BEST  ' + best : 'NEW HIRE', 0, -36, 18, TYPE, C.navy);
     });
   }

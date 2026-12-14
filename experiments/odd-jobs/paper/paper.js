@@ -82,7 +82,11 @@ const Paper = (() => {
   };
   // printed text on paper (typed or handwritten), with a hint of ink spread
   P.text = (c, s, x, y, size, font, col, align = 'center') => {
-    c.font = size + 'px ' + font; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = col; c.fillText(s, x, y);
+    c.font = size + 'px ' + font; c.textAlign = align; c.textBaseline = 'alphabetic'; c.fillStyle = col;
+    // signs and labels are spaced Caslon caps, the way a jobbing printer set them
+    const tr = font.indexOf('Label') >= 0 && s === s.toUpperCase() ? size * 0.12 : 0;
+    if (tr) { c.letterSpacing = tr + 'px'; if (align === 'center') x += tr / 2; }
+    c.fillText(s, x, y); if (tr) c.letterSpacing = '0px';
   };
 
   // ---------- sprites: cut once, reuse ----------
@@ -187,12 +191,12 @@ const Paper = (() => {
   };
   // how wide P.letters will set a line
   P.lettersWidth = (c, txt, size, o = {}) => {
-    c.font = (o.weight ? o.weight + ' ' : '') + size + 'px ' + (o.font || '"Ultra"');
+    c.font = (o.weight ? o.weight + ' ' : '') + size + 'px ' + (o.font || '"Title"');
     const chars = [...txt], gap = size * (o.gap ?? 0.17);
     return chars.reduce((a, ch) => { const m = c.measureText(ch); return a + (ch === ' ' ? size * 0.3 : (m.actualBoundingBoxLeft + m.actualBoundingBoxRight || m.width * 0.5)); }, 0) + (chars.length - 1) * gap;
   };
   P.letters = (c, txt, cx, cy, size, t, seed, o = {}) => {
-    const F = (o.weight ? o.weight + ' ' : '') + size + 'px ' + (o.font || '"Ultra"'), mode = o.mode || 'tile';
+    const F = (o.weight ? o.weight + ' ' : '') + size + 'px ' + (o.font || '"Title"'), mode = o.mode || 'tile';
     c.font = F; c.textAlign = 'left'; c.textBaseline = 'alphabetic';
     const chars = [...txt], ms = chars.map(ch => c.measureText(ch));
     const gap = size * (o.gap ?? 0.17), ws = ms.map((m, i) => chars[i] === ' ' ? size * 0.3 : (m.actualBoundingBoxLeft + m.actualBoundingBoxRight || m.width * 0.5));
@@ -225,7 +229,7 @@ const Paper = (() => {
     const s = P.sprite('seal:' + word + (o.bad ? 'b' : ''), 400, 400, (g) => {
       P.lay(g, P.star(0, 0, 190, 150, 16, 9), o.bad ? PAL.grey : PAL.mustard, 3.6);
       P.lay(g, P.ell(0, 0, 130, 130, 500, 2), o.bad ? PAL.navy : PAL.tomato, 4);
-      g.font = '72px Ultra'; const fw = g.measureText(word).width, fs = Math.min(72, 72 * 214 / fw); g.font = fs.toFixed(1) + 'px Ultra'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAL.card; g.fillText(word, 0, 4);
+      g.font = '72px Label'; g.letterSpacing = '6px'; const fw = g.measureText(word).width, fs = Math.min(64, 64 * 200 / fw); g.font = fs.toFixed(1) + 'px Label'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = PAL.card; g.fillText(word, 0, 4);
     });
     P.put(c, s, x, y, -0.12 + (1 - k) * 0.5, k, k);
   };

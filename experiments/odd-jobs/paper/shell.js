@@ -158,7 +158,7 @@ const PT = (() => {
     P.put(cx, s, view.x + view.w / 2, view.y + view.h / 2);
   }
   function button(label, x, y, w, col) {
-    const s = P.sprite('btn:' + label + w, w, 110, (c) => { P.lay(c, P.rect(-w / 2, -48, w, 96, 900 + label.length, 2.2), col, 2.6); P.text(c, label, 0, 20, 50, '"Ultra"', C.ink); });
+    const s = P.sprite('btn:' + label + w, w, 110, (c) => { P.lay(c, P.rect(-w / 2, -48, w, 96, 900 + label.length, 2.2), col, 2.6); P.text(c, label, 0, 20, 50, '"Label"', C.ink); });
     P.put(cx, s, x, y + Math.sin(S.t * 3) * 3, Math.sin(S.t * 2) * 0.015);
   }
   function drawTitle() { Home.draw(cx, view, S.t, S.best); }
@@ -166,7 +166,7 @@ const PT = (() => {
   function stampInk(txt, size, col) {
     // rubber stamp ink: solid where pressed, starved at the edges and in specks
     return P.sprite('stamp:' + txt + size + col, size * txt.length * 0.9 + 40, size * 1.1, (c) => {
-      c.font = size + 'px Ultra'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.globalAlpha = 0.92; c.fillText(txt, 0, size * 0.04);
+      c.font = size + 'px Label'; c.letterSpacing = (size * 0.1) + 'px'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = col; c.globalAlpha = 0.92; c.fillText(txt, 0, size * 0.04);
       c.globalAlpha = 1; c.globalCompositeOperation = 'destination-out';
       const r = P.rng(txt.length * 97 + size), w = size * txt.length * 0.9;
       for (let i = 0; i < 260; i++) { c.globalAlpha = 0.25 + r() * 0.6; c.beginPath(); c.arc((r() - 0.5) * w, (r() - 0.5) * size, 0.8 + r() * 2.6, 0, 6.283); c.fill(); }
@@ -188,7 +188,7 @@ const PT = (() => {
     return P.sprite('timecard2', 460, 580, (c) => {
       P.lay(c, P.rect(-220, -280, 440, 560, 610, 1.6), C.card, 2.4);
       P.lay(c, P.rect(-220, -280, 440, 70, 611, 1.2), C.navy, 0.4, { tex: 0.6 });
-      P.text(c, 'TIME CARD', 0, -230, 44, '"Ultra"', C.card);
+      P.text(c, 'TIME CARD', 0, -230, 44, '"Label"', C.card);
       P.text(c, 'NAME', -184, -168, 20, MONO, C.navy, 'left'); P.text(c, 'Temp', -112, -166, 40, HAND, C.ink, 'left');
       P.lay(c, P.rect(-120, -160, 300, 1.5, 612, 0.3), 'rgba(43,58,103,.5)', 0, { tex: 0, edge: false });
       P.text(c, 'JOBS DONE', -184, -118, 20, MONO, C.navy, 'left');
@@ -281,31 +281,37 @@ const PT = (() => {
     cx.save(); cx.translate(3, 4); cx.fillStyle = 'rgba(45,28,12,.28)'; P.path(cx, pts); cx.fill(); cx.restore();
     P.lay(cx, pts, run.g.t / run.g.dur > 0.7 ? C.tomato : C.navy, 0);
   }
-  const CMDF = '"Fraunces"';
+  // the command: printed in a fat face straight onto a torn strip, the strip slaps down
+  const CMDF = '"Title"';
   function command(run, ct) {
     const spec = run.spec, off = ct > 0.85 ? P.ease((ct - 0.85) / 0.2) : 0;
     const words = spec.verb.split(' '), lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [spec.verb];
     cx.save(); cx.translate(0, -off * 1000);
-    const LO = { font: CMDF, weight: 'italic 900', mode: 'cut', paper: C.card, gap: 0.035, jitter: 0.45, depth: 1.6 };
-    let size = lines.length > 1 ? 150 : 180;
-    const widest = Math.max(...lines.map(l => P.lettersWidth(cx, l, size, LO)));
-    size = Math.min(size, size * 520 / widest);
-    const lh = size * 1.12, y0 = 600 - (lines.length - 1) * lh / 2;
+    let size = lines.length > 1 ? 130 : 160;
+    cx.font = size + 'px ' + CMDF;
+    const widest = Math.max(...lines.map(l => cx.measureText(l).width));
+    size = Math.min(size, size * 540 / widest);
+    const lh = size * 1.18, y0 = 600 - (lines.length - 1) * lh / 2;
     lines.forEach((ln, i) => {
-      const w = P.lettersWidth(cx, ln, size, LO) + size * 0.5, y = y0 + i * lh;
+      cx.font = size + 'px ' + CMDF;
+      const w = cx.measureText(ln).width + size * 0.75, y = y0 + i * lh, hh = size * 0.56;
       const sk = P.back((ct - i * 0.08) / 0.22);
-      if (sk > 0) {
-        const strip = P.sprite('strip:' + spec.id + i + ':' + w.toFixed(0), w + 20, size * 1.08, (c) => {
-          const r = P.rng(spec.id.length * 13 + i), hh = size * 0.5, pts = [];
-          for (let x = -w / 2; x <= w / 2; x += 18) pts.push([x, -hh + (r() - 0.5) * 7]);
-          for (let y = -hh; y <= hh; y += 14) pts.push([w / 2 + (r() - 0.5) * 9, y]);
-          for (let x = w / 2; x >= -w / 2; x -= 18) pts.push([x, hh + (r() - 0.5) * 7]);
-          for (let y = hh; y >= -hh; y -= 14) pts.push([-w / 2 + (r() - 0.5) * 9, y]);
-          P.lay(c, pts, spec.boss ? C.tomato : C.navy, 3.2, { tex: 0.8 });
-        });
-        P.put(cx, strip, 360, y - size * 0.06, (i % 2 ? 0.03 : -0.035) * (2 - sk), sk, sk);
-      }
-      P.letters(cx, ln, 360, y, size, (ct - 0.1 - i * 0.08) * 1.7, 800 + i * 9 + spec.id.length, LO);
+      if (sk <= 0) return;
+      const strip = P.sprite('strip:' + spec.id + i + ':' + w.toFixed(0), w + 24, hh * 2 + 24, (c) => {
+        const r = P.rng(spec.id.length * 13 + i), pts = [];
+        for (let x = -w / 2; x <= w / 2; x += 18) pts.push([x, -hh + (r() - 0.5) * 7]);
+        for (let y = -hh; y <= hh; y += 14) pts.push([w / 2 + (r() - 0.5) * 9, y]);
+        for (let x = w / 2; x >= -w / 2; x -= 18) pts.push([x, hh + (r() - 0.5) * 7]);
+        for (let y = hh; y >= -hh; y -= 14) pts.push([-w / 2 + (r() - 0.5) * 9, y]);
+        P.lay(c, pts, spec.boss ? C.navy : C.tomato, 3.2, { tex: 0.8 });
+        // ink sits a touch rough, like a press that wants cleaning
+        c.font = size + 'px ' + CMDF; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+        c.fillStyle = C.card; c.fillText(ln, 0, size * 0.34);
+        c.save(); c.fillStyle = spec.boss ? C.navy : C.tomato; c.globalAlpha = 0.55;
+        for (let k = 0; k < 160; k++) { c.beginPath(); c.arc((r() - 0.5) * w, (r() - 0.5) * hh * 1.6, 0.8 + r() * 1.8, 0, 6.3); c.fill(); }
+        c.restore();
+      });
+      P.put(cx, strip, 360, y - size * 0.06, (i % 2 ? 0.025 : -0.03) * (2 - sk), sk, sk);
     });
     const hk = P.back((ct - 0.35) / 0.25);
     if (hk > 0) {
@@ -347,7 +353,7 @@ const PT = (() => {
     const s = P.sprite('slip', 560, 620, (c) => {
       P.lay(c, P.rect(-270, -290, 540, 580, 900, 2.5), C.slip, 3);
       P.text(c, 'ODD JOBS INC.', -220, -250, 22, MONO, C.ink, 'left');
-      P.text(c, 'NOTICE', -222, -132, 76, '"Ultra"', C.ink, 'left');
+      P.text(c, 'NOTICE', -222, -132, 76, '"Label"', C.ink, 'left');
       const rows = ['NAME', 'JOBS DONE', 'BEST', 'REASON'];
       rows.forEach((r, i) => { P.text(c, r, -220, -70 + i * 62, 24, MONO, C.ink, 'left'); P.lay(c, P.rect(-220, -62 + i * 62, 440, 2, 910 + i, 0.4), 'rgba(42,38,34,.4)', 0, { tex: 0, edge: false }); });
       P.text(c, 'The Boss', 40, 236, 54, SIGN, C.navy, 'left');
@@ -407,7 +413,7 @@ const PT = (() => {
   async function boot() {
     resize();
     const list = await fetch('cast/cast.json').then(r => r.json()).catch(() => []);
-    await Promise.all([P.loadCast(list.map(d => Object.assign({}, d, { file: 'cast/' + d.file }))), ...['40px Ultra', 'italic 900 40px Fraunces', '40px Typer', 'bold 40px Typer', '40px Hand', '40px Sign'].map(f => document.fonts.load(f))]);
+    await Promise.all([P.loadCast(list.map(d => Object.assign({}, d, { file: 'cast/' + d.file }))), ...['40px Label', '40px Title', '40px Typer', 'bold 40px Typer', '40px Hand', '40px Sign'].map(f => document.fonts.load(f))]);
     P.cast.sort((a, b) => list.findIndex(d => d.id === a.id) - list.findIndex(d => d.id === b.id));
     S.phase = 'title'; S.t = 0;
     requestAnimationFrame(frame);

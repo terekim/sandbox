@@ -5,7 +5,7 @@ Terence's playground for fast prototypes. See README.md for how experiments are 
 - Each experiment lives in `experiments/<slug>`. Keep README.md's table and the root `index.html` gallery up to date.
 - Commit and push to main; GitHub Pages deploys it. Give the live URL when done.
 - Make decisions and say what you chose, rather than asking.
-- Brainstorming or picking a new idea: use the `anti-algorithm` skill (`.claude/skills/anti-algorithm`). No obvious or clone ideas reach Terence.
+- Brainstorming or picking a new idea: use the `antialgorithm` skill (`.claude/skills/antialgorithm`, from mankidev/antialgorithm). On top of it, skip weak ideas before Terence sees them: check memory for ideas he already rejected, name the nearest existing product (the difference must be in what you do, not the look), and drop anything without an instant first ten seconds on a phone or a reason to share. Show one idea at a time.
 
 ## Graduating a project out of the sandbox
 

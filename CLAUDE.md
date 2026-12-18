@@ -5,6 +5,7 @@ Terence's playground for fast prototypes. See README.md for how experiments are 
 - Each experiment lives in `experiments/<slug>`. Keep README.md's table and the root `index.html` gallery up to date.
 - Commit and push to main; GitHub Pages deploys it. Give the live URL when done.
 - Make decisions and say what you chose, rather than asking.
+- Brainstorming or picking a new idea: use the `anti-algorithm` skill (`.claude/skills/anti-algorithm`). No obvious or clone ideas reach Terence.
 
 ## Graduating a project out of the sandbox
 

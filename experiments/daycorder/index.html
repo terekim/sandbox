@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Daycorder</title>
+<meta name="description" content="A video diary that feels like a camcorder from 1999." />
+<meta name="theme-color" content="#d2cfc8" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Reenie+Beanie&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="desk">
+<main class="cam" data-mode="off">
+  <div class="rig">
+
+    <section class="top">
+      <div class="mic" aria-hidden="true"><span class="holes"></span><small>MIC</small></div>
+      <div class="visor" aria-hidden="true">
+        <span class="af">AF</span>
+        <span class="lens"><i></i></span>
+        <span class="fl">f 3.6</span>
+      </div>
+      <div class="tally" aria-hidden="true"><span class="led"></span><small>REC</small></div>
+    </section>
+
+    <div class="sp"></div>
+
+    <section class="panel">
+      <div class="hinge"></div>
+      <div class="housing">
+        <div class="screen" id="screen">
+          <video id="live" playsinline muted autoplay></video>
+          <video id="tape" playsinline preload="auto"></video>
+          <canvas id="lcd" width="640" height="480"></canvas>
+          <div class="glass"></div>
+        </div>
+        <div class="panel-foot">
+          <span>COLOR LCD</span>
+          <span class="vents"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>2.5</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="sp"></div>
+
+    <section class="plate">
+      <b class="brand">DAYCORDER</b>
+      <span class="model">DC 99</span>
+      <span class="badge">HI FI<br />STEREO</span>
+    </section>
+
+    <section class="deck">
+      <div class="bay">
+        <div class="door" id="door">
+          <div class="window">
+            <div class="cassette">
+              <svg viewBox="0 0 140 76" aria-hidden="true">
+                <defs>
+                  <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#2a2a2d" />
+                    <stop offset="1" stop-color="#111113" />
+                  </linearGradient>
+                  <radialGradient id="pack" cx="0.4" cy="0.35" r="0.7">
+                    <stop offset="0" stop-color="#5a3f2a" />
+                    <stop offset="0.6" stop-color="#3a281b" />
+                    <stop offset="1" stop-color="#22170f" />
+                  </radialGradient>
+                  <clipPath id="win"><rect x="30" y="42" width="80" height="28" rx="4" /></clipPath>
+                </defs>
+                <rect x="0" y="0" width="140" height="76" rx="3" fill="url(#shell)" />
+                <rect x="8" y="5" width="124" height="31" rx="2" fill="#efe9da" />
+                <g stroke="#b9c3dc" stroke-width="0.6">
+                  <line x1="12" y1="17" x2="128" y2="17" />
+                  <line x1="12" y1="25" x2="128" y2="25" />
+                  <line x1="12" y1="33" x2="128" y2="33" />
+                </g>
+                <rect x="8" y="5" width="124" height="5" fill="#c2412f" />
+                <text x="12" y="9.2" font-size="3.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#fff" letter-spacing="0.4">DIGITAL DIARY CASSETTE</text>
+                <text x="128" y="9.2" font-size="3.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#fff" text-anchor="end">DC 60</text>
+                <rect x="30" y="42" width="80" height="28" rx="4" fill="#0b0a09" />
+                <g clip-path="url(#win)">
+                  <circle id="packL" cx="50" cy="56" r="16" fill="url(#pack)" />
+                  <circle id="packR" cx="90" cy="56" r="7" fill="url(#pack)" />
+                  <g class="hub" id="hubL">
+                    <circle cx="50" cy="56" r="6.6" fill="#dcd8cf" />
+                    <circle cx="50" cy="56" r="2.6" fill="#0b0a09" />
+                    <g fill="#0b0a09">
+                      <rect x="49.3" y="50.2" width="1.4" height="2.6" />
+                      <rect x="49.3" y="50.2" width="1.4" height="2.6" transform="rotate(60 50 56)" />
+                      <rect x="49.3" y="50.2" width="1.4" height="2.6" transform="rotate(120 50 56)" />
+                      <rect x="49.3" y="50.2" width="1.4" height="2.6" transform="rotate(180 50 56)" />
+                      <rect x="49.3" y="50.2" width="1.4" height="2.6" transform="rotate(240 50 56)" />
+                      <rect x="49.3" y="50.2" width="1.4" height="2.6" transform="rotate(300 50 56)" />
+                    </g>
+                  </g>
+                  <g class="hub" id="hubR">
+                    <circle cx="90" cy="56" r="6.6" fill="#dcd8cf" />
+                    <circle cx="90" cy="56" r="2.6" fill="#0b0a09" />
+                    <g fill="#0b0a09">
+                      <rect x="89.3" y="50.2" width="1.4" height="2.6" />
+                      <rect x="89.3" y="50.2" width="1.4" height="2.6" transform="rotate(60 90 56)" />
+                      <rect x="89.3" y="50.2" width="1.4" height="2.6" transform="rotate(120 90 56)" />
+                      <rect x="89.3" y="50.2" width="1.4" height="2.6" transform="rotate(180 90 56)" />
+                      <rect x="89.3" y="50.2" width="1.4" height="2.6" transform="rotate(240 90 56)" />
+                      <rect x="89.3" y="50.2" width="1.4" height="2.6" transform="rotate(300 90 56)" />
+                    </g>
+                  </g>
+                </g>
+                <rect x="30" y="42" width="80" height="28" rx="4" fill="none" stroke="#3a3a3e" stroke-width="1" />
+                <path d="M33 44 L60 44 L44 68 L33 68 Z" fill="#fff" opacity="0.07" />
+                <circle cx="17" cy="56" r="3" fill="#0b0a09" stroke="#3a3a3e" stroke-width="0.6" />
+                <circle cx="123" cy="56" r="3" fill="#0b0a09" stroke="#3a3a3e" stroke-width="0.6" />
+              </svg>
+              <div class="label-ink" id="labelInk">Dec 2026</div>
+            </div>
+            <div class="smoke"></div>
+          </div>
+          <span class="door-print">60 MIN</span>
+        </div>
+        <button class="eject" id="eject" aria-label="Open the cassette door"><span class="ridges"></span><small>&#9167; OPEN</small></button>
+      </div>
+
+      <div class="controls">
+        <div class="zoom-row">
+          <div class="power-lamp"><span class="lamp"></span><small>POWER</small></div>
+          <div class="zoom" id="zoom" aria-label="Zoom">
+            <button data-z="-1" aria-label="Zoom out"><small>W</small></button>
+            <button data-z="1" aria-label="Zoom in"><small>T</small></button>
+          </div>
+        </div>
+        <div class="dial" id="dial">
+          <button class="dlabel" data-to="off" style="--a:-56deg"><span>OFF</span></button>
+          <button class="dlabel" data-to="camera" style="--a:0deg"><span>CAMERA</span></button>
+          <button class="dlabel" data-to="vcr" style="--a:56deg"><span>VCR</span></button>
+          <div class="ring" id="ring" role="slider" aria-label="Power" aria-valuetext="off"><span class="grip"></span></div>
+          <div class="collar"></div>
+          <button class="start" id="start" aria-label="Start or stop recording"></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="sp"></div>
+
+    <section class="transport">
+      <div class="tray">
+        <button class="key" data-k="rew" aria-label="Rewind"><small>REW</small><span>&#9664;&#9664;</span></button>
+        <button class="key" data-k="play" aria-label="Play or pause"><small>PLAY</small><span>&#9654;</span></button>
+        <button class="key" data-k="stop" aria-label="Stop"><small>STOP</small><span>&#9632;</span></button>
+        <button class="key" data-k="ff" aria-label="Fast forward"><small>FF</small><span>&#9654;&#9654;</span></button>
+        <button class="key key-menu" data-k="menu" aria-label="Menu"><small>MENU</small><span>&#9679;</span></button>
+      </div>
+    </section>
+
+    <section class="foot">
+      <span class="screw"></span>
+      <span class="grille" aria-hidden="true"></span>
+      <span class="sticker">DAYCORDER &nbsp;DC 99<br /><em>DIGITAL VIDEO DIARY &nbsp;6V &nbsp;4.8W &nbsp;NO. 0001218</em></span>
+      <span class="screw"></span>
+    </section>
+
+  </div>
+</main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

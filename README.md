@@ -15,6 +15,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 | Experiment | Description |
 |------------|-------------|
+| [daycorder](experiments/daycorder/) | A selfie video diary that feels like a camcorder from 1999. Power dial, red record button, date stamp burned into every clip, a tape per month that winds as it fills, playback with scanning. All on the device. |
 | [plates](experiments/plates/) | Three letters, twenty seconds: find a word with them in order. Rarer words score more. Five daily plates, streak, share, practice. Rarity is estimated from word frequency until real player counts exist. |
 | [odd-jobs](experiments/odd-jobs/) | A shift of tiny jobs, about four seconds each, at a very old office. Printed like a two colour risograph, staffed by public domain caricatures. Figure each job out fast, keep your coffee, find all 40. Fully offline, installable. |
 | [big-two](https://big-two.terence-taehee-kim.workers.dev/) | Graduated to its own repo (terekim/big-two). Big Two, the card game: friend rooms, a public lobby, bots with styles, and an iPhone and Android app. |

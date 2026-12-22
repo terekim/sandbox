@@ -1,0 +1,19 @@
+name = "tock"
+main = "server/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+preview_urls = false
+
+# the page itself: plain files, served as they are; anything that is not a file (/api/...) runs the Worker
+[assets]
+directory = "./web"
+binding = "ASSETS"
+
+# one ledger for every toy ever kept. One object on purpose: it answers one request at a time, so the first tap wins
+[[durable_objects.bindings]]
+name = "LEDGER"
+class_name = "Ledger"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Ledger"]

@@ -1,5 +1,6 @@
 /* Tock. One toy per minute. The arms are the clock hands, so the time decides the pose.
-   Test switches: ?now=10:10 (or 11:10:50) starts the clock there, ?free lifts the one a day limit. */
+   The server (server/index.js) decides who owns a minute. Without one (a file, GitHub Pages) toys stay on the device,
+   and two test switches work: ?now=10:10 (or 11:10:50) starts the clock there, ?free lifts the one a day limit. */
 (() => {
 const T = THREE, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -8,14 +9,19 @@ const step = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- time ---------- */
+const LOCAL = location.protocol === 'file:' || /\.github\.io$/.test(location.hostname);
 let shift = 0;
-if (/^\d?\d:\d\d(:\d\d)?$/.test(Q.get('now') || '')) {
+if (LOCAL && /^\d?\d:\d\d(:\d\d)?$/.test(Q.get('now') || '')) {
   const [h, m, s = 0] = Q.get('now').split(':').map(Number), d = new Date();
   d.setHours(h, m, s, 0); shift = d - Date.now();
 }
 const now = () => new Date(Date.now() + shift);
 const p2 = n => String(n).padStart(2, '0');
 const idOf = d => d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getHours()) + p2(d.getMinutes());
+// a toy's key: the wall clock minute, then how far this clock is from UTC (e0900 ahead, w0800 behind)
+const zone = d => { const o = -d.getTimezoneOffset(), a = Math.abs(o); return (o < 0 ? 'w' : 'e') + p2(a / 60 | 0) + p2(a % 60); };
+const keyOf = d => idOf(d) + zone(d);
+const startOf = k => Date.UTC(+k.slice(0, 4), k.slice(4, 6) - 1, +k.slice(6, 8), +k.slice(8, 10), +k.slice(10, 12)) - (+k.slice(13, 15) * 60 + +k.slice(15, 17)) * (k[12] === 'w' ? -6e4 : 6e4);
 const parse = id => { const n = (a, b) => +id.slice(a, b); return { d: new Date(n(0, 4), n(4, 6) - 1, n(6, 8), n(8, 10), n(10, 12)), h: n(8, 10), m: n(10, 12) }; };
 const clock = (h, m) => (h % 12 || 12) + ':' + p2(m);
 
@@ -52,7 +58,7 @@ const DAY = [
 ];
 function toyOf(id) {
   const { d, h, m } = parse(id);
-  let s = 2166136261; for (const c of id) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
+  let s = 2166136261; for (const c of id < '20261222' ? id.slice(0, 12) : id) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   const rnd = () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 13, 3266489917); return ((t ^ t >>> 16) >>> 0) / 4294967296; };
   rnd(); rnd();
   const day = DAY[h >> 1], k = special(h, m), [body, dip, dot] = day[2 + (rnd() * 3 | 0)], r = rnd();
@@ -291,35 +297,69 @@ function pose(time) {
 }
 
 /* ---------- the shelf ---------- */
-const store = { get: () => { try { return JSON.parse(localStorage.tock || '[]'); } catch { return []; } }, set: v => { try { localStorage.tock = JSON.stringify(v); return true; } catch { return false; } } };
-let kept = store.get().filter(x => /^\d{12}$/.test(x)), viewing = null, swapping = false, live = '';
-const spent = () => !Q.has('free') && kept.some(k => k.slice(0, 8) === idOf(now()).slice(0, 8));
+const KEY = /^\d{12}[ew]\d{4}$/;
+const load = () => { try { const v = JSON.parse(localStorage.tock || '[]'); return v.filter(x => x && KEY.test(x.key)); } catch { return []; } };
+const save = v => { try { localStorage.tock = JSON.stringify(v); return true; } catch { return false; } };
+let kept = load(), viewing = null, swapping = false, live = '', busy = false, oops = '', known = {};   // known: key to its number, 0 when nobody has it
+const mineOf = k => kept.find(x => x.key === k);
+const today = () => idOf(now()).slice(0, 8);
+const spent = () => !(LOCAL && Q.has('free')) && kept.some(x => x.key.slice(0, 8) >= today());
+const say = (t, ms = 3500) => { oops = t; clearTimeout(say.t); say.t = setTimeout(() => { oops = ''; tickUI(); }, ms); tickUI(); };
+async function api(path, body) {
+  const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) } : { signal: AbortSignal.timeout(8000) });
+  return { status: r.status, ...await r.json() };
+}
+async function look(k) {               // has someone kept this one?
+  if (LOCAL || !k || mineOf(k) || known[k]) return;
+  try { const r = await api('toy/' + k); if (r.status === 200) known[k] = r.n || 0; else if (r.status === 404) known[k] = 0; tickUI(); } catch {}
+}
+async function sync() {                // the server's clock and the server's shelf are the real ones
+  if (LOCAL) return;
+  try { const a = Date.now(), r = await api('now'), b = Date.now(); if (r.t) shift = Math.abs(r.t - (a + b) / 2) > 250 ? r.t - (a + b) / 2 : 0; } catch {}
+  try { const r = await api('shelf'); if (r.status === 200) { kept = r.toys; save(kept); ui(); } } catch {}
+}
+const place = k => { if (k.slice(12) === zone(parse(k).d)) return ''; const h = +k.slice(13, 15) + k.slice(15) / 60; return h ? ` ${h} ${h === 1 ? 'hour' : 'hours'} ${k[12] === 'w' ? 'behind' : 'ahead of'} UTC.` : ' UTC.'; };
 function ui() {
   const t = cur; if (!t) return;
   document.body.style.setProperty('--bg', t.bg); document.body.style.setProperty('--ink', t.ink);
   document.querySelector('meta[name=theme-color]').content = t.bg;
-  $('kind').textContent = t.label; $('date').textContent = t.date; $('n').textContent = kept.length; tickUI();
+  $('kind').textContent = t.label; $('n').textContent = kept.length; tickUI();
 }
+const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
 function tickUI() {
-  if (!cur) return; const left = 60 - now().getSeconds(), b = $('keep'), mine = kept.includes(cur.id); let txt, off = false, f = 1;
-  if (viewing) { txt = 'Back to now'; if (!mine) $('date').textContent = cur.date + '. Gone.'; }
+  if (!cur) return; const d = now(), left = 60 - d.getSeconds(), b = $('keep'), mine = mineOf(cur.id), n = mine ? mine.n : known[cur.id]; let txt, off = false, f = 1, date = cur.date;
+  if (n) date += `. No. ${n.toLocaleString('en-US')}`;
+  if (viewing) { txt = 'Back to now'; date += mine ? '. Yours.' : n ? '. Someone has it.' : n === 0 || LOCAL ? '. Gone.' : '.'; date += place(cur.id); }
+  else if (oops) { txt = oops; off = true; }
+  else if (busy) { txt = 'Keeping'; off = true; }
   else if (mine) { txt = 'Yours'; off = true; }
+  else if (n) { txt = `Taken. Next in ${left}`; off = true; f = 0; }
   else if (spent()) { txt = 'One a day. See you tomorrow'; off = true; }
-  else { txt = 'Keep it'; f = (60 - now().getSeconds() - now().getMilliseconds() / 1000) / 60; }
-  if ($('kt').textContent !== txt) $('kt').textContent = txt; b.disabled = off; b.style.fontSize = txt.length > 14 ? '18px' : ''; $('fill').style.transform = `scaleX(${f})`;
-  b.setAttribute('aria-label', f < 1 ? `Keep it, ${left} seconds left` : txt);
+  else { txt = 'Keep it'; f = (60 - d.getSeconds() - d.getMilliseconds() / 1000) / 60; }
+  put($('date'), date); put($('kt'), txt); b.disabled = off; b.style.fontSize = txt.length > 14 ? '18px' : ''; $('fill').style.transform = `scaleX(${f})`;
+  b.setAttribute('aria-label', txt === 'Keep it' ? `Keep it, ${left} seconds left` : txt);
 }
 function swap(id, pop) {
   if (swapping) return; swapping = true;
-  const next = toyOf(id); geo(id);
+  const next = toyOf(id); geo(id); look(id);
   if (pop && cur) { burst(cur); sound('pop'); size = .001; sizeV = 0; sizeTo = 0; } else sizeTo = 0;
   setTimeout(() => { dress(next); ui(); size = .02; sizeV = 0; sizeTo = 1; vel.y += 5; swapping = false; }, pop ? 420 : 160);
 }
-$('keep').onclick = () => {
-  if (viewing) { viewing = null; history.replaceState(0, '', location.pathname + location.search); live = idOf(now()); return swap(live); }
-  if (spent() || kept.includes(cur.id) || swapping || cur.id !== idOf(now())) return;
-  const n = [cur.id, ...kept]; if (!store.set(n)) { $('kt').textContent = 'No room on this device'; return; }
-  kept = n; ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume().then(() => sound('keep')); squashV += 9; vel.y += 9; yawV += 16; ui();
+$('keep').onclick = async () => {
+  if (viewing) { viewing = null; history.replaceState(0, '', location.pathname + location.search); live = keyOf(now()); return swap(live); }
+  const k = cur.id; if (busy || spent() || mineOf(k) || swapping || k !== keyOf(now())) return;
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const ready = ac.resume();
+  let n = 0;
+  if (!LOCAL) {
+    busy = true; tickUI(); let r; try { r = await api('keep', { key: k }); } catch { r = {}; } busy = false;
+    if (r.status === 409) { known[k] = known[k] || 0; say('Someone was faster'); look(k); return; }
+    if (r.status === 410) return say('Too late. It is gone');
+    if (r.status === 429) { if (r.error === 'one a day') await sync(); return r.error === 'one a day' ? tickUI() : say('Too many from this wifi today'); }
+    if (!r.n) { say('No connection. Try again'); return sync(); }     // it may have gone through: the shelf knows
+    n = r.n;
+  }
+  const v = [{ key: k, n }, ...kept.filter(x => x.key !== k)]; if (!save(v) && LOCAL) return say('No room on this device');
+  kept = v; ready.then(() => sound('keep')); if (cur.id === k) { squashV += 9; vel.y += 9; yawV += 16; } ui();
 };
 function show(id) { viewing = id; history.replaceState(0, '', location.pathname + location.search + '#' + id); swap(id); }
 
@@ -328,15 +368,16 @@ function photo(w, h, t, caption) {       // draws a still of any toy, then puts 
   if (was !== t) dress(t); size = 1; pos.set(0, 0, 0); lag.value.set(0, 0, 0); squash = 0; bits.count = 0; pose(0); rig.rotation.y = -.16;
   R.setPixelRatio(1); R.setSize(w, h, false); frameFor(w, h, true); R.render(scene, cam);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.drawImage(canvas, 0, 0);
-  if (caption) { x.fillStyle = t.ink; x.font = '40px Bagel'; x.textBaseline = 'alphabetic'; x.fillText('Tock', 60, h - 60); x.font = '600 32px Onest'; x.textAlign = 'right'; x.fillText(t.finish in SPECIAL ? `${SPECIAL[t.finish]}. ${t.date}` : t.date, w - 60, h - 60); }
+  if (caption) { x.fillStyle = t.ink; x.font = '40px Bagel'; x.textBaseline = 'alphabetic'; const own = mineOf(t.id); x.fillText(own && own.n ? `Tock No. ${own.n.toLocaleString('en-US')}` : 'Tock', 60, h - 60); x.font = '600 32px Onest'; x.textAlign = 'right'; x.fillText(t.date, w - 60, h - 60); }
   [size, , , squash] = st; pos.copy(st[1]); lag.value.copy(st[2]); bits.count = st[4]; if (was !== t) dress(was); resize(); pose(0); R.render(scene, cam);
   return c;
 }
 const thumbs = {};
 $('open').onclick = async () => {
   $('shelf').showModal(); $('grid').textContent = '';
-  $('snote').textContent = kept.length ? 'Early version. Your shelf lives on this device, and someone else can still keep the same minute.' : 'Empty. A new toy shows up every minute, and you can keep one a day.';
-  for (const id of kept) {
+  $('move').hidden = LOCAL || !kept.length; $('move').textContent = 'Open this shelf on another phone';
+  $('snote').textContent = kept.length ? LOCAL ? 'Early version. Your shelf lives on this device, and someone else can still keep the same minute.' : 'Each one is the only one.' : 'Empty. A new toy shows up every minute, and you can keep one a day.';
+  for (const { key: id } of kept) {
     const t = toyOf(id), b = document.createElement('button'), im = new Image(); b.append(im); b.style.background = t.bg; im.alt = `${t.time}, ${t.date}`; b.onclick = () => { $('shelf').close(); show(id); }; $('grid').append(b);
     if (!thumbs[id]) { await new Promise(r => setTimeout(r, 20)); while (swapping) await new Promise(r => setTimeout(r, 60)); if (!$('shelf').open) return; thumbs[id] = photo(400, 500, t).toDataURL('image/jpeg', .88); }
     im.src = thumbs[id];
@@ -347,7 +388,7 @@ $('seek').onclick = () => { $('fd').max = idOf(now()).replace(/^(....)(..)(..).*
 $('ff').onsubmit = e => {
   e.preventDefault(); const id = ($('fd').value + $('ft').value).replace(/\D/g, ''); $('ft').setCustomValidity('');
   if (id.length !== 12) return; if (id > idOf(now())) { $('ft').setCustomValidity('That minute has not happened yet.'); $('ft').reportValidity(); return; }
-  $('find').close(); show(id);
+  $('find').close(); show(id + zone(parse(id).d));
 };
 $('ft').oninput = $('fd').oninput = () => $('ft').setCustomValidity('');
 $('share').onclick = () => {
@@ -364,15 +405,37 @@ let last = 0, sec = -1;
 function loop(ms) {
   requestAnimationFrame(loop); const time = ms / 1000, dt = Math.min(time - last, .05); last = time;
   if (document.querySelector('dialog[open]')) return;
-  const d = now(), id = idOf(d), s = d.getSeconds();
+  const d = now(), id = keyOf(d), s = d.getSeconds();
   if (!viewing && id !== live && !swapping) { live = id; swap(id, true); }
-  if (s !== sec) { sec = s; if (!calm && !grab) { squashV += .55; if (!viewing && s >= 57) squashV += 2.5; } if (s === 54) setTimeout(() => geo(idOf(new Date(+now() + 60000))), 50); }
+  if (s !== sec) { sec = s; if (s % 5 === 2 && !viewing && !document.hidden) look(live); if (!calm && !grab) { squashV += .55; if (!viewing && s >= 57) squashV += 2.5; } if (s === 54) setTimeout(() => geo(keyOf(new Date(+now() + 60000))), 50); }
   tickUI(); for (let i = 0; i < 4; i++) physics(dt / 4); pose(time); R.render(scene, cam);
 }
-const fromHash = () => { const h = location.hash.slice(1); return /^\d{12}$/.test(h) && h <= idOf(now()) && idOf(parse(h).d) === h ? h : null; };
+const fromHash = () => { const h = location.hash.slice(1); return KEY.test(h) && startOf(h) <= +now() && idOf(parse(h).d) === h.slice(0, 12) ? h : null; };
 addEventListener('hashchange', () => { const h = fromHash(); if (h && h !== (cur && cur.id)) show(h); });
 Promise.all([document.fonts.load('80px Bagel', '0:1'), document.fonts.load('600 20px Onest', 'a')]).catch(() => {}).then(() => {
-  viewing = fromHash(); live = idOf(now()); resize(); dress(toyOf(viewing || live)); ui(); size = calm ? 1 : .05; requestAnimationFrame(t => { last = t / 1000; loop(t); });
+  viewing = fromHash(); live = keyOf(now()); resize(); look(viewing || live); dress(toyOf(viewing || live)); ui(); size = calm ? 1 : .05; requestAnimationFrame(t => { last = t / 1000; loop(t); });
 });
+
+/* ---------- the same shelf on another phone ---------- */
+$('move').onclick = async () => {
+  try {
+    const r = await api('link'); if (!r.secret) throw 0; const url = location.origin + location.pathname + '#shelf=' + r.secret;
+    if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); $('move').textContent = 'Link copied'; }
+    $('snote').textContent = 'Keep that link to yourself. Whoever has it has your shelf.';
+  } catch (e) { if (!e || e.name !== 'AbortError') $('snote').textContent = 'That did not work. Try again.'; }
+};
+const joining = () => {
+  const m = /^#shelf=([0-9a-f]{32})$/.exec(location.hash); if (!m || LOCAL) return;
+  history.replaceState(0, '', location.pathname);      // the secret leaves the address bar right away
+  $('jnote').textContent = 'Its toys will show up on this phone.'; $('jgo').hidden = false; $('join').showModal();
+  $('jgo').onclick = async () => {
+    let r; try { r = await api('join', { secret: m[1] }); } catch { r = {}; }
+    if (r.status === 200) { kept = r.toys; save(kept); ui(); $('join').close(); $('open').click(); return; }
+    $('jgo').hidden = r.status === 409 || r.status === 404 || r.status === 400;
+    $('jnote').textContent = r.status === 409 ? 'This phone already has a shelf of its own.' : r.status ? 'That link does not open a shelf.' : 'No connection. Try again.';
+  };
+};
+addEventListener('hashchange', joining); joining();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); }); sync();
 window.tock = { photo, toyOf, show };
 })();

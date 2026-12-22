@@ -15,7 +15,6 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 | Experiment | Description |
 |------------|-------------|
-| [gnib](experiments/gnib/) | A furry art toy that feels alive, sculpted and furred in code. It breathes, watches your finger, purrs when petted, sleeps when ignored, and bites: press its mouth and drag, and it dangles. Five characters (`?who=0` to `4`). |
 | [tock](experiments/tock/) | An art toy for every minute. The arms are the clock hands, so the time sets the pose, and special times make rare finishes. Keep one a day on a shelf, share it, or look up the minute you were born. Shelf is on the device; one owner per minute needs a server. Test with `?now=11:10:50` and `?free`. |
 | [daycorder](experiments/daycorder/) | A selfie video diary that feels like a camcorder from 1999. Power dial, red record button, date stamp burned into every clip, a tape per month that winds as it fills, playback with scanning. All on the device. |
 | [plates](experiments/plates/) | Three letters, twenty seconds: find a word with them in order. Rarer words score more. Five daily plates, streak, share, practice. Rarity is estimated from word frequency until real player counts exist. |

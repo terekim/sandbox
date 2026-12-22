@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tock</title>
+<meta name="description" content="A new toy every minute. You can keep one a day.">
+<meta property="og:title" content="Tock">
+<meta property="og:description" content="A new toy every minute. You can keep one a day.">
+<meta property="og:image" content="https://terekim.github.io/sandbox/experiments/tock/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffc21a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><g stroke='%23f0442e' stroke-linecap='round'><path d='M16 18 7 11' stroke-width='8'/><path d='M16 18 27 6' stroke-width='6'/></g><circle cx='16' cy='20' r='9' fill='%23f0442e'/><circle cx='16' cy='20' r='2.6' fill='%23fff'/></svg>">
+<style>
+@font-face{font-family:Bagel;src:url(bagel.woff2) format("woff2");font-display:block}
+@font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{--bg:#ffc21a;--ink:#2a1408;background:var(--bg);color:var(--ink);font:600 16px/1.35 Onest,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas#c.held{cursor:grabbing}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.top,.bot{position:fixed;left:0;right:0;z-index:2;pointer-events:none}
+.top>*,.bot>*{pointer-events:auto}
+.top{top:0;display:flex;justify-content:space-between;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 20px 0}
+.top button{min-height:44px}
+.name{font:400 26px/1 Bagel,sans-serif;margin:0}
+.bot{bottom:0;padding:0 20px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.what{pointer-events:none;min-height:44px}
+.what b{display:block;font:400 21px/1.2 Bagel,sans-serif}
+.keep{position:relative;overflow:hidden;width:min(100%,350px);height:62px;border-radius:31px;background:color-mix(in srgb,var(--ink) 62%,var(--bg));color:var(--bg);font:400 23px/1 Bagel,sans-serif;transition:transform .12s}
+.keep i{position:absolute;inset:0;background:var(--ink);transform-origin:left}
+.keep span{position:relative}
+.keep:active{transform:scale(.97)}
+.keep[disabled]{cursor:default;transform:none}
+.row{display:flex;gap:26px}
+.row button{min-height:44px;padding:0 4px}
+dialog{border:0;padding:0;margin:0;width:100%;max-width:none;height:100%;max-height:none;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:none}
+.in{max-width:760px;margin:auto;padding:calc(10px + env(safe-area-inset-top)) 20px 40px}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.bar h2{font:400 26px/1 Bagel,sans-serif;margin:0}
+.bar button{min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:18px 0}
+.grid button{border-radius:20px;overflow:hidden;aspect-ratio:4/5;background:#0002}
+.grid img{width:100%;height:100%;object-fit:cover;display:block}
+.note{opacity:.75;font-weight:500;font-size:14px;max-width:44ch}
+form{display:grid;gap:14px;margin-top:22px;max-width:350px}
+label{display:grid;gap:6px}
+input{font:600 18px Onest,sans-serif;height:56px;border-radius:18px;border:0;padding:0 16px;width:100%;min-width:0;background:color-mix(in srgb,var(--ink) 12%,var(--bg));color:var(--ink);-webkit-appearance:none;appearance:none}
+#find .keep{background:var(--ink);width:100%}
+@media(min-width:800px){.top,.in{padding-left:32px;padding-right:32px}.bot{padding-bottom:28px}}
+@media(max-height:560px){.what{display:none}.bot{gap:4px}.keep{height:50px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A toy with two arms that point to the time"></canvas>
+<div class="top"><h1 class="name">Tock</h1><button id="open">Shelf <span id="n">0</span></button></div>
+<div class="bot">
+  <div class="what"><b id="kind"></b><span id="date"></span></div>
+  <button class="keep" id="keep"><i id="fill"></i><span id="kt">Keep it</span></button>
+  <div class="row"><button id="share">Share</button><button id="seek">Find your minute</button></div>
+</div>
+<dialog id="shelf"><div class="in"><div class="bar"><h2>Shelf</h2><button data-x>Close</button></div><div class="grid" id="grid"></div><p class="note" id="snote"></p></div></dialog>
+<dialog id="find"><div class="in"><div class="bar"><h2>Find your minute</h2><button data-x>Close</button></div>
+<form id="ff"><label>Date<input type="date" id="fd" required></label><label>Time<input type="time" id="ft" required></label><button class="keep">Show me</button></form>
+<p class="note">Your birth certificate may know the time.</p></div></dialog>
+<script src="three.js"></script>
+<script src="tock.js"></script>
+</body>
+</html>

@@ -33,6 +33,10 @@ A personal playground for fast, polished front-end experiments. Every experiment
 | [type-a-saurus](experiments/type-a-saurus/) | Typing race with hand-drawn blob runners and little stories to type. Quick races, a daily story, and online lobbies filled out by AI typists. Installable, works offline. |
 | [typo-derby-doodle](experiments/typo-derby-doodle/) | The blob gang in a calm, editorial layout: big character hero, open paper, thin rules, Bricolage Grotesque type. |
 
+## Ideas
+
+Not built yet: [three casual games](ideas/casual-games.md) (NYC Pigeons, First Tracks, Downhill Cycling).
+
 ## Running locally
 
 Clone the repo and open any `index.html` directly in a browser, or serve the root for the full gallery:

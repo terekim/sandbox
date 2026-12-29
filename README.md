@@ -15,6 +15,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 | Experiment | Description |
 |------------|-------------|
+| [downhill](experiments/downhill/) | Gray prototype of a one thumb cycling game. Hold to go faster, let go at the top to fly. One fixed route, six hills, three sharp turns the bike takes by itself. |
 | [tock](experiments/tock/) | An art toy for every minute. The arms are the clock hands, so the time sets the pose, and special times make rare finishes. Keep one a day on a shelf, share it, or look up the minute you were born. Shelf is on the device; one owner per minute needs a server. Test with `?now=11:10:50` and `?free`. |
 | [daycorder](experiments/daycorder/) | A selfie video diary that feels like a camcorder from 1999. Power dial, red record button, date stamp burned into every clip, a tape per month that winds as it fills, playback with scanning. All on the device. |
 | [plates](experiments/plates/) | Three letters, twenty seconds: find a word with them in order. Rarer words score more. Five daily plates, streak, share, practice. Rarity is estimated from word frequency until real player counts exist. |
@@ -35,7 +36,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 ## Ideas
 
-Not built yet: [three casual games](ideas/casual-games.md) (NYC Pigeons, First Tracks, Downhill Cycling).
+[Three casual games](ideas/casual-games.md): NYC Pigeons, First Tracks, Downhill Cycling.
 
 ## Running locally
 

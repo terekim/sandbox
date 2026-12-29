@@ -1,7 +1,10 @@
 /* Downhill: thumb, camera, clock.
    Test switches: ?auto rides itself, ?auto=show does it with flips, ?go skips the title, ?s=440 starts that far along, ?film waits for STEP(seconds), ?view=0 to 2 picks a camera. */
 /* cameras: degrees above the street, degrees round to its right, and how many metres fit across a phone */
-const VIEWS = [{ name: '45°', up: 43, round: 36, wide: 20.5 }, { name: '30°', up: 30, round: 40, wide: 20 }, { name: 'Side', up: 26, round: 64, wide: 25 }];
+const CORNER = { up: 43, round: 34, wide: 21, lead: 10 }, SIDE = { up: 26, round: 64, wide: 25, lead: 13 }, HILL = { up: 31, round: 54, wide: 23, lead: 14 };
+/* Mix rides the hills from the side, where you can read the crest, and drops in behind you for the corners.
+   a phone held upright is too narrow for a full side view, so there it only goes part of the way round */
+const VIEWS = [{ name: 'Mix' }, { name: '45°', ...CORNER }, { name: 'Side', ...SIDE }];
 (() => {
 const T = THREE, R = RIDE, W = WORLD, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), { min, max, exp, atan, hypot, PI } = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, AUTO = Q.has('auto'), cv = $('c');
@@ -11,19 +14,22 @@ function size() { G.setPixelRatio(ratio); G.setSize(innerWidth, innerHeight, fal
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('downhill2.' + k); localStorage.setItem('downhill2.' + k, v); } catch (e) {} };
 
 let b, state = 'title', hold = false, lean = 0, pitch = 0, squash = 0, tuck = 0, spin = 0, run = 0, kick = 0, over = 0, acc = 0, last = 0, slow = 0, learnt = !!store('best');
-let view = +(Q.get('view') || store('view') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
+let near = 1, view = +(Q.get('view') || store('cam') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
+const SIZE = 4;
 const bits = Array.from({ length: 60 }, () => ({ t: 1, p: new T.Vector3(), v: new T.Vector3() })); let bit = 0;
 const fmt = t => t.toFixed(1);
 function reset() { b = R.start(); if (Q.has('s')) { b.s = +Q.get('s'); b.y = R.road(b.s).y; b.v = +Q.get('v') || 24; } lean = squash = tuck = run = kick = over = acc = flipped = float = 0; pitch = atan(R.road(b.s).m); aim(1); }
 /* a long lens, high up and off to the right, that swings round the corner behind you.
    it looks down harder on a drop, or the hill would hide itself */
 function aim(k) {
-  const V = VIEWS[view], r = R.road(b.s), tall = innerWidth < innerHeight, high = max(0, b.y - r.y), v = min(60, hypot(b.vs, b.vy)), lead = tall ? 10 : 9, p = R.plan(b.s), q = R.plan(b.s + lead);
-  const soft = f => k === 1 ? 1 : 1 - exp(-f * k);
+  const tall = innerWidth < innerHeight, soft = f => k === 1 ? 1 : 1 - exp(-f * k);
+  const corner = b.s < 20 || b.s > R.FINISH - 15 || R.TURNS.some(([a, l]) => b.s > a - 12 - b.vs * .55 && b.s < a + l + 4); near += ((corner ? 1 : 0) - near) * soft(corner ? 2.6 : 2);
+  const V = view ? VIEWS[view] : {}, H = tall ? HILL : SIDE; if (!view) for (const n in H) V[n] = H[n] + (CORNER[n] - H[n]) * near;
+  const r = R.road(b.s), high = max(0, b.y - r.y), v = min(60, hypot(b.vs, b.vy)), lead = V.lead, p = R.plan(b.s), q = R.plan(b.s + lead);
   turn += (R.plan(b.s + 5).a - turn) * soft(3.4); tip += (max(0, atan(R.road(b.s + 14).y / 28 - R.road(b.s - 14).y / 28) * -1) - tip) * soft(2.6); zoom += (1 + v / 60 * .28 + high * .02 - zoom) * soft(2.4);
   goal.set(p.x * .35 + q.x * .65, b.y * .6 + r.y * .15 + R.road(b.s + lead).y * .25 + 1, p.z * .35 + q.z * .65);
   look.x += (goal.x - look.x) * soft(14); look.z += (goal.z - look.z) * soft(14); look.y += (goal.y - look.y) * soft(9);
-  const D = PI / 180, a = V.up * D + tip * .5, y = V.round * D, across = (tall ? V.wide : V.wide * 1.25 * cam.aspect) * zoom, d = across / 2 / (Math.tan(12 * D) * cam.aspect), h = Math.cos(a) * d, back = Math.cos(y) * h, right = Math.sin(y) * h, sn = Math.sin(turn), cs = Math.cos(turn);
+  const D = PI / 180, a = V.up * D + tip * .5, y = V.round * D, across = (tall ? V.wide : V.wide * 1.15 * cam.aspect) * zoom, d = across / 2 / (Math.tan(12 * D) * cam.aspect), h = Math.cos(a) * d, back = Math.cos(y) * h, right = Math.sin(y) * h, sn = Math.sin(turn), cs = Math.cos(turn);
   eye.set(look.x - sn * back + cs * right, look.y + Math.sin(a) * d, look.z + cs * back + sn * right);
 }
 function go() { reset(); state = 'ride'; $('title').classList.add('off'); $('end').classList.add('off'); $('hud').classList.remove('off'); hint(''); }
@@ -68,20 +74,20 @@ function draw(dt, show = true) {
   const p = R.plan(b.s), r = R.road(b.s), ease = k => 1 - exp(-k * dt), bend = (R.plan(b.s + 2).a - R.plan(b.s - 1).a) / 3, v = b.air ? b.vs : b.v;
   lean += (max(-.7, min(.7, bend * v * .16)) - lean) * ease(9); pitch += ((b.air ? max(-.8, min(.7, atan(b.vy / b.vs) * .8)) : atan(r.m)) - pitch) * ease(b.air ? 6 : 24); tuck += ((hold && state === 'ride' ? 1 : 0) - tuck) * ease(14); squash *= exp(-7 * dt); kick *= exp(-4 * dt); float += ((b.air && !hold && b.up > .35 ? 1 : 0) - float) * ease(9);
   const rubber = squash * Math.cos((1 - squash) * 7), long = b.air ? min(.22, Math.abs(b.vy) * .006) : 0;
-  W.bike.position.set(p.x, b.y, p.z); W.bike.rotation.set(pitch, -p.a, 0, 'YXZ'); W.bike.scale.set(3 * (1 + rubber * .28 - long * .4), 3 * (1 - rubber * .5), 3 * (1 + rubber * .22 + long)); W.flip.rotation.set(b.rot, 0, -lean);
+  W.bike.position.set(p.x, b.y, p.z); W.bike.rotation.set(pitch, -p.a, 0, 'YXZ'); W.bike.scale.set(SIZE * (1 + rubber * .28 - long * .4), SIZE * (1 - rubber * .5), SIZE * (1 + rubber * .22 + long)); W.flip.rotation.set(b.rot, 0, -lean);
   /* thumb up in the air and the rider lets go of everything but the handlebars */
-  const fly = float > .5; W.legs.visible = !fly; W.kick.visible = fly; W.rider.rotation.x = -.62 * tuck - 1.05 * float; W.rider.position.set(0, .98 + float * .5, .24 + float * .12); spin -= v * dt / .8; for (const w of W.wheels) w.rotation.x = spin;
+  const fly = float > .5; W.legs.visible = !fly; W.kick.visible = fly; W.rider.rotation.x = -.62 * tuck - 1.05 * float; W.rider.position.set(0, .98 + float * .5, .24 + float * .12); spin -= v * dt / 1.4; for (const w of W.wheels) w.rotation.x = spin;
   /* a ring on the road under a jump, so you can read where you will land */
-  const high = b.y - r.y; W.blob.visible = b.air && high > .5; W.blob.position.set(p.x, r.y + .4, p.z); W.blob.quaternion.copy(W.face(b.s)).multiply(q4.setFromAxisAngle(s3.set(1, 0, 0), -PI / 2)); W.blob.scale.setScalar(2.8 + high * .06); W.blob.material.opacity = min(.9, high * .4);
+  const high = b.y - r.y; W.blob.visible = b.air && high > .5; W.blob.position.set(p.x, r.y + .4, p.z); W.blob.quaternion.copy(W.face(b.s)).multiply(q4.setFromAxisAngle(s3.set(1, 0, 0), -PI / 2)); W.blob.scale.setScalar(3.6 + high * .06); W.blob.material.opacity = min(.9, high * .4);
   bits.forEach((d, i) => { d.t += dt * 1.9; d.v.y -= 16 * dt; d.p.addScaledVector(d.v, dt); const k = d.t < 1 ? .5 * (1 - d.t) : 0; W.dust.setMatrixAt(i, m4.makeScale(k, k, k).setPosition(d.p)); }); W.dust.instanceMatrix.needsUpdate = true;
   W.shake(dt); aim(dt); cam.position.copy(eye); if (!calm) cam.position.y -= rubber * .5; cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  s3.set(p.x, b.y + 2, p.z).applyMatrix4(m4.copy(cam.matrixWorld).invert()); Object.assign(W.hole.value, { x: s3.x, y: s3.y, z: -s3.z, w: Math.tan(PI / 15) * .42 });
+  s3.set(p.x, b.y + 3, p.z).applyMatrix4(m4.copy(cam.matrixWorld).invert()); Object.assign(W.hole.value, { x: s3.x, y: s3.y, z: -s3.z, w: Math.tan(PI / 15) * .52 });
   W.sky.position.copy(eye); W.sun.target.position.copy(look).setY(r.y); W.sun.position.copy(W.sun.target.position).addScaledVector(W.SUN, 210);
   if (state === 'ride') { const t = fmt(b.t); if ($('time').textContent !== t) $('time').textContent = t; }
   if (show) G.render(W.S, cam);
 }
 function frame(now) { const dt = min(.05, (now - last) / 1000 || .016); last = now; /* drop detail on a phone that cannot keep up */ slow = slow * .97 + dt * .03; if (state === 'ride' && b.t > 3 && slow > .024 && ratio > 1.25) { ratio = max(1.25, ratio - .35); slow = .016; size(); } step(dt); draw(dt); requestAnimationFrame(frame); }
-function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('view', view); angle(); e.currentTarget.blur(); };
+function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('cam', view); angle(); e.currentTarget.blur(); };
 size(); reset(); if (Q.has('go')) go(); if (Q.has('film')) window.STEP = (dt, show, h) => { if (h !== undefined) hold = h; step(dt); draw(dt, show); }; else requestAnimationFrame(frame);
 if (Q.has('auto') || Q.has('s') || Q.has('film')) window.PEEK = () => ({ state, s: b.s, t: b.t, v: b.v, air: b.air, calls: G.info.render.calls, tris: G.info.render.triangles });
 })();

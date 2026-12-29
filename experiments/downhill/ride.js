@@ -14,7 +14,7 @@ const HILLS = [
 ];
 /* [where it starts, how long it takes, degrees. right is plus] */
 const TURNS = [[298, 14, 90], [424, 14, -90], [552, 14, -90]];
-const FINISH = 738, END = 800, STARS = [0, 31, 24];
+const FINISH = 738, END = 800, STARS = [0, 31, 26];
 
 /* the silly numbers. FLOAT is gravity with your thumb up, DIVE is gravity with it down */
 const FLOAT = 22, DIVE = 56, DRAG = .0066, PEDAL = 10, SPIN = 9, RIGHT = 13, BOUNCE = .42, SPRING = 12, LAUNCH = 27, DT = 1 / 120;

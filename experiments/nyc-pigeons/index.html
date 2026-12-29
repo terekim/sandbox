@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NYC Pigeons</title>
+<meta name="claude:search" content="A 3D browser game on one miniature New York City block. Drag to walk a pigeon in a red beanie, recruit strays and rival birds, and have the biggest flock when 90 seconds run out. Crowd growing game in the style of an io arena.">
+<meta name="description" content="Walk one pigeon. Leave with two hundred.">
+<meta name="theme-color" content="#e9b98c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M5 20a11 11 0 0 1 22 0z' fill='%23e2382c'/><rect x='3' y='19' width='26' height='7' rx='3.5' fill='%23b3261e'/><circle cx='16' cy='7' r='4' fill='%23fff3dd'/></svg>">
+<style>
+@font-face{font-family:Bowlby;src:url(bowlby.woff2) format("woff2");font-display:block}
+@font-face{font-family:Onest;src:url(onest.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{--ink:#2a1a14;--cream:#fff3dd;--red:#e2382c;color-scheme:light;background:#e9b98c;color:var(--cream);font:700 16px/1.3 Onest,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* a shallow lens, so the block reads as a model on a table */
+.lens{position:fixed;left:0;right:0;pointer-events:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.lens.t{top:0;height:24%;-webkit-mask:linear-gradient(#000 25%,#0000);mask:linear-gradient(#000 25%,#0000)}
+.lens.b{bottom:0;height:17%;-webkit-mask:linear-gradient(#0000,#000 75%);mask:linear-gradient(#0000,#000 75%)}
+.big{font-family:Bowlby,"Arial Black",sans-serif;font-weight:400;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;line-height:1}
+#hud,#title,#end{position:fixed;inset:0;pointer-events:none;padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));transition:opacity .35s}
+.off{opacity:0;visibility:hidden}
+#time{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);font-size:34px;font-variant-numeric:tabular-nums}
+#time.low{color:#ffd23e;animation:beat 1s infinite}
+@keyframes beat{0%{transform:translateX(-50%) scale(1.22)}40%{transform:translateX(-50%)}}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:max-content}
+li{display:flex;align-items:center;gap:7px;height:30px;padding:0 12px 0 6px;border-radius:15px;background:#2a1a14b8;font-size:14px}
+li.me{background:var(--cream);color:var(--ink)}
+li svg{width:22px;height:22px;flex:none} li b{font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto;padding-left:8px}
+.tag{position:fixed;left:0;top:0;font-size:17px;pointer-events:none;will-change:transform;white-space:nowrap;text-align:center}
+.tag.me{font-size:30px}.tag small{display:block;font:800 12px/1.1 Onest,sans-serif;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+#mute{position:fixed;right:6px;top:calc(4px + env(safe-area-inset-top));width:48px;height:48px;border:0;background:none;color:var(--cream);padding:12px;cursor:pointer;z-index:3;filter:drop-shadow(0 1px 2px #2a1a14)}
+#mute.no .w{display:none}#mute:not(.no) .x{display:none}
+#title{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding-top:calc(76px + env(safe-area-inset-top));padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+h1{margin:0;font-size:clamp(54px,17vw,104px);line-height:.92}
+h1 span{display:block}
+.go{font-size:21px}
+.go svg{display:block;margin:0 auto 8px;width:58px;animation:sway 1.9s ease-in-out infinite}
+@keyframes sway{50%{transform:translateX(26px) rotate(7deg)}0%,100%{transform:translateX(-26px) rotate(-7deg)}}
+#end{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding-top:calc(64px + env(safe-area-inset-top));padding-bottom:calc(36px + env(safe-area-inset-bottom))}
+#count{font-size:clamp(96px,34vw,190px);display:block}
+#line{font-size:23px;display:block;max-width:15ch;margin:4px auto 0;line-height:1.12}
+#best{font-size:15px;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;margin-top:10px}
+#foot{display:grid;gap:18px;justify-items:center}
+#again{pointer-events:auto;font:400 26px/1 Bowlby,"Arial Black",sans-serif;border:0;border-radius:34px;height:68px;padding:0 46px;background:var(--red);color:var(--cream);box-shadow:0 7px 0 #8f1f18;cursor:pointer}
+#again:active{transform:translateY(5px);box-shadow:0 2px 0 #8f1f18}
+button:focus-visible{outline:4px solid var(--cream);outline-offset:3px}
+#note{position:fixed;left:0;right:0;top:27%;text-align:center;font-size:25px;pointer-events:none;opacity:0}
+#note.show{animation:note 1.9s both}
+@keyframes note{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%,80%{opacity:1;transform:none}100%{opacity:0}}
+@media(max-width:799px){#ranks span{display:none}#ranks b{padding-left:0}#ranks li{padding-right:11px}}
+@media(min-width:800px){h1 span{display:inline}#time{font-size:44px}#title{padding-top:70px}#count{font-size:150px}#end{padding-top:40px}}
+@media(max-height:480px){#title{padding-top:20px;padding-bottom:16px}h1{font-size:52px}h1 span{display:inline}#count{font-size:76px}#foot{grid-auto-flow:column;align-items:center}#end{padding-top:14px;padding-bottom:14px}}
+@media(prefers-reduced-motion:reduce){.go svg,#time.low{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A miniature New York City block full of pigeons"></canvas>
+<div class="lens t"></div><div class="lens b"></div>
+<div id="tags" class="off"></div>
+<div id="hud" class="off"><ol id="ranks"></ol><div id="time" class="big">1:30</div></div>
+<div id="note" class="big" role="status"></div>
+<div id="title"><h1 class="big"><span>NYC </span><span>Pigeons</span></h1>
+<div class="go big" style="-webkit-text-stroke-width:4px"><svg viewBox="0 0 48 48" fill="#fff3dd" stroke="#2a1a14" stroke-width="2.6" stroke-linejoin="round"><path d="M18 27V9a4 4 0 0 1 8 0v12l11 3c3 1 4 3 3.600 6l-1.600 9c-.6 3-2 5-5 5H23c-2 0-3.600-1-5-3l-8-11c-2-3 1.500-6 4-4z"/></svg>Drag to walk</div></div>
+<div id="end" class="off"><div><span id="count" class="big">0</span><span id="line" class="big"></span><div id="best"></div></div><div id="foot"><ol id="final"></ol><button id="again">Again</button></div></div>
+<button id="mute" aria-label="Sound"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="w" fill="none" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" fill="none" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<script src="three.js"></script>
+<script src="city.js"></script>
+<script src="crowd.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

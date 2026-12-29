@@ -15,6 +15,7 @@ A personal playground for fast, polished front-end experiments. Every experiment
 
 | Experiment | Description |
 |------------|-------------|
+| [nyc-pigeons](experiments/nyc-pigeons/) | Walk one pigeon in a red beanie round a miniature New York block, and leave with two hundred. Every recruit gets your hat. 90 seconds, three rival flocks (bots). First prototype; the pigeon and people are stand ins. Test with `?auto` and `?flock=200`. |
 | [tock](experiments/tock/) | An art toy for every minute. The arms are the clock hands, so the time sets the pose, and special times make rare finishes. Keep one a day on a shelf, share it, or look up the minute you were born. Shelf is on the device; one owner per minute needs a server. Test with `?now=11:10:50` and `?free`. |
 | [daycorder](experiments/daycorder/) | A selfie video diary that feels like a camcorder from 1999. Power dial, red record button, date stamp burned into every clip, a tape per month that winds as it fills, playback with scanning. All on the device. |
 | [plates](experiments/plates/) | Three letters, twenty seconds: find a word with them in order. Rarer words score more. Five daily plates, streak, share, practice. Rarity is estimated from word frequency until real player counts exist. |

@@ -52,21 +52,21 @@ Does racing the clock make me skip the best jumps? If so, tune the reward for a 
 
 ### The moment
 
-You crest a hill in Vancouver and the water comes into view. Just ahead, another rider disappears into a passage you rode past yesterday.
+You’re flying down a hill in Vancouver, thumb held down. The road snaps left, the water swings into view, and the next drop is already under you.
 
 ### How it plays
 
-Keep each city recognizable through landmarks, street layouts and views. Exaggerate the hills. Hold to accelerate down a slope, release at the crest for airtime and time the next descent to keep momentum. Floating route arrows help riders learn the city.
+One fixed route through a recognizable city, with absurdly exaggerated hills. Hold to accelerate downhill, release at the crest for airtime. The bike takes sharp turns by itself, but they hide what’s next and throw off your timing. Sometimes you have to accelerate right through one.
 
-Award one star for finishing, two for a strong time and three for an exceptional run. Stars could unlock bike parts, outfits or new routes. Decide how upgrades affect competitive times only after the riding feels good.
+Tune difficulty with how often the slopes come, how steep they are and how many turns sit between them. Keep one star for finishing, two for a strong time and three for an exceptional run.
 
 ### First experiment
 
-Build one familiar hill with a straight road and a longer banked detour that carries more speed into the next jump. Let a recorded rider reveal the turn. Test whether both routes can win.
+One gray route with six hills and three turns: one on a flat, one just after a crest, one in the middle of a descent. Which one makes me want another go?
 
 ### Open question
 
-Why turn when the finish is straight ahead? Keep courses replayable long enough to reward discovery. Try a featured route that changes daily while past routes remain available.
+Do the turns feel thrilling or unfair? Does learning the route make me want to come back tomorrow?
 
 ## When I pick this up again
 
@@ -74,6 +74,6 @@ Pigeons looks like the quickest way to test a distinctive visual idea. Start wit
 
 Snowboarding has the strongest personal pull. Start with the landing I want to repeat.
 
-Cycling has the clearest discovery hook. Start with the shortcut I missed yesterday.
+Cycling has the simplest controls. Start with the turn that catches me out.
 
 All three are parked while Floor 25 is the priority.

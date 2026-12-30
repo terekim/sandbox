@@ -13,7 +13,7 @@ const cam = new T.PerspectiveCamera(24, 1, 8, 4200); let ratio = min(devicePixel
 let wide = 0; function size() { wide = $('tune').hidden || innerWidth < 700 ? innerWidth : innerWidth - 320; cv.style.width = wide + 'px'; G.setPixelRatio(ratio); G.setSize(wide, innerHeight, false); cam.aspect = wide / innerHeight; } addEventListener('resize', size); size();
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('downhill2.' + k); localStorage.setItem('downhill2.' + k, v); } catch (e) {} };
 
-let b, state = 'title', hold = false, lean = 0, pitch = 0, squash = 0, tuck = 0, spin = 0, run = 0, kick = 0, over = 0, acc = 0, last = 0, slow = 0, learnt = !!store('learnt'), wob = 0, perfect = 0, coach = R.rider();
+let b, state = 'title', hold = false, lean = 0, pitch = 0, squash = 0, tuck = 0, spin = 0, run = 0, kick = 0, over = 0, acc = 0, last = 0, learnt = !!store('learnt'), wob = 0, perfect = 0, coach = R.rider();
 const daily = R.day < 1e5,  ORANGE = new T.Color('#ff7a2f'), WHITE = new T.Color('#ffffff');
 let near = 1, view = +(Q.get('view') || store('lens') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
 const SIZE = 4;
@@ -30,7 +30,7 @@ function jot() {
 }
 function note(l) { if (rec && l && l.up > .2) rec.lands.push(l.how + ' ' + l.flips + ' ' + Math.round(l.e * 57.3) + ' ' + b.t.toFixed(1)); }
 function file(end) {
-  if (rec && rec.n > 120) store('runs6', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys'), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
+  if (rec && rec.n > 120) store('runs6', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys') + (frames ? ' ' + Math.round(pace()) + 'fps worst ' + Math.round(worst * 1000) + 'ms' : ''), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
   rec = null; count();
 }
 function count() { const n = runs().length; $('runs').textContent = n ? `Copy my runs (${n})` : 'No runs yet'; $('runs').disabled = !n; }
@@ -50,9 +50,9 @@ function aim(k) {
   look.y = min(max(look.y, b.y + 1 - room), b.y + 1 + room); // however big the jump, the bike stays in the picture
   eye.set(look.x - sn * back + cs * right, look.y + Math.sin(a) * d, look.z + cs * back + sn * right);
 }
-function go() { if (state === 'ride') file('restarted'); reset(); record(); state = 'ride'; $('title').classList.add('off'); $('end').classList.add('off'); $('hud').classList.remove('off'); hint(''); }
+function go() { if (state === 'ride') file('restarted'); settle(); reset(); record(); state = 'ride'; $('title').classList.add('off'); $('end').classList.add('off'); $('hud').classList.remove('off'); hint(''); }
 function puff(n, power, hot) { for (let i = 0; i < n; i++) { const d = bits[bit = (bit + 1) % 90]; d.t = 0; d.hot = !!hot; d.p.copy(W.beside(b.s, (Math.random() - .5) * .8, .1)); d.v.set((Math.random() - .5) * power, Math.random() * power * .5, (Math.random() - .5) * power); } }
-let clock = 0, said = ''; function hint(t) { if (t !== said) { said = t; $('hint').textContent = t; $('hint').classList.toggle('show', !!t); } }
+let clock = 0, grind = 0, said = ''; function hint(t) { if (t !== said) { said = t; $('hint').textContent = t; $('hint').classList.toggle('show', !!t); } }
 
 function press(e) { if (e && e.target.closest && e.target.closest('button, #tune')) return; if (paused()) return; SOUND.wake(); if (state === 'title') go(); else if (state === 'end' && over > .7) { go(); } hold = true; }
 const lift = () => { hold = false; };
@@ -88,7 +88,9 @@ function step(dt) {
       if (b.done) { finish(); break; }
     }
     if (b.skid) puff(2, 5); if (b.boost > 0 && !b.air) puff(2, 4, 1); $('bar').classList.toggle('on', b.boost > .02); $('tank').style.transform = `scaleX(${b.boost / COURSE.TANK})`;
-    if (!learnt) { const m = R.road(b.s).m, far = b.s < 260; hint(!far ? '' : b.air ? (coach(b) ? 'Hold to land' : '') : m < -.12 ? 'Hold' : m > .1 || R.road(b.s + 6).m > .1 ? 'Let go' : ''); }
+    /* holding on a climb is slow, so say so, however many runs you have done */
+    const uphill = hold && !b.air && b.down <= 0 && !R.corner(b.s) && R.road(b.s).m > .05; grind = uphill ? grind + dt : 0; if (grind > .15) puff(1, 4);
+    const m = R.road(b.s).m, far = b.s < 260; hint(grind > .25 ? 'Let go' : learnt || !far ? '' : b.air ? (coach(b) ? 'Hold to land' : '') : m < -.12 ? 'Hold' : m > .1 || R.road(b.s + 6).m > .1 ? 'Let go' : '');
   } else if (state === 'end') { // roll out to the railing
     over += dt; const room = max(0, R.END - 9 - b.s); b.v = min(b.v, max(0, room * 1.5)); b.vs = b.v; b.s += b.v * dt; b.air = false; b.y += (R.road(b.s).y - b.y) * min(1, dt * 12);
   }
@@ -96,7 +98,12 @@ function step(dt) {
 }
 
 const m4 = new T.Matrix4(), q4 = new T.Quaternion(), s3 = new T.Vector3();
-function draw(dt, show = true) {
+/* physics runs in fixed steps and the screen does not, so draw the bike where it is right now, a sliver past the last step */
+function draw(dt, show) {
+  const { s, y, rot } = b; if (state === 'ride' && !b.done && b.down <= 0 && !paused()) { const t = min(acc, R.DT); b.s += b.vs * t; if (b.air) { b.y = max(R.road(b.s).y, y + b.vy * t); if (!hold && b.up > .1) b.rot += b.spin * t; } else b.y = R.road(b.s).y; }
+  paintWorld(dt, show); b.s = s; b.y = y; b.rot = rot;
+}
+function paintWorld(dt, show = true) {
   const p = R.plan(b.s), r = R.road(b.s), ease = k => 1 - exp(-k * dt), bend = (R.plan(b.s + 2).a - R.plan(b.s - 1).a) / 3, v = b.air ? b.vs : b.v;
   lean += (max(-.7, min(.7, bend * v * .16)) - lean) * ease(9); pitch += ((b.air ? max(-.8, min(.7, atan(b.vy / b.vs) * .8)) : atan(r.m)) - pitch) * ease(b.air ? 6 : 24); tuck += ((hold && state === 'ride' ? 1 : 0) - tuck) * ease(14); squash *= exp(-7 * dt); kick *= exp(-4 * dt); float += ((b.air && !hold && b.up > .35 ? 1 : 0) - float) * ease(9);
   const rubber = squash * Math.cos((1 - squash) * 7), long = b.air ? min(.22, Math.abs(b.vy) * .006) : 0;
@@ -115,7 +122,15 @@ function draw(dt, show = true) {
   if (state === 'ride') { const t = fmt(b.t); if ($('time').textContent !== t) $('time').textContent = t; }
   if (show) G.render(W.S, cam);
 }
-function frame(now) { const dt = min(.05, (now - last) / 1000 || .016); last = now; /* drop detail on a phone that cannot keep up */ slow = slow * .97 + dt * .03; if (state === 'ride' && b.t > 3 && slow > .024 && ratio > 1.25) { ratio = max(1.25, ratio - .35); slow = .016; size(); } step(dt); draw(dt); requestAnimationFrame(frame); }
+function frame(now) { const raw = (now - last) / 1000 || .016, dt = min(.05, raw); last = now; if (state === 'ride' && raw < 1) { frames++; spent += raw; worst = max(worst, raw); } step(dt); draw(dt); requestAnimationFrame(frame); }
+/* a phone that cannot keep up gets less detail, but only between runs, and only if it helps. in power saver a phone holds every page to about 30 frames a second, and less detail buys nothing */
+let frames = 0, spent = 0, worst = 0, trial = 0, before = 0;
+const pace = () => spent ? frames / spent : 0;
+function detail(low) { ratio = min(devicePixelRatio || 1, low ? 1.25 : 2); W.sun.shadow.mapSize.setScalar(low ? 1024 : 2048); if (W.sun.shadow.map) { W.sun.shadow.map.dispose(); W.sun.shadow.map = null; } size(); }
+function settle() {
+  if (spent > 5) { if (!trial && pace() < 42) { trial = 1; before = pace(); detail(true); } else if (trial === 1) { trial = 2; if (pace() < before * 1.15) detail(false); } }
+  frames = spent = worst = 0;
+}
 function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('lens', view); angle(); e.currentTarget.blur(); };
 /* ---------- the tuning panel ----------
    beside the game on a wide screen, where you can ride while you tweak. over it on a phone held upright, so the ride waits */

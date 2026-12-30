@@ -19,6 +19,10 @@ Third prototype, December 30, 2026. A new course every day, the same for everyon
 
 His next four runs went from 27.2 to 21.9 seconds, and the fastest skipped flipping on four of six jumps. Only about a third of the moments you could press landed clean. Holding now helps the bike upright, so over half do. Put through the new rules, every good landing of his came out the same, both back wheel landings held, and the crashes stayed crashes. A bot with human timing still loses about a second by flipping on every single jump, so picking your jumps is the skill.
 
+His first six runs on a phone, all on one course: sideways took 23.0, 22.9 and 23.1 seconds without a crash, upright 26.5, 23.6 and 23.8 with one. In four of the six he kept holding up the last big climb and lost up to 1.5 seconds there, so holding on a climb now says Let go, on every run.
+
+**Smooth on any screen.** Physics runs 120 times a second and the picture draws the bike in between those steps. A phone in power saver holds pages to about 30 frames a second; the game only lowers its detail between runs, and puts it back if that did not help. Recorded runs carry the frame rate and the worst frame.
+
 **Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.
 
 **Tune.** The slider button opens eight knobs and six presets. Default is the feel Terence picked on December 30; 100 is always Balanced. Changes apply mid ride, stick on that device, and Copy settings link carries them to another one. A bot rides the course after each change and says what a great run is now, and whether flips still pay. The course never changes with the knobs, and best times are kept apart for each setting. The knobs are `KNOBS` and `PRESETS` in `ride.js`; to ship a new feel, change the `Default` preset.

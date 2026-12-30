@@ -10,13 +10,14 @@ const KNOBS = {
   spin: ['Spin speed', 30, 200], boost: ['Boost from flips', 0, 250], help: ['Landing forgiveness', 50, 220], crash: ['Crash penalty', 0, 200]
 };
 const PRESETS = {
+  Default: { top: 145, pull: 120, jump: 125, hang: 100, spin: 80, boost: 200, help: 90, crash: 70 }, // Terence's, December 30
   Balanced: { top: 100, pull: 100, jump: 100, hang: 100, spin: 100, boost: 100, help: 100, crash: 100 },
   Easy: { top: 85, pull: 90, jump: 90, hang: 125, spin: 85, boost: 130, help: 170, crash: 45 },
   Rocket: { top: 145, pull: 110, jump: 125, hang: 100, spin: 140, boost: 200, help: 140, crash: 70 },
   Moon: { top: 100, pull: 85, jump: 170, hang: 180, spin: 120, boost: 230, help: 170, crash: 80 },
   Pro: { top: 115, pull: 110, jump: 105, hang: 100, spin: 125, boost: 140, help: 65, crash: 140 }
 };
-const PEDAL = 10, BOUNCE = .42, PUSH = 34; let K, knobs;
+const PEDAL = 10, BOUNCE = .42, PUSH = 34, MUD = .2; /* holding uphill is slow going, so holding all the way never wins */ let K, knobs;
 function tune(v) {
   knobs = { ...PRESETS.Balanced, ...v }; const p = {}; for (const k in KNOBS) p[k] = knobs[k] / 100;
   K = {
@@ -25,7 +26,7 @@ function tune(v) {
     PERFECT: .2 * p.help, GOOD: .55 * p.help, FRONT: min(2.4, 1.05 * p.help), BACK: min(2.8, 1.4 * p.help), LEVEL: 2.4 * p.help, DOWN: 1.15 * p.crash // how far off upright you can land, in radians. the front wheel forgives less
   };
 }
-tune();
+tune(PRESETS.Default);
 
 function dice(seed) { let a = seed >>> 0; return (lo = 0, hi = 1) => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return lo + (hi - lo) * ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -82,7 +83,7 @@ function build(seed) {
       const r = road(b.s); if (b.y <= r.y) touch(b, r);
     } else {
       const g = hold ? K.DIVE : K.FLOAT, r = road(b.s), n = hypot(1, r.m); b.rel = hold ? 0 : b.rel + DT;
-      b.v += (-g * r.m / n - K.DRAG * b.v * b.v + max(0, PEDAL - b.v) * 2.6 + (b.boost > 0 ? PUSH : 0)) * DT; b.boost = max(0, b.boost - DT);
+      b.v += (-g * r.m / n - K.DRAG * b.v * b.v + max(0, PEDAL - b.v) * 2.6 - (hold && r.m > .05 ? MUD * b.v : 0) + (b.boost > 0 ? PUSH : 0)) * DT; b.boost = max(0, b.boost - DT);
       if (corner(b.s) && b.v > 18) { if (hold) b.v += 9 * DT; else { b.v -= b.v * .55 * DT; b.skid = true; } }
       b.v = max(b.v, 4); b.vs = b.v / n; b.vy = b.vs * r.m; b.s += b.vs * DT;
       if (r.c * b.vs * b.vs < -g) {
@@ -100,7 +101,7 @@ function build(seed) {
     if (tilt > (e < 0 ? K.FRONT : K.BACK)) { l.how = 'crash'; b.down = b.fall = K.DOWN; b.boost = 0; b.v = min(was * .55, 24); }
     else if (tilt > K.GOOD) { l.how = e < 0 ? 'front' : 'back'; b.v = max(along, was * .6, 6) * .7; }
     else if (!smooth) {
-      l.how = 'flat'; b.v = max(along, was * .62, 6);
+      l.how = 'flat'; l.boost = flips * K.HALF; b.boost = min(K.TANK, b.boost + l.boost); b.flips += flips; b.v = max(along, was * .62, 6); // costs you speed, but a flip you land on your wheels always pays
       if (hit > 15 && b.hops < 1) { b.hops++; b.vs = b.v / n; b.vy = b.vs * r.m + max(9, hit * BOUNCE); b.y += .02; b.up = b.rot = 0; b.spin *= .5; return; } // boing
     } else { l.how = tilt < K.PERFECT ? 'perfect' : 'good'; l.boost = flips * (l.how === 'perfect' ? K.FULL : K.HALF); b.boost = min(K.TANK, b.boost + l.boost); b.v = was; b.flips += flips; }
     b.air = false; b.up = b.rot = b.hops = 0; b.rel = 9;
@@ -124,7 +125,7 @@ function build(seed) {
 }
 /* walk on from the day's number until a course fits together and rides well. always judged on Balanced, so the knobs never change the course */
 function make(day) {
-  const mine = knobs; tune(); let R;
+  const mine = knobs; tune(PRESETS.Balanced); let R;
   for (let i = 0; i < 400 && !R; i++) { const c = build(day * 1009 + i); if (!c.fits()) continue; const best = c.race(c.rider()), nice = best.log.filter(l => l.how === 'perfect' || l.how === 'good').length; if (best.t <= 34 && nice >= 4) R = c; }
   tune(mine); R.rate = () => rate(R); rate(R); return R;
 }
@@ -135,7 +136,7 @@ function rate(R) {
 }
 /* the day where you are, counted from the first course */
 const today = (d = new Date()) => round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 29)) / 864e5) + 1;
-return { make, today, tune, KNOBS, PRESETS, get knobs() { return knobs; }, get tank() { return K.TANK; } };
+return { VERSION: 4, /* bump when the physics change, so old recorded runs are read with the right rules */ make, today, tune, KNOBS, PRESETS, get knobs() { return knobs; }, get tank() { return K.TANK; } };
 })();
 if (typeof module !== 'undefined') module.exports = COURSE;
 else { // ?day=12 is the twelfth daily course. numbers from 100000 up are practice

@@ -19,6 +19,22 @@ let near = 1, view = +(Q.get('view') || store('lens') || 0) % 3, turn = 0, tip =
 const SIZE = 4;
 const bits = Array.from({ length: 90 }, () => ({ t: 1, hot: false, p: new T.Vector3(), v: new T.Vector3() })); let bit = 0;
 const fmt = t => t.toFixed(1);
+/* ---------- the run recorder ----------
+   every thumb press by physics step, so a run can be ridden again exactly by runs.js, and how each landing went. it stays on this device until Copy my runs */
+const KEEP = 60; let rec = null;
+const runs = () => { try { return JSON.parse(store('runs')) || []; } catch (e) { return []; } };
+function record() { rec = AUTO || Q.has('s') ? null : { n: 0, was: false, at: 0, press: [], lands: [], dials: '', tuned: [] }; }
+function jot() {
+  if (!rec) return; const d = dials('-'); if (d !== rec.dials) { rec.dials = d; rec.tuned.push(rec.n + '@' + d); }
+  if (hold !== rec.was) { rec.press.push((rec.n - rec.at).toString(36)); rec.at = rec.n; rec.was = hold; } rec.n++;
+}
+function note(l) { if (rec && l && l.up > .2) rec.lands.push(l.how + ' ' + l.flips + ' ' + Math.round(l.e * 57.3) + ' ' + b.t.toFixed(1)); }
+function file(end) {
+  if (rec && rec.n > 120) store('runs', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys'), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
+  rec = null; count();
+}
+function count() { const n = runs().length; $('runs').textContent = n ? `Copy my runs (${n})` : 'No runs yet'; $('runs').disabled = !n; }
+addEventListener('pagehide', () => { if (state === 'ride') file('left'); });
 function reset() { b = R.start(); if (Q.has('s')) { b.s = +Q.get('s'); b.y = R.road(b.s).y; b.v = +Q.get('v') || 24; } lean = squash = tuck = run = kick = over = acc = flipped = float = wob = perfect = 0; coach = R.rider(); pitch = atan(R.road(b.s).m); aim(1); }
 /* a long lens, high up and off to the right, that swings round the corner behind you.
    it looks down harder on a drop, or the hill would hide itself */
@@ -30,10 +46,11 @@ function aim(k) {
   turn += (R.plan(b.s + 5).a - turn) * soft(3.4); tip += (max(0, atan(R.road(b.s + 14).y / 28 - R.road(b.s - 14).y / 28) * -1) - tip) * soft(2.6); zoom += (1 + v / 60 * .28 + high * .02 - zoom) * soft(2.4);
   goal.set(p.x * .35 + q.x * .65, b.y * .6 + r.y * .15 + R.road(b.s + lead).y * .25 + 1, p.z * .35 + q.z * .65);
   look.x += (goal.x - look.x) * soft(14); look.z += (goal.z - look.z) * soft(14); look.y += (goal.y - look.y) * soft(9);
-  const D = PI / 180, a = V.up * D + tip * .5, y = V.round * D, across = (tall ? V.wide : V.wide * 1.15 * cam.aspect) * zoom, d = across / 2 / (Math.tan(12 * D) * cam.aspect), h = Math.cos(a) * d, back = Math.cos(y) * h, right = Math.sin(y) * h, sn = Math.sin(turn), cs = Math.cos(turn);
+  const D = PI / 180, a = V.up * D + tip * .5, y = V.round * D, across = (tall ? V.wide : V.wide * 1.15 * cam.aspect) * zoom, d = across / 2 / (Math.tan(12 * D) * cam.aspect), room = Math.tan(12 * D) * d * .52 / Math.cos(a), h = Math.cos(a) * d, back = Math.cos(y) * h, right = Math.sin(y) * h, sn = Math.sin(turn), cs = Math.cos(turn);
+  look.y = min(max(look.y, b.y + 1 - room), b.y + 1 + room); // however big the jump, the bike stays in the picture
   eye.set(look.x - sn * back + cs * right, look.y + Math.sin(a) * d, look.z + cs * back + sn * right);
 }
-function go() { reset(); state = 'ride'; $('title').classList.add('off'); $('end').classList.add('off'); $('hud').classList.remove('off'); hint(''); }
+function go() { if (state === 'ride') file('restarted'); reset(); record(); state = 'ride'; $('title').classList.add('off'); $('end').classList.add('off'); $('hud').classList.remove('off'); hint(''); }
 function puff(n, power, hot) { for (let i = 0; i < n; i++) { const d = bits[bit = (bit + 1) % 90]; d.t = 0; d.hot = !!hot; d.p.copy(W.beside(b.s, (Math.random() - .5) * .8, .1)); d.v.set((Math.random() - .5) * power, Math.random() * power * .5, (Math.random() - .5) * power); } }
 let clock = 0, said = ''; function hint(t) { if (t !== said) { said = t; $('hint').textContent = t; $('hint').classList.toggle('show', !!t); } }
 
@@ -46,7 +63,7 @@ $('again').onclick = $('retry').onclick = e => { SOUND.wake(); e.currentTarget.b
 const mute = () => { $('mute').classList.toggle('no', !SOUND.on); $('mute').setAttribute('aria-pressed', !SOUND.on); }; $('mute').onclick = e => { SOUND.toggle(); mute(); e.currentTarget.blur(); }; mute();
 
 function finish() {
-  state = 'end'; over = 0; $('shout').classList.remove('go'); const n = R.stars(b.t), BEST = bestKey(), best = +store(BEST) || 1e9, fresh = b.t < best - .04; if (fresh) store(BEST, b.t); learnt = true; store('learnt', 1); hint('');
+  state = 'end'; over = 0; file('finished'); $('shout').classList.remove('go'); const n = R.stars(b.t), BEST = bestKey(), best = +store(BEST) || 1e9, fresh = b.t < best - .04; if (fresh) store(BEST, b.t); learnt = true; store('learnt', 1); hint('');
   $('final').textContent = fmt(b.t); [...$('stars').children].forEach((s, i) => { s.classList.toggle('on', i < n); }); $('stars').setAttribute('aria-label', n + ' of 3 stars');
   $('tricks').textContent = b.flips ? `${b.flips} flip${b.flips > 1 ? 's' : ''}, ${perfect} perfect` : ''; $('note').textContent = (fresh ? (best < 1e9 ? 'Your best yet' : '') : 'Best ' + fmt(best)); $('next').textContent = n < 3 ? `${n + 1} stars at ${fmt(R.STARS[n])}` : ''; $('end').classList.remove('off'); $('hud').classList.add('off'); SOUND.end(n);
 }
@@ -58,19 +75,19 @@ function step(dt) {
   if (state === 'ride') {
     acc += dt;
     while (acc >= R.DT) {
-      acc -= R.DT; R.tick(b, hold);
-      const l = b.land; if (l && l.up > .2) {
+      acc -= R.DT; jot(); R.tick(b, hold);
+      const l = b.land; note(l); if (l && l.up > .2) {
         squash = min(1, .35 + l.hit * .025); W.thump(b.s, min(17, 5 + l.hit * .28 + l.up * 2.5)); const ok = l.how === 'perfect' || l.how === 'good'; run = ok ? run + 1 : 0; puff(ok ? 22 : 14, ok ? 11 : 9);
         if (l.how === 'crash') { SOUND.crash(); shout('Ouch'); W.thump(b.s, 15); }
         else if (l.how === 'front' || l.how === 'back') { wob = 1; SOUND.wobble(); shout(l.how === 'front' ? 'Front wheel' : 'Back wheel'); }
         else if (b.air) SOUND.boing(l.hit); else SOUND.land(ok, l.hit, run - 1);
-        if (ok && l.flips) { if (l.how === 'perfect') perfect += l.flips; SOUND.boost(l.flips); shout((l.how === 'perfect' ? 'Perfect ' : '') + (l.flips > 1 ? 'x' + l.flips : l.how === 'perfect' ? '' : 'Flip')); }
+        if (l.boost) { if (l.how === 'perfect') perfect += l.flips; SOUND.boost(l.flips); shout((l.how === 'perfect' ? 'Perfect ' : '') + (l.how === 'perfect' ? '' : 'Flip ') + (l.flips > 1 ? 'x' + l.flips : '')); }
       }
       if (b.pop) { SOUND.boing(4); puff(6 + b.pop * 10, 6 + b.pop * 5); W.thump(b.s, 6); b.pop = 0; }
       const f = b.air ? (b.rot + .4) / (PI * 2) | 0 : 0; if (f > flipped) SOUND.flip(f); flipped = f;
       if (b.done) { finish(); break; }
     }
-    if (b.skid) puff(2, 5); if (b.boost > 0 && !b.air) puff(2, 4, 1); $('tank').style.transform = `scaleX(${b.boost / COURSE.tank})`;
+    if (b.skid) puff(2, 5); if (b.boost > 0 && !b.air) puff(2, 4, 1); $('bar').classList.toggle('on', b.boost > .02); $('tank').style.transform = `scaleX(${b.boost / COURSE.tank})`;
     if (!learnt) { const m = R.road(b.s).m, far = b.s < 260; hint(!far ? '' : b.air ? (coach(b) ? 'Hold to land' : '') : m < -.12 ? 'Hold' : m > .1 || R.road(b.s + 6).m > .1 ? 'Let go' : ''); }
   } else if (state === 'end') { // roll out to the railing
     over += dt; const room = max(0, R.END - 9 - b.s); b.v = min(b.v, max(0, room * 1.5)); b.vs = b.v; b.s += b.v * dt; b.air = false; b.y += (R.road(b.s).y - b.y) * min(1, dt * 12);
@@ -103,9 +120,10 @@ function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view'
 /* ---------- the tuning panel ----------
    beside the game on a wide screen, where you can ride while you tweak. over it on a phone held upright, so the ride waits */
 const { KNOBS, PRESETS } = COURSE, same = (a, b) => Object.keys(KNOBS).every(k => a[k] === b[k]);
+const dials = by => Object.values(COURSE.knobs).join(by);
 function paused() { return !$('tune').hidden && innerWidth < 700; }
-function bestKey() { return 'best.' + R.day + (same(COURSE.knobs, PRESETS.Balanced) ? '' : '.' + Object.values(COURSE.knobs).join('.')); }
-let from = 'Balanced', rating = 0;
+function bestKey() { return 'best4.' + R.day + '.' + dials('.'); }
+let from = 'Default', rating = 0;
 function paint() {
   const k = COURSE.knobs, exact = Object.keys(PRESETS).find(n => same(PRESETS[n], k)); if (exact) from = exact;
   for (const el of $('presets').children) { el.setAttribute('aria-pressed', el.dataset.n === from); el.textContent = el.dataset.n + (el.dataset.n === from && !exact ? ' *' : ''); }
@@ -126,14 +144,16 @@ $('knobs').oninput = e => apply({ ...COURSE.knobs, [e.target.id.slice(2)]: +e.ta
 $('knobs').onchange = e => { if (matchMedia('(pointer: fine)').matches) e.target.blur(); }; // so the space bar goes back to riding
 const panel = open => { $('tune').hidden = !open; $('open').setAttribute('aria-expanded', open); document.body.classList.toggle('tuning', open); hold = false; size(); if (open) tell(); };
 $('open').onclick = e => { panel($('tune').hidden); e.currentTarget.blur(); }; $('done').onclick = e => { e.currentTarget.blur(); panel(false); };
-$('copy').onclick = async () => { const u = new URL(location.href.split('?')[0]); if (Q.get('day')) u.searchParams.set('day', Q.get('day')); u.searchParams.set('tune', Object.values(COURSE.knobs).join('-')); let ok = true; try { await navigator.clipboard.writeText(u.href); } catch (x) { ok = false; prompt('Copy this link', u.href); } if (ok) { $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy link'; }, 1400); } };
+async function copy(el, text, back) { let ok = true; try { await navigator.clipboard.writeText(text); } catch (x) { ok = false; prompt('Copy this', text); } if (ok) { el.textContent = 'Copied'; setTimeout(back, 1400); } }
+$('runs').onclick = () => copy($('runs'), 'Downhill runs\n' + runs().join('\n'), count);
+$('copy').onclick = () => { const u = new URL(location.href.split('?')[0]); if (Q.get('day')) u.searchParams.set('day', Q.get('day')); u.searchParams.set('tune', Object.values(COURSE.knobs).join('-')); copy($('copy'), u.href, () => { $('copy').textContent = 'Copy settings link'; }); };
 { /* a shared link wins, then whatever you left it on */
   let v = null; const link = (Q.get('tune') || '').split('-').map(Number), ids = Object.keys(KNOBS); if (link.length === ids.length && link.every(isFinite)) v = Object.fromEntries(ids.map((k, i) => [k, max(KNOBS[k][1], min(KNOBS[k][2], link[i]))]));
   else try { const o = JSON.parse(store('tune')); if (o && ids.every(k => isFinite(o.v[k]))) { v = o.v; if (PRESETS[o.from]) from = o.from; } } catch (x) {}
-  if (v && !same(v, PRESETS.Balanced)) { COURSE.tune(v); R.rate(); } paint(); }
+  if (v && !same(v, COURSE.knobs)) { COURSE.tune(v); R.rate(); } paint(); }
 { const d = new Date(2026, 11, 28 + R.day); $('day').textContent = daily ? d.toLocaleDateString('en', { month: 'long', day: 'numeric' }) : 'Practice'; }
 $('back').hidden = daily; $('back').onclick = () => { location.search = ''; };
 $('other').onclick = () => { location.search = (Q.has('tune') ? '?tune=' + Q.get('tune') + '&' : '?') + 'day=' + (1e5 + (Math.random() * 9e5 | 0)); };
-size(); reset(); if (Q.has('go')) go(); if (Q.has('film')) window.STEP = (dt, show, h) => { if (h !== undefined) hold = h; step(dt); draw(dt, show); }; else requestAnimationFrame(frame);
-if (Q.has('auto') || Q.has('s') || Q.has('film')) window.PEEK = () => ({ state, s: b.s, t: b.t, v: b.v, air: b.air, calls: G.info.render.calls, tris: G.info.render.triangles });
+count(); size(); reset(); if (Q.has('go')) go(); if (Q.has('film')) window.STEP = (dt, show, h) => { if (h !== undefined) hold = h; step(dt); draw(dt, show); }; else requestAnimationFrame(frame);
+if (Q.has('auto') || Q.has('s') || Q.has('film')) window.SPOT = () => { const p = W.bike.getWorldPosition(new T.Vector3()); p.y += 2; p.project(cam); const g = new T.Vector3(); W.blob.getWorldPosition(g); return [p.x, p.y, g.project(cam).y]; }, window.PEEK = () => ({ state, s: b.s, t: b.t, v: b.v, air: b.air, calls: G.info.render.calls, tris: G.info.render.triangles });
 })();

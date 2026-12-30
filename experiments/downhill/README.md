@@ -8,15 +8,18 @@ Third prototype, December 30, 2026. A new course every day, the same for everyon
 - **Hold** to go heavy and fast down a hill. **Let go** before the crest to spring off it.
 - **Spin** is your speed times how late you let go. Early keeps speed and turns slowly. Right at the crest costs speed and whips round.
 - **Hold in the air** stops the spin where it is and dives. Press when the wheels point at the road; the ring turns green.
-- **Landing.** Perfect fills 1.2 seconds of boost per flip, decent fills about half. A bit off lands on one wheel, wobbles and loses speed. Far off throws you over the bars and takes the boost with it. The front wheel forgives less than the back. Flat or uphill bounces.
-- **Boost** burns only on the road. It is worth most on a climb, and it can throw you past the next good landing.
+- **Landing.** Come down on both wheels and every flip pays boost, on any ground. Perfect on a downhill pays 2.4 seconds a flip, anything else about 1.1. A bit off lands on one wheel, wobbles and pays nothing. Far off throws you over the bars and takes the boost with it. The front wheel forgives less than the back. Flat or uphill costs speed and bounces.
+- **Boost** shows as an orange bar under the clock and burns by itself, only on the road.
+- **Uphill, let go.** Holding on a climb is slow going, so holding all the way never wins.
 - **Corners.** Hold to carve and gain a little, let go and you skid, or jump the whole thing.
 
-**Is it balanced?** Bots rode the first 180 daily courses and 60 practice ones, and all were rideable. On a sample of 8, the best run mixed no flip, one flip and two flips, and never flipping cost 2 to 4 seconds. Holding all the way takes about 47 seconds against about 27. Stars are set for each course from the bot's time: three at 1.22 times, two at 1.48 times.
+**Is it balanced?** By bots only, over 12 daily courses at the default feel: a great run is about 21 seconds, never flipping about 22, holding all the way about 33. On 3 of the 12, flipping does not pay. Stars are set for each course from the bot's time: three at 1.22 times, two at 1.48 times.
 
 **Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.
 
-**Tune.** The slider button opens eight knobs and five presets (Balanced, Easy, Rocket, Moon, Pro). 100 is always Balanced. Changes apply mid ride, stick on that device, and Copy link carries them to another one. A bot rides the course after each change and says what a great run is now, and whether flips still pay. The course never changes with the knobs, and best times are kept apart for each setting. The knobs are `KNOBS` and `PRESETS` in `ride.js`; to ship a new feel, change what 100 means in `tune()`.
+**Tune.** The slider button opens eight knobs and six presets. Default is the feel Terence picked on December 30; 100 is always Balanced. Changes apply mid ride, stick on that device, and Copy settings link carries them to another one. A bot rides the course after each change and says what a great run is now, and whether flips still pay. The course never changes with the knobs, and best times are kept apart for each setting. The knobs are `KNOBS` and `PRESETS` in `ride.js`; to ship a new feel, change the `Default` preset.
+
+**Recorded runs.** The last 60 runs are kept on the device, restarts included: every press, how each landing went, the course, the knobs and the screen. Nothing is sent anywhere. Copy my runs in the Tune panel copies them, and `node runs.js < pasted.txt` rides each one again exactly and sums them up. Bump `VERSION` in `ride.js` when the physics change.
 
 **Not here yet.** Your place among everyone who rode today. That needs a server, so nothing pretends to show it.
 

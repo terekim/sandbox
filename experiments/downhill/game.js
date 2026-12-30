@@ -4,7 +4,7 @@
 const CORNER = { up: 43, round: 34, wide: 21, lead: 10 }, SIDE = { up: 26, round: 64, wide: 25, lead: 13 }, HILL = { up: 31, round: 54, wide: 23, lead: 14 };
 /* Mix rides the hills from the side, where you can read the crest, and drops in behind you for the corners.
    a phone held upright is too narrow for a full side view, so there it only goes part of the way round */
-const VIEWS = [{ name: 'Mix' }, { name: '45°', ...CORNER }, { name: 'Side', ...SIDE }];
+const VIEWS = [{ name: 'Side', ...SIDE }, { name: '45°', ...CORNER }, { name: 'Mix' }], MIX = 2;
 (() => {
 const T = THREE, R = RIDE, W = WORLD, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), { min, max, exp, atan, hypot, PI } = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, AUTO = Q.has('auto'), cv = $('c');
@@ -14,7 +14,7 @@ function size() { G.setPixelRatio(ratio); G.setSize(innerWidth, innerHeight, fal
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('downhill2.' + k); localStorage.setItem('downhill2.' + k, v); } catch (e) {} };
 
 let b, state = 'title', hold = false, lean = 0, pitch = 0, squash = 0, tuck = 0, spin = 0, run = 0, kick = 0, over = 0, acc = 0, last = 0, slow = 0, learnt = !!store('best');
-let near = 1, view = +(Q.get('view') || store('cam') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
+let near = 1, view = +(Q.get('view') || store('angle') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
 const SIZE = 4;
 const bits = Array.from({ length: 60 }, () => ({ t: 1, p: new T.Vector3(), v: new T.Vector3() })); let bit = 0;
 const fmt = t => t.toFixed(1);
@@ -24,7 +24,7 @@ function reset() { b = R.start(); if (Q.has('s')) { b.s = +Q.get('s'); b.y = R.r
 function aim(k) {
   const tall = innerWidth < innerHeight, soft = f => k === 1 ? 1 : 1 - exp(-f * k);
   const corner = b.s < 20 || b.s > R.FINISH - 15 || R.TURNS.some(([a, l]) => b.s > a - 12 - b.vs * .55 && b.s < a + l + 4); near += ((corner ? 1 : 0) - near) * soft(corner ? 2.6 : 2);
-  const V = view ? VIEWS[view] : {}, H = tall ? HILL : SIDE; if (!view) for (const n in H) V[n] = H[n] + (CORNER[n] - H[n]) * near;
+  const V = view !== MIX ? VIEWS[view] : {}, H = tall ? HILL : SIDE; if (view === MIX) for (const n in H) V[n] = H[n] + (CORNER[n] - H[n]) * near;
   const r = R.road(b.s), high = max(0, b.y - r.y), v = min(60, hypot(b.vs, b.vy)), lead = V.lead, p = R.plan(b.s), q = R.plan(b.s + lead);
   turn += (R.plan(b.s + 5).a - turn) * soft(3.4); tip += (max(0, atan(R.road(b.s + 14).y / 28 - R.road(b.s - 14).y / 28) * -1) - tip) * soft(2.6); zoom += (1 + v / 60 * .28 + high * .02 - zoom) * soft(2.4);
   goal.set(p.x * .35 + q.x * .65, b.y * .6 + r.y * .15 + R.road(b.s + lead).y * .25 + 1, p.z * .35 + q.z * .65);
@@ -87,7 +87,7 @@ function draw(dt, show = true) {
   if (show) G.render(W.S, cam);
 }
 function frame(now) { const dt = min(.05, (now - last) / 1000 || .016); last = now; /* drop detail on a phone that cannot keep up */ slow = slow * .97 + dt * .03; if (state === 'ride' && b.t > 3 && slow > .024 && ratio > 1.25) { ratio = max(1.25, ratio - .35); slow = .016; size(); } step(dt); draw(dt); requestAnimationFrame(frame); }
-function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('cam', view); angle(); e.currentTarget.blur(); };
+function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('angle', view); angle(); e.currentTarget.blur(); };
 size(); reset(); if (Q.has('go')) go(); if (Q.has('film')) window.STEP = (dt, show, h) => { if (h !== undefined) hold = h; step(dt); draw(dt, show); }; else requestAnimationFrame(frame);
 if (Q.has('auto') || Q.has('s') || Q.has('film')) window.PEEK = () => ({ state, s: b.s, t: b.t, v: b.v, air: b.air, calls: G.info.render.calls, tris: G.info.render.triangles });
 })();

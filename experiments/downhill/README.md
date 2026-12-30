@@ -4,7 +4,7 @@ Second prototype, December 29, 2026. One fixed route, six hills, three sharp tur
 
 The first version sat behind the bike and rode realistically. Terence asked for a high angled view and absurd physics, so this one has both.
 
-**What it tests:** is it fun to fly off every hill, do the turns feel thrilling or unfair, and which camera is right? The white button switches between Mix, 45° and Side. Terence found Side best to play and 45° most immersive, so Mix rides the hills from the side and drops in behind for the corners. On an upright phone it only goes part of the way round, because a full side view shows too little road ahead.
+**What it tests:** is it fun to fly off every hill, do the turns feel thrilling or unfair, and which camera is right? Terence picked Side as the default (December 30), on a computer. The white button still switches to 45° or Mix, which is side on the hills and 45° on the corners. Side on an upright phone is untested and shows less road ahead.
 
 **How it rides.** Hold to go heavy and fast down a hill. Let go before the crest and it springs off the top. Thumb up in the air and it backflips; hold to swing upright and dive. Land clean on a downslope and every flip gives you speed. Land flat, uphill or on your head and it bounces.
 

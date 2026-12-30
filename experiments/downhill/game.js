@@ -1,9 +1,9 @@
 /* Downhill: thumb, camera, clock.
    Test switches: ?auto rides itself, ?go skips the title, ?s=440 starts that far along, ?day=12 rides that day's course, ?film waits for STEP(seconds), ?view=0 to 2 picks a camera. */
 /* cameras: degrees above the street, degrees round to its right, and how many metres fit across a phone */
-const CORNER = { up: 43, round: 34, wide: 21, lead: 10 }, SIDE = { up: 26, round: 64, wide: 25, lead: 13 }, HILL = { up: 31, round: 54, wide: 23, lead: 14 };
+const CORNER = { up: 43, round: 34, wide: 21, lead: 10 }, SIDE = { up: 26, round: 64, wide: 25, lead: 13 }, HILL = { up: 36, round: 30, wide: 26, lead: 28 }, BEND = { up: 42, round: 26, wide: 25, lead: 20 };
 /* Mix rides the hills from the side, where you can read the crest, and drops in behind you for the corners.
-   a phone held upright is too narrow for a full side view, so there it only goes part of the way round */
+   a phone held upright gets its own pair, HILL and BEND: further behind and looking further on, so the road runs up the tall screen and you see about as far ahead as someone playing sideways */
 const VIEWS = [{ name: 'Mix' }, { name: 'Side', ...SIDE }, { name: '45°', ...CORNER }], MIX = 0;
 (() => {
 const T = THREE, R = RIDE, W = WORLD, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), { min, max, exp, atan, hypot, PI } = Math;
@@ -41,7 +41,7 @@ function reset() { b = R.start(); if (Q.has('s')) { b.s = +Q.get('s'); b.y = R.r
 function aim(k) {
   const tall = wide < innerHeight, soft = f => k === 1 ? 1 : 1 - exp(-f * k);
   const corner = b.s < 20 || b.s > R.FINISH - 15 || R.TURNS.some(([a, l]) => b.s > a - 12 - b.vs * .55 && b.s < a + l + 4); near += ((corner ? 1 : 0) - near) * soft(corner ? 2.6 : 2);
-  const V = view !== MIX ? VIEWS[view] : {}, H = tall ? HILL : SIDE; if (view === MIX) for (const n in H) V[n] = H[n] + (CORNER[n] - H[n]) * near;
+  const V = view !== MIX ? VIEWS[view] : {}, H = tall ? HILL : SIDE; if (view === MIX) for (const n in H) V[n] = H[n] + ((tall ? BEND : CORNER)[n] - H[n]) * near;
   const r = R.road(b.s), high = max(0, b.y - r.y), v = min(60, hypot(b.vs, b.vy)), lead = V.lead, p = R.plan(b.s), q = R.plan(b.s + lead);
   turn += (R.plan(b.s + 5).a - turn) * soft(3.4); tip += (max(0, atan(R.road(b.s + 14).y / 28 - R.road(b.s - 14).y / 28) * -1) - tip) * soft(2.6); zoom += (1 + v / 60 * .28 + high * .02 - zoom) * soft(2.4);
   goal.set(p.x * .35 + q.x * .65, b.y * .6 + r.y * .15 + R.road(b.s + lead).y * .25 + 1, p.z * .35 + q.z * .65);

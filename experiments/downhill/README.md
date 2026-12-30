@@ -21,6 +21,8 @@ His next four runs went from 27.2 to 21.9 seconds, and the fastest skipped flipp
 
 His first six runs on a phone, all on one course: sideways took 23.0, 22.9 and 23.1 seconds without a crash, upright 26.5, 23.6 and 23.8 with one. In four of the six he kept holding up the last big climb and lost up to 1.5 seconds there, so holding on a climb now says Let go, on every run.
 
+**Upright and sideways are equals.** Terence plays one handed, so upright matters most. The old upright camera showed about 0.7 seconds of road ahead against 1.5 sideways, an unfair start in a daily race. The new one shows about 1.3. Check both whenever a camera changes.
+
 **Smooth on any screen.** Physics runs 120 times a second and the picture draws the bike in between those steps. A phone in power saver holds pages to about 30 frames a second; the game only lowers its detail between runs, and puts it back if that did not help. Recorded runs carry the frame rate and the worst frame.
 
 **Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.

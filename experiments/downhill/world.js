@@ -108,6 +108,22 @@ const legs = new T.Group(), kick = new T.Group(), rider = new T.Group(); body.ad
 rod([0, 0, 0], [0, .48, -.24], .17, RED, rider); part(new T.SphereGeometry(.17, 16, 12), RED, 0, .5, -.25, rider); part(new T.SphereGeometry(.17, 16, 12), SKIN, 0, .74, -.36, rider); const hat = part(new T.SphereGeometry(.2, 16, 10, 0, PI * 2, 0, PI / 2), mat('#ffffff', { roughness: .4 }), 0, .77, -.35, rider); hat.scale.z = 1.25;
 for (const k of [-1, 1]) { rod([k * .17, .46, -.24], [k * .24, .07, -.64], .05, SKIN, rider); rod([k * .1, .98, .2], [k * .13, .72, -.2], .075, DARK, legs); rod([k * .13, .72, -.2], [k * .1, .3, .02 - k * .1], .055, DARK, legs); rod([k * .1, 0, 0], [k * .2, -.72, .46], .07, DARK, kick); }
 
+/* ---------- ghosts of earlier runs ----------
+   the whole bike baked into one piece, riding or flying, so a ghost costs two draws: one to fill the depth, one to colour it see through without showing its insides */
+function bake(fly) {
+  legs.visible = !fly; kick.visible = fly; rider.rotation.x = fly ? -1.05 : -.5; rider.position.set(0, fly ? 1.48 : .98, fly ? .36 : .24); bike.updateMatrixWorld(true);
+  const back = body.matrixWorld.clone().invert(), out = []; body.traverse(o => { if (!o.isMesh) return; for (let q = o; q !== body; q = q.parent) if (!q.visible) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), p = g.applyMatrix4(back.clone().multiply(o.matrixWorld)).attributes.position; for (const v of p.array) out.push(v); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(out), 3)); return g;
+}
+const shapes = [bake(false), bake(true)], fill = new T.MeshBasicMaterial({ colorWrite: false });
+function ghost(color, opacity, text) {
+  const all = new T.Group(), turn = new T.Group(), inner = new T.Group(); turn.position.y = .8; inner.position.y = -.8; turn.add(inner); all.add(turn); all.rotation.order = 'YXZ';
+  const paint = new T.MeshBasicMaterial({ color, transparent: true, opacity }), poses = shapes.map(g => { const q = new T.Group(), a = new T.Mesh(g, fill), b = new T.Mesh(g, paint); a.renderOrder = 3; b.renderOrder = 4; a.frustumCulled = b.frustumCulled = false; q.add(a, b); inner.add(q); return q; });
+  fill.transparent = true; const c = document.createElement('canvas'); c.width = 256; c.height = 80; const x = c.getContext('2d'); x.font = '900 60px Onest, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.strokeText(text, 128, 42); x.fillStyle = color; x.fillText(text, 128, 42);
+  const m = new T.CanvasTexture(c); m.colorSpace = T.SRGBColorSpace; const tag = new T.Mesh(new T.PlaneGeometry(6.4, 2), new T.MeshBasicMaterial({ map: m, transparent: true, depthTest: false, toneMapped: false, fog: false })); tag.renderOrder = 6; S.add(all, tag);
+  return { all, turn, poses, tag, paint, opacity, free() { S.remove(all, tag); m.dispose(); tag.geometry.dispose(); tag.material.dispose(); paint.dispose(); } };
+}
+
 const dust = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ color: '#ffffff' }), 90); dust.frustumCulled = false; S.add(dust);
 const blob = new T.Mesh(new T.RingGeometry(.55, .75, 28), new T.MeshBasicMaterial({ color: '#e8452c', transparent: true, depthWrite: false })); blob.renderOrder = 2; S.add(blob);
 
@@ -119,5 +135,5 @@ function shake(dt) { for (const o of loose) {
   if (o.wait < 0 && !o.h && !o.v) continue; if (o.wait >= 0) { o.wait -= dt; if (o.wait < 0) { o.v = o.kick; o.w = o.tw; } else if (!o.h) continue; }
   o.v -= 38 * dt; o.h += o.v * dt; o.r += o.w * dt; if (o.h <= 0) { o.h = 0; o.v = o.v < -5 ? -o.v * .38 : 0; o.w *= -.5; if (!o.v) o.r = 0; }
   const q = o.q; M.compose(beside(q.s, q.off, q.up + o.h), face(q.s, q.flat).multiply(QQ.setFromEuler(E.set(o.r * .35, 0, o.r))), Z.set(...q.z)); o.mesh.setMatrixAt(o.i, M); o.mesh.instanceMatrix.needsUpdate = true; } }
-return { S, sun, SUN, sky, bike, flip, body, rider, legs, kick, wheels, dust, blob, beside, face, hole, thump, shake };
+return { S, sun, SUN, sky, bike, flip, body, rider, legs, kick, wheels, dust, blob, ghost, beside, face, hole, thump, shake };
 })();

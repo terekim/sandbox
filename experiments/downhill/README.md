@@ -25,6 +25,8 @@ His first six runs on a phone, all on one course: sideways took 23.0, 22.9 and 2
 
 **Smooth on any screen.** Physics runs 120 times a second and the picture draws the bike in between those steps. A phone in power saver holds pages to about 30 frames a second; the game only lowers its detail between runs, and puts it back if that did not help. Recorded runs carry the frame rate and the worst frame.
 
+**Ghosts.** Your best finished run on a course and your three latest others ride with you, replayed from their recorded presses, so they are exact. The best one is the darker blue and wears its time. At the bottom of each hill you see how far ahead of or behind it you are, and the end card says where the run places among your own. Only runs with the same knobs and physics version count. Ghosts on and off is in the Tune panel. The same replay is what other people's ghosts would use, and a run is tiny: his first six on a phone were 15 to 46 characters of presses each.
+
 **Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.
 
 **Tune.** The slider button opens eight knobs and six presets. Default is the feel Terence picked on December 30; 100 is always Balanced. Changes apply mid ride, stick on that device, and Copy settings link carries them to another one. A bot rides the course after each change and says what a great run is now, and whether flips still pay. The course never changes with the knobs, and best times are kept apart for each setting. The knobs are `KNOBS` and `PRESETS` in `ride.js`; to ship a new feel, change the `Default` preset.

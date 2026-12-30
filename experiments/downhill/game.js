@@ -22,7 +22,7 @@ const fmt = t => t.toFixed(1);
 /* ---------- the run recorder ----------
    every thumb press by physics step, so a run can be ridden again exactly by runs.js, and how each landing went. it stays on this device until Copy my runs */
 const KEEP = 60; let rec = null;
-const runs = () => { try { return JSON.parse(store('runs')) || []; } catch (e) { return []; } };
+const runs = () => { try { return JSON.parse(store('runs5')) || []; } catch (e) { return []; } };
 function record() { rec = AUTO || Q.has('s') ? null : { n: 0, was: false, at: 0, press: [], lands: [], dials: '', tuned: [] }; }
 function jot() {
   if (!rec) return; const d = dials('-'); if (d !== rec.dials) { rec.dials = d; rec.tuned.push(rec.n + '@' + d); }
@@ -30,7 +30,7 @@ function jot() {
 }
 function note(l) { if (rec && l && l.up > .2) rec.lands.push(l.how + ' ' + l.flips + ' ' + Math.round(l.e * 57.3) + ' ' + b.t.toFixed(1)); }
 function file(end) {
-  if (rec && rec.n > 120) store('runs', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys'), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
+  if (rec && rec.n > 120) store('runs5', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys'), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
   rec = null; count();
 }
 function count() { const n = runs().length; $('runs').textContent = n ? `Copy my runs (${n})` : 'No runs yet'; $('runs').disabled = !n; }
@@ -87,7 +87,7 @@ function step(dt) {
       const f = b.air ? (b.rot + .4) / (PI * 2) | 0 : 0; if (f > flipped) SOUND.flip(f); flipped = f;
       if (b.done) { finish(); break; }
     }
-    if (b.skid) puff(2, 5); if (b.boost > 0 && !b.air) puff(2, 4, 1); $('bar').classList.toggle('on', b.boost > .02); $('tank').style.transform = `scaleX(${b.boost / COURSE.tank})`;
+    if (b.skid) puff(2, 5); if (b.boost > 0 && !b.air) puff(2, 4, 1); $('bar').classList.toggle('on', b.boost > .02); $('tank').style.transform = `scaleX(${b.boost / COURSE.TANK})`;
     if (!learnt) { const m = R.road(b.s).m, far = b.s < 260; hint(!far ? '' : b.air ? (coach(b) ? 'Hold to land' : '') : m < -.12 ? 'Hold' : m > .1 || R.road(b.s + 6).m > .1 ? 'Let go' : ''); }
   } else if (state === 'end') { // roll out to the railing
     over += dt; const room = max(0, R.END - 9 - b.s); b.v = min(b.v, max(0, room * 1.5)); b.vs = b.v; b.s += b.v * dt; b.air = false; b.y += (R.road(b.s).y - b.y) * min(1, dt * 12);
@@ -122,7 +122,7 @@ function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view'
 const { KNOBS, PRESETS } = COURSE, same = (a, b) => Object.keys(KNOBS).every(k => a[k] === b[k]);
 const dials = by => Object.values(COURSE.knobs).join(by);
 function paused() { return !$('tune').hidden && innerWidth < 700; }
-function bestKey() { return 'best4.' + R.day + '.' + dials('.'); }
+function bestKey() { return 'best5.' + R.day + '.' + dials('.'); }
 let from = 'Default', rating = 0;
 function paint() {
   const k = COURSE.knobs, exact = Object.keys(PRESETS).find(n => same(PRESETS[n], k)); if (exact) from = exact;
@@ -130,7 +130,7 @@ function paint() {
   for (const id in KNOBS) { const el = $('k-' + id), [, lo, hi] = KNOBS[id]; el.value = k[id]; el.style.setProperty('--at', (k[id] - lo) / (hi - lo)); $('v-' + id).textContent = k[id]; }
 }
 function apply(v, slow) {
-  COURSE.tune(v); store('tune', JSON.stringify({ from, v: COURSE.knobs })); paint(); clearTimeout(rating); $('verdict').classList.add('wait');
+  COURSE.tune(v); store('tune5', JSON.stringify({ from, v: COURSE.knobs })); paint(); clearTimeout(rating); $('verdict').classList.add('wait');
   rating = setTimeout(() => { R.rate(); coach = R.rider(); tell(); }, slow ? 350 : 30);
 }
 function tell() {
@@ -149,7 +149,7 @@ $('runs').onclick = () => copy($('runs'), 'Downhill runs\n' + runs().join('\n'),
 $('copy').onclick = () => { const u = new URL(location.href.split('?')[0]); if (Q.get('day')) u.searchParams.set('day', Q.get('day')); u.searchParams.set('tune', Object.values(COURSE.knobs).join('-')); copy($('copy'), u.href, () => { $('copy').textContent = 'Copy settings link'; }); };
 { /* a shared link wins, then whatever you left it on */
   let v = null; const link = (Q.get('tune') || '').split('-').map(Number), ids = Object.keys(KNOBS); if (link.length === ids.length && link.every(isFinite)) v = Object.fromEntries(ids.map((k, i) => [k, max(KNOBS[k][1], min(KNOBS[k][2], link[i]))]));
-  else try { const o = JSON.parse(store('tune')); if (o && ids.every(k => isFinite(o.v[k]))) { v = o.v; if (PRESETS[o.from]) from = o.from; } } catch (x) {}
+  else try { const o = JSON.parse(store('tune5')); if (o && ids.every(k => isFinite(o.v[k]))) { v = o.v; if (PRESETS[o.from]) from = o.from; } } catch (x) {}
   if (v && !same(v, COURSE.knobs)) { COURSE.tune(v); R.rate(); } paint(); }
 { const d = new Date(2026, 11, 28 + R.day); $('day').textContent = daily ? d.toLocaleDateString('en', { month: 'long', day: 'numeric' }) : 'Practice'; }
 $('back').hidden = daily; $('back').onclick = () => { location.search = ''; };

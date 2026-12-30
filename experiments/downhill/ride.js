@@ -7,22 +7,23 @@ const { cos, sin, atan2, hypot, max, min, abs, exp, round, PI } = Math, TAU = PI
    every knob is a percentage, and 100 is Balanced. K holds what they work out to */
 const KNOBS = {
   top: ['Top speed', 60, 170], pull: ['Acceleration', 50, 170], jump: ['Jump height', 0, 220], hang: ['Hang time', 50, 220],
-  spin: ['Spin speed', 30, 200], boost: ['Boost from flips', 0, 250], help: ['Landing forgiveness', 50, 220], crash: ['Crash penalty', 0, 200]
+  spin: ['Spin speed', 30, 200], boost: ['Boost strength', 0, 250], help: ['Landing forgiveness', 50, 220], crash: ['Crash penalty', 0, 200]
 };
 const PRESETS = {
-  Default: { top: 145, pull: 120, jump: 125, hang: 100, spin: 80, boost: 200, help: 90, crash: 70 }, // Terence's, December 30
+  Default: { top: 145, pull: 120, jump: 125, hang: 100, spin: 80, boost: 100, help: 90, crash: 70 }, // Terence's, December 30, with the boost his own runs asked for
   Balanced: { top: 100, pull: 100, jump: 100, hang: 100, spin: 100, boost: 100, help: 100, crash: 100 },
-  Easy: { top: 85, pull: 90, jump: 90, hang: 125, spin: 85, boost: 130, help: 170, crash: 45 },
-  Rocket: { top: 145, pull: 110, jump: 125, hang: 100, spin: 140, boost: 200, help: 140, crash: 70 },
-  Moon: { top: 100, pull: 85, jump: 170, hang: 180, spin: 120, boost: 230, help: 170, crash: 80 },
-  Pro: { top: 115, pull: 110, jump: 105, hang: 100, spin: 125, boost: 140, help: 65, crash: 140 }
+  Easy: { top: 85, pull: 90, jump: 90, hang: 125, spin: 85, boost: 110, help: 170, crash: 45 },
+  Rocket: { top: 145, pull: 110, jump: 125, hang: 100, spin: 140, boost: 150, help: 140, crash: 70 },
+  Moon: { top: 100, pull: 85, jump: 170, hang: 180, spin: 120, boost: 110, help: 170, crash: 80 },
+  Pro: { top: 125, pull: 105, jump: 120, hang: 110, spin: 130, boost: 170, help: 65, crash: 140 }
 };
-const PEDAL = 10, BOUNCE = .42, PUSH = 34, MUD = .2; /* holding uphill is slow going, so holding all the way never wins */ let K, knobs;
+const PEDAL = 16, BOUNCE = .42, MUD = .2; /* holding uphill is slow going, so holding all the way never wins */ let K, knobs;
+const FULL = 1.8, HALF = 1.3, TANK = 4; // seconds of boost per flip, perfect or not. it burns only while your wheels are on the road
 function tune(v) {
   knobs = { ...PRESETS.Balanced, ...v }; const p = {}; for (const k in KNOBS) p[k] = knobs[k] / 100;
   K = {
     FLOAT: 22 / p.hang, DIVE: 46 * p.pull, DRAG: .0066 / p.top ** 2, SPRING: 12 * p.jump, LAUNCH: 27 * (.4 + .6 * p.jump), SPIN: p.spin, // gravity thumb up, thumb down. air drag. the kick off a crest and its cap
-    FULL: 1.2 * p.boost, HALF: .55 * p.boost, TANK: 3 * max(1, p.boost), // seconds of boost per flip. it burns only while your wheels are on the road
+    PUSH: 26 * p.boost, CAP: 45.5 * p.top, // how hard boost pushes, and the speed where it runs out of breath
     PERFECT: .2 * p.help, GOOD: .55 * p.help, FRONT: min(2.4, 1.05 * p.help), BACK: min(2.8, 1.4 * p.help), LEVEL: 2.4 * p.help, DOWN: 1.15 * p.crash // how far off upright you can land, in radians. the front wheel forgives less
   };
 }
@@ -83,7 +84,7 @@ function build(seed) {
       const r = road(b.s); if (b.y <= r.y) touch(b, r);
     } else {
       const g = hold ? K.DIVE : K.FLOAT, r = road(b.s), n = hypot(1, r.m); b.rel = hold ? 0 : b.rel + DT;
-      b.v += (-g * r.m / n - K.DRAG * b.v * b.v + max(0, PEDAL - b.v) * 2.6 - (hold && r.m > .05 ? MUD * b.v : 0) + (b.boost > 0 ? PUSH : 0)) * DT; b.boost = max(0, b.boost - DT);
+      b.v += (-g * r.m / n - K.DRAG * b.v * b.v + max(0, PEDAL - b.v) * 2.6 - (hold && r.m > .05 ? MUD * b.v : 0) + (b.boost > 0 ? K.PUSH * max(0, min(1, (K.CAP - b.v) / 15)) : 0)) * DT; b.boost = max(0, b.boost - DT);
       if (corner(b.s) && b.v > 18) { if (hold) b.v += 9 * DT; else { b.v -= b.v * .55 * DT; b.skid = true; } }
       b.v = max(b.v, 4); b.vs = b.v / n; b.vy = b.vs * r.m; b.s += b.vs * DT;
       if (r.c * b.vs * b.vs < -g) {
@@ -101,9 +102,9 @@ function build(seed) {
     if (tilt > (e < 0 ? K.FRONT : K.BACK)) { l.how = 'crash'; b.down = b.fall = K.DOWN; b.boost = 0; b.v = min(was * .55, 24); }
     else if (tilt > K.GOOD) { l.how = e < 0 ? 'front' : 'back'; b.v = max(along, was * .6, 6) * .7; }
     else if (!smooth) {
-      l.how = 'flat'; l.boost = flips * K.HALF; b.boost = min(K.TANK, b.boost + l.boost); b.flips += flips; b.v = max(along, was * .62, 6); // costs you speed, but a flip you land on your wheels always pays
-      if (hit > 15 && b.hops < 1) { b.hops++; b.vs = b.v / n; b.vy = b.vs * r.m + max(9, hit * BOUNCE); b.y += .02; b.up = b.rot = 0; b.spin *= .5; return; } // boing
-    } else { l.how = tilt < K.PERFECT ? 'perfect' : 'good'; l.boost = flips * (l.how === 'perfect' ? K.FULL : K.HALF); b.boost = min(K.TANK, b.boost + l.boost); b.v = was; b.flips += flips; }
+      l.how = 'flat'; l.boost = flips * HALF; b.boost = min(TANK, b.boost + l.boost); b.flips += flips; b.v = flips ? was : max(along, was * .62, 6); // a clean flip sticks and keeps its speed. without one, flat ground costs you and bounces
+      if (!flips && hit > 15 && b.hops < 1) { b.hops++; b.vs = b.v / n; b.vy = b.vs * r.m + max(9, hit * BOUNCE); b.y += .02; b.up = b.rot = 0; b.spin *= .5; return; } // boing
+    } else { l.how = tilt < K.PERFECT ? 'perfect' : 'good'; l.boost = flips * (l.how === 'perfect' ? FULL : HALF); b.boost = min(TANK, b.boost + l.boost); b.v = was; b.flips += flips; }
     b.air = false; b.up = b.rot = b.hops = 0; b.rel = 9;
   }
   /* a good rider, for ?auto, the first run's hints and setting the stars. at each jump it tries every moment to press and keeps the best */
@@ -113,30 +114,46 @@ function build(seed) {
       if (b.down > 0) return false; if (!b.air) { was = false; return road(b.s).m < -.05 || corner(b.s) && road(b.s).m < .1; }
       if (!was || b.t > look) {
         was = true; look = b.t + .25; let best = -1e9;
-        for (let w = 0; w < 2.8; w += .05) { const c = { ...b }; let t = 0, first = true, late = false; for (; t < 4.6 && !c.done; t += DT) { tick(c, c.air ? !first || t >= w : road(c.s).m < -.05); if (c.land && !c.air) { if (first && t < w) late = true; first = false; } } const sc = c.s + c.vs * 1.1 + c.boost * 20 - (c.down > 0 ? 40 : 0) - t * 50; if (sc > best) { best = sc; press = b.t + w; } if (late) break; /* already down by then, so waiting longer changes nothing */ }
+        for (let w = 0; w < 2.8; w += .05) { const c = { ...b }; let t = 0, first = true, late = false; for (; t < 4.6 && !c.done; t += DT) { tick(c, c.air ? !first || t >= w : road(c.s).m < -.05); if (c.land && !c.air) { if (first && t < w) late = true; first = false; } } const sc = c.s + c.vs * 1.1 + c.boost * 15 - (c.down > 0 ? 40 : 0) - t * 40; if (sc > best) { best = sc; press = b.t + w; } if (late) break; /* already down by then, so waiting longer changes nothing */ }
         press += lag * (sin(b.s * 91.7) * .5 + .5);
       }
       return b.t >= press;
     };
   }
+  /* the best whole run anyone could ride here, by trying every moment to press on every jump and keeping the most promising few. plain = no flips allowed */
+  function solve(plain) {
+    const roll = b => { while (!b.done && b.t < 60 && !b.air) tick(b, b.down <= 0 && (road(b.s).m < -.05 || corner(b.s) && road(b.s).m < .1)); return b; };
+    let few = [{ ...roll(start()), n: 0 }], best = null;
+    for (let k = 0; k < 120 && few.length; k++) {
+      const next = [];
+      for (const from of few) for (let w = 0; w < 3.2; w += .12) {
+        const c = { ...from }; let t = 0, l = null; while (c.air && !c.done && t < 7) { tick(c, t >= w); t += DT; if (c.land) l = c.land; } const early = t < w;
+        if (!(l && (l.how === 'crash' || plain && l.flips))) { roll(c); if (c.done) { if (!best || c.t < best.t) best = c; } else if (c.air) { c.rank = c.t - c.s / 36 - hypot(c.vs, c.vy) * .022 - c.boost * .35; next.push(c); } }
+        if (early) break;
+      }
+      next.sort((a, b) => a.rank - b.rank); const seen = new Set(); few = [];
+      for (const c of next) { const key = [c.s / 6 | 0, c.vs / 4 | 0, c.boost * 2 | 0].join(); if (!seen.has(key)) { seen.add(key); few.push(c); if (few.length > 6) break; } }
+    }
+    return best || { t: 60, flips: 0 };
+  }
   function race(pick) { const b = start(), log = []; while (!b.done && b.t < 90) { tick(b, pick(b)); if (b.land) log.push(b.land); } return { t: b.t, flips: b.flips, log }; }
   const upright = b => { const e = b.rot - round(b.rot / TAU) * TAU; return abs(e) < K.GOOD; };
-  return { upright, HILLS, TURNS, FINISH, END, DT, STEP, N, PX, PZ, PA, road, plan, corner, fits, start, tick, rider, race };
+  return { upright, HILLS, TURNS, FINISH, END, DT, STEP, N, PX, PZ, PA, road, plan, corner, fits, start, tick, rider, race, solve };
 }
-/* walk on from the day's number until a course fits together and rides well. always judged on Balanced, so the knobs never change the course */
+/* walk on from the day's number until a course fits together and flipping is worth it there. always judged on Default, so the knobs never change the course */
 function make(day) {
-  const mine = knobs; tune(PRESETS.Balanced); let R;
-  for (let i = 0; i < 400 && !R; i++) { const c = build(day * 1009 + i); if (!c.fits()) continue; const best = c.race(c.rider()), nice = best.log.filter(l => l.how === 'perfect' || l.how === 'good').length; if (best.t <= 34 && nice >= 4) R = c; }
+  const mine = knobs; tune(PRESETS.Default); let R;
+  for (let i = 0; i < 400 && !R; i++) { const c = build(day * 1009 + i); if (!c.fits()) continue; const best = c.solve(); if (best.t > 30 || best.flips < 4 || c.solve(true).t - best.t < .8) continue; R = c; R.tries = i; }
   tune(mine); R.rate = () => rate(R); rate(R); return R;
 }
-/* what a good rider does here with these knobs, with and without flips. sets the stars */
+/* what a great run is here with these knobs, with and without flips. sets the stars */
 function rate(R) {
-  const best = R.race(R.rider()), plain = R.race(b => b.air || R.road(b.s).m < -.05); R.par = min(best.t, plain.t); R.flips = best.flips; R.plain = plain.t; R.good = best.t;
-  R.STARS = [0, Math.ceil(R.par * 1.48), Math.ceil(R.par * 1.22)]; R.stars = t => t <= R.STARS[2] ? 3 : t <= R.STARS[1] ? 2 : 1;
+  const best = R.solve(), plain = R.solve(true); R.par = min(best.t, plain.t); R.flips = best.flips; R.plain = plain.t; R.good = best.t;
+  R.STARS = [0, Math.ceil(R.par * 1.48), Math.ceil(R.par * 1.28)]; R.stars = t => t <= R.STARS[2] ? 3 : t <= R.STARS[1] ? 2 : 1;
 }
 /* the day where you are, counted from the first course */
 const today = (d = new Date()) => round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 29)) / 864e5) + 1;
-return { VERSION: 4, /* bump when the physics change, so old recorded runs are read with the right rules */ make, today, tune, KNOBS, PRESETS, get knobs() { return knobs; }, get tank() { return K.TANK; } };
+return { VERSION: 5, /* bump when the physics change, so old recorded runs are read with the right rules */ make, today, tune, KNOBS, PRESETS, get knobs() { return knobs; }, TANK };
 })();
 if (typeof module !== 'undefined') module.exports = COURSE;
 else { // ?day=12 is the twelfth daily course. numbers from 100000 up are practice

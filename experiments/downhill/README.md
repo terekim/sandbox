@@ -8,12 +8,14 @@ Third prototype, December 30, 2026. A new course every day, the same for everyon
 - **Hold** to go heavy and fast down a hill. **Let go** before the crest to spring off it.
 - **Spin** is your speed times how late you let go. Early keeps speed and turns slowly. Right at the crest costs speed and whips round.
 - **Hold in the air** stops the spin where it is and dives. Press when the wheels point at the road; the ring turns green.
-- **Landing.** Come down on both wheels and every flip pays boost, on any ground. Perfect on a downhill pays 2.4 seconds a flip, anything else about 1.1. A bit off lands on one wheel, wobbles and pays nothing. Far off throws you over the bars and takes the boost with it. The front wheel forgives less than the back. Flat or uphill costs speed and bounces.
-- **Boost** shows as an orange bar under the clock and burns by itself, only on the road.
+- **Landing.** Come down on both wheels after a flip and the bike sticks, keeps its speed and gets boost, on any ground. 1.3 seconds a flip, 1.8 for a perfect one on a downhill. Without a flip, flat ground costs speed and bounces. A bit off lands on one wheel, wobbles and pays nothing. Far off throws you over the bars and takes the boost with it. The front wheel forgives less than the back.
+- **Boost** shows as an orange bar under the clock and burns by itself, only on the road. It pushes hard when you are slow and runs out of breath near top speed.
 - **Uphill, let go.** Holding on a climb is slow going, so holding all the way never wins.
 - **Corners.** Hold to carve and gain a little, let go and you skid, or jump the whole thing.
 
-**Is it balanced?** By bots only, over 12 daily courses at the default feel: a great run is about 21 seconds, never flipping about 22, holding all the way about 33. On 3 of the 12, flipping does not pay. Stars are set for each course from the bot's time: three at 1.22 times, two at 1.48 times.
+**Is it balanced?** `solve` in `ride.js` looks for the best whole run on a course, with and without flips. A course only becomes a daily one if flipping saves at least 0.8 seconds there; over 179 of them it saves 1.7 on average, with one or two flips on most jumps. A great run is about 19 seconds, holding all the way about 28. Three stars at 1.28 times a great run, two at 1.48 times.
+
+**What real runs changed.** Terence's first eight recorded runs, December 30: one second of boost took him from about 40 to 75 metres a second, then 5 seconds in the air, over 100 metres up, past a quarter of the course. The boost knob only changed how long it lasted, never how hard it pushed. Now the knob is the push, and jumps top out around 3.7 seconds and 53 metres up.
 
 **Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.
 

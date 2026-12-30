@@ -16,6 +16,8 @@ Third prototype, December 30, 2026. A new course every day, the same for everyon
 
 **Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.
 
+**Tune.** The slider button opens eight knobs and five presets (Balanced, Easy, Rocket, Moon, Pro). 100 is always Balanced. Changes apply mid ride, stick on that device, and Copy link carries them to another one. A bot rides the course after each change and says what a great run is now, and whether flips still pay. The course never changes with the knobs, and best times are kept apart for each setting. The knobs are `KNOBS` and `PRESETS` in `ride.js`; to ship a new feel, change what 100 means in `tune()`.
+
 **Not here yet.** Your place among everyone who rode today. That needs a server, so nothing pretends to show it.
 
 **Stand ins.** The city, bike and rider are gray blocks until a look is picked.
@@ -30,4 +32,4 @@ Third prototype, December 30, 2026. A new course every day, the same for everyon
 
 ## Test switches
 
-`?day=12` rides the twelfth daily course, `?auto` rides itself, `?go` skips the title, `?s=440` starts that far along, `?film` waits for `STEP(seconds)`, `?view=0` to `2` picks a camera.
+`?day=12` rides the twelfth daily course, `?auto` rides itself, `?go` skips the title, `?s=440` starts that far along, `?film` waits for `STEP(seconds)`, `?view=0` to `2` picks a camera, `?tune=` takes the eight knobs in order.

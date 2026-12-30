@@ -1,10 +1,10 @@
 /* Downhill: thumb, camera, clock.
-   Test switches: ?auto rides itself, ?auto=show does it with flips, ?go skips the title, ?s=440 starts that far along, ?film waits for STEP(seconds), ?view=0 to 2 picks a camera. */
+   Test switches: ?auto rides itself, ?go skips the title, ?s=440 starts that far along, ?day=12 rides that day's course, ?film waits for STEP(seconds), ?view=0 to 2 picks a camera. */
 /* cameras: degrees above the street, degrees round to its right, and how many metres fit across a phone */
 const CORNER = { up: 43, round: 34, wide: 21, lead: 10 }, SIDE = { up: 26, round: 64, wide: 25, lead: 13 }, HILL = { up: 31, round: 54, wide: 23, lead: 14 };
 /* Mix rides the hills from the side, where you can read the crest, and drops in behind you for the corners.
    a phone held upright is too narrow for a full side view, so there it only goes part of the way round */
-const VIEWS = [{ name: 'Side', ...SIDE }, { name: '45°', ...CORNER }, { name: 'Mix' }], MIX = 2;
+const VIEWS = [{ name: 'Mix' }, { name: 'Side', ...SIDE }, { name: '45°', ...CORNER }], MIX = 0;
 (() => {
 const T = THREE, R = RIDE, W = WORLD, $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), { min, max, exp, atan, hypot, PI } = Math;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, AUTO = Q.has('auto'), cv = $('c');
@@ -13,12 +13,13 @@ const cam = new T.PerspectiveCamera(24, 1, 8, 4200); let ratio = min(devicePixel
 function size() { G.setPixelRatio(ratio); G.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; } addEventListener('resize', size); size();
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem('downhill2.' + k); localStorage.setItem('downhill2.' + k, v); } catch (e) {} };
 
-let b, state = 'title', hold = false, lean = 0, pitch = 0, squash = 0, tuck = 0, spin = 0, run = 0, kick = 0, over = 0, acc = 0, last = 0, slow = 0, learnt = !!store('best');
-let near = 1, view = +(Q.get('view') || store('angle') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
+let b, state = 'title', hold = false, lean = 0, pitch = 0, squash = 0, tuck = 0, spin = 0, run = 0, kick = 0, over = 0, acc = 0, last = 0, slow = 0, learnt = !!store('learnt'), wob = 0, perfect = 0, coach = R.rider();
+const daily = R.day < 1e5, BEST = 'best.' + R.day, ORANGE = new T.Color('#ff7a2f'), WHITE = new T.Color('#ffffff');
+let near = 1, view = +(Q.get('view') || store('lens') || 0) % 3, turn = 0, tip = 0, zoom = 1, flipped = 0, float = 0; const eye = new T.Vector3(), look = new T.Vector3(), goal = new T.Vector3();
 const SIZE = 4;
-const bits = Array.from({ length: 60 }, () => ({ t: 1, p: new T.Vector3(), v: new T.Vector3() })); let bit = 0;
+const bits = Array.from({ length: 90 }, () => ({ t: 1, hot: false, p: new T.Vector3(), v: new T.Vector3() })); let bit = 0;
 const fmt = t => t.toFixed(1);
-function reset() { b = R.start(); if (Q.has('s')) { b.s = +Q.get('s'); b.y = R.road(b.s).y; b.v = +Q.get('v') || 24; } lean = squash = tuck = run = kick = over = acc = flipped = float = 0; pitch = atan(R.road(b.s).m); aim(1); }
+function reset() { b = R.start(); if (Q.has('s')) { b.s = +Q.get('s'); b.y = R.road(b.s).y; b.v = +Q.get('v') || 24; } lean = squash = tuck = run = kick = over = acc = flipped = float = wob = perfect = 0; coach = R.rider(); pitch = atan(R.road(b.s).m); aim(1); }
 /* a long lens, high up and off to the right, that swings round the corner behind you.
    it looks down harder on a drop, or the hill would hide itself */
 function aim(k) {
@@ -33,8 +34,8 @@ function aim(k) {
   eye.set(look.x - sn * back + cs * right, look.y + Math.sin(a) * d, look.z + cs * back + sn * right);
 }
 function go() { reset(); state = 'ride'; $('title').classList.add('off'); $('end').classList.add('off'); $('hud').classList.remove('off'); hint(''); }
-function puff(n, power) { for (let i = 0; i < n; i++) { const d = bits[bit = (bit + 1) % 60]; d.t = 0; d.p.copy(W.beside(b.s, (Math.random() - .5) * .8, .1)); d.v.set((Math.random() - .5) * power, Math.random() * power * .5, (Math.random() - .5) * power); } }
-let think = 0, said = ''; function hint(t) { if (t !== said) { said = t; $('hint').textContent = t; $('hint').classList.toggle('show', !!t); } }
+function puff(n, power, hot) { for (let i = 0; i < n; i++) { const d = bits[bit = (bit + 1) % 90]; d.t = 0; d.hot = !!hot; d.p.copy(W.beside(b.s, (Math.random() - .5) * .8, .1)); d.v.set((Math.random() - .5) * power, Math.random() * power * .5, (Math.random() - .5) * power); } }
+let clock = 0, said = ''; function hint(t) { if (t !== said) { said = t; $('hint').textContent = t; $('hint').classList.toggle('show', !!t); } }
 
 function press(e) { if (e && e.target.closest && e.target.closest('button')) return; SOUND.wake(); if (state === 'title') go(); else if (state === 'end' && over > .7) { go(); } hold = true; }
 const lift = () => { hold = false; };
@@ -45,24 +46,31 @@ $('again').onclick = $('retry').onclick = e => { SOUND.wake(); e.currentTarget.b
 const mute = () => { $('mute').classList.toggle('no', !SOUND.on); $('mute').setAttribute('aria-pressed', !SOUND.on); }; $('mute').onclick = e => { SOUND.toggle(); mute(); e.currentTarget.blur(); }; mute();
 
 function finish() {
-  state = 'end'; over = 0; const n = R.stars(b.t), best = +store('best') || 1e9, fresh = b.t < best - .04; if (fresh) store('best', b.t); learnt = true; hint('');
+  state = 'end'; over = 0; $('shout').classList.remove('go'); const n = R.stars(b.t), best = +store(BEST) || 1e9, fresh = b.t < best - .04; if (fresh) store(BEST, b.t); learnt = true; store('learnt', 1); hint('');
   $('final').textContent = fmt(b.t); [...$('stars').children].forEach((s, i) => { s.classList.toggle('on', i < n); }); $('stars').setAttribute('aria-label', n + ' of 3 stars');
-  $('note').textContent = (fresh ? (best < 1e9 ? 'Your best yet' : '') : 'Best ' + fmt(best)); $('next').textContent = n < 3 ? `${n + 1} stars at ${fmt(R.STARS[n])}` : ''; $('end').classList.remove('off'); $('hud').classList.add('off'); SOUND.end(n);
+  $('tricks').textContent = b.flips ? `${b.flips} flip${b.flips > 1 ? 's' : ''}, ${perfect} perfect` : ''; $('note').textContent = (fresh ? (best < 1e9 ? 'Your best yet' : '') : 'Best ' + fmt(best)); $('next').textContent = n < 3 ? `${n + 1} stars at ${fmt(R.STARS[n])}` : ''; $('end').classList.remove('off'); $('hud').classList.add('off'); SOUND.end(n);
 }
 function shout(t) { $('shout').textContent = t; $('shout').classList.remove('go'); void $('shout').offsetWidth; $('shout').classList.add('go'); }
 
 function step(dt) {
-  if (AUTO && state === 'ride') { if (++think % 4 === 0 || !b.air) hold = R.pilot(b, Q.get('auto') === 'show'); }
+  if (AUTO && state === 'ride') hold = coach(b);
   if (state === 'ride') {
     acc += dt;
     while (acc >= R.DT) {
       acc -= R.DT; R.tick(b, hold);
-      if (b.land && b.land.up > .2) { const l = b.land; squash = min(1, .35 + l.hit * .025); run = l.clean ? run + 1 : 0; if (l.clean) kick = 1; puff(l.clean ? 22 : 12, l.clean ? 11 : 8); W.thump(b.s, min(17, 5 + l.hit * .28 + l.up * 2.5)); if (b.air) SOUND.boing(l.hit); else SOUND.land(l.clean, l.hit, run - 1); if (l.clean && l.flips) shout(l.flips > 1 ? l.flips + ' flips' : 'Flip'); }
-      if (b.pop) { b.pop = false; SOUND.boing(4); puff(10, 8); W.thump(b.s, 6); }
+      const l = b.land; if (l && l.up > .2) {
+        squash = min(1, .35 + l.hit * .025); W.thump(b.s, min(17, 5 + l.hit * .28 + l.up * 2.5)); const ok = l.how === 'perfect' || l.how === 'good'; run = ok ? run + 1 : 0; puff(ok ? 22 : 14, ok ? 11 : 9);
+        if (l.how === 'crash') { SOUND.crash(); shout('Ouch'); W.thump(b.s, 15); }
+        else if (l.how === 'front' || l.how === 'back') { wob = 1; SOUND.wobble(); shout(l.how === 'front' ? 'Front wheel' : 'Back wheel'); }
+        else if (b.air) SOUND.boing(l.hit); else SOUND.land(ok, l.hit, run - 1);
+        if (ok && l.flips) { if (l.how === 'perfect') perfect += l.flips; SOUND.boost(l.flips); shout((l.how === 'perfect' ? 'Perfect ' : '') + (l.flips > 1 ? 'x' + l.flips : l.how === 'perfect' ? '' : 'Flip')); }
+      }
+      if (b.pop) { SOUND.boing(4); puff(6 + b.pop * 10, 6 + b.pop * 5); W.thump(b.s, 6); b.pop = 0; }
       const f = b.air ? (b.rot + .4) / (PI * 2) | 0 : 0; if (f > flipped) SOUND.flip(f); flipped = f;
       if (b.done) { finish(); break; }
     }
-    if (!learnt) { const m = R.road(b.s).m, far = b.s < 260; hint(!far ? '' : b.air ? (++think % 6 ? said : R.pilot(b, true) ? 'Hold to land' : '') : m < -.12 ? 'Hold' : m > .1 || R.road(b.s + 6).m > .1 ? 'Let go' : ''); }
+    if (b.skid) puff(2, 5); if (b.boost > 0 && !b.air) puff(2, 4, 1); $('tank').style.transform = `scaleX(${b.boost / 3})`;
+    if (!learnt) { const m = R.road(b.s).m, far = b.s < 260; hint(!far ? '' : b.air ? (coach(b) ? 'Hold to land' : '') : m < -.12 ? 'Hold' : m > .1 || R.road(b.s + 6).m > .1 ? 'Let go' : ''); }
   } else if (state === 'end') { // roll out to the railing
     over += dt; const room = max(0, R.END - 9 - b.s); b.v = min(b.v, max(0, room * 1.5)); b.vs = b.v; b.s += b.v * dt; b.air = false; b.y += (R.road(b.s).y - b.y) * min(1, dt * 12);
   }
@@ -74,20 +82,26 @@ function draw(dt, show = true) {
   const p = R.plan(b.s), r = R.road(b.s), ease = k => 1 - exp(-k * dt), bend = (R.plan(b.s + 2).a - R.plan(b.s - 1).a) / 3, v = b.air ? b.vs : b.v;
   lean += (max(-.7, min(.7, bend * v * .16)) - lean) * ease(9); pitch += ((b.air ? max(-.8, min(.7, atan(b.vy / b.vs) * .8)) : atan(r.m)) - pitch) * ease(b.air ? 6 : 24); tuck += ((hold && state === 'ride' ? 1 : 0) - tuck) * ease(14); squash *= exp(-7 * dt); kick *= exp(-4 * dt); float += ((b.air && !hold && b.up > .35 ? 1 : 0) - float) * ease(9);
   const rubber = squash * Math.cos((1 - squash) * 7), long = b.air ? min(.22, Math.abs(b.vy) * .006) : 0;
-  W.bike.position.set(p.x, b.y, p.z); W.bike.rotation.set(pitch, -p.a, 0, 'YXZ'); W.bike.scale.set(SIZE * (1 + rubber * .28 - long * .4), SIZE * (1 - rubber * .5), SIZE * (1 + rubber * .22 + long)); W.flip.rotation.set(b.rot, 0, -lean);
+  W.bike.position.set(p.x, b.y, p.z); W.bike.rotation.set(pitch, -p.a, 0, 'YXZ'); W.bike.scale.set(SIZE * (1 + rubber * .28 - long * .4), SIZE * (1 - rubber * .5), SIZE * (1 + rubber * .22 + long)); wob *= exp(-2.6 * dt); clock += dt;
+  /* over the bars: one long cartwheel, then back on */
+  const fall = b.down > 0 ? 1 - b.down / 1.15 : 0, tumble = b.down > 0 ? (1 - (1 - fall) ** 2) : 0; if (b.down > 0) W.bike.position.y += Math.sin(fall * PI) * 3;
+  W.flip.rotation.set(b.rot - tumble * PI * 4, b.down > 0 ? Math.sin(fall * PI) * 1.6 : 0, -lean + Math.sin(clock * 24) * wob * .4);
   /* thumb up in the air and the rider lets go of everything but the handlebars */
   const fly = float > .5; W.legs.visible = !fly; W.kick.visible = fly; W.rider.rotation.x = -.62 * tuck - 1.05 * float; W.rider.position.set(0, .98 + float * .5, .24 + float * .12); spin -= v * dt / 1.4; for (const w of W.wheels) w.rotation.x = spin;
   /* a ring on the road under a jump, so you can read where you will land */
-  const high = b.y - r.y; W.blob.visible = b.air && high > .5; W.blob.position.set(p.x, r.y + .4, p.z); W.blob.quaternion.copy(W.face(b.s)).multiply(q4.setFromAxisAngle(s3.set(1, 0, 0), -PI / 2)); W.blob.scale.setScalar(3.6 + high * .06); W.blob.material.opacity = min(.9, high * .4);
-  bits.forEach((d, i) => { d.t += dt * 1.9; d.v.y -= 16 * dt; d.p.addScaledVector(d.v, dt); const k = d.t < 1 ? .5 * (1 - d.t) : 0; W.dust.setMatrixAt(i, m4.makeScale(k, k, k).setPosition(d.p)); }); W.dust.instanceMatrix.needsUpdate = true;
+  const high = b.y - r.y; W.blob.visible = b.air && high > .5; W.blob.position.set(p.x, r.y + .4, p.z); W.blob.quaternion.copy(W.face(b.s)).multiply(q4.setFromAxisAngle(s3.set(1, 0, 0), -PI / 2)); W.blob.scale.setScalar(3.6 + high * .06); W.blob.material.color.set(R.upright(b) ? '#12a566' : '#e8452c'); W.blob.material.opacity = min(.9, high * .4);
+  bits.forEach((d, i) => { d.t += dt * 1.9; d.v.y -= 16 * dt; d.p.addScaledVector(d.v, dt); const k = d.t < 1 ? .5 * (1 - d.t) : 0; W.dust.setMatrixAt(i, m4.makeScale(k, k, k).setPosition(d.p)); W.dust.setColorAt(i, d.hot ? ORANGE : WHITE); }); W.dust.instanceColor.needsUpdate = true; W.dust.instanceMatrix.needsUpdate = true;
   W.shake(dt); aim(dt); cam.position.copy(eye); if (!calm) cam.position.y -= rubber * .5; cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  s3.set(p.x, b.y + 3, p.z).applyMatrix4(m4.copy(cam.matrixWorld).invert()); Object.assign(W.hole.value, { x: s3.x, y: s3.y, z: -s3.z, w: Math.tan(PI / 15) * .52 });
+  s3.set(p.x, b.y + 3, p.z).applyMatrix4(m4.copy(cam.matrixWorld).invert()); Object.assign(W.hole.value, { x: s3.x, y: s3.y, z: -s3.z, w: state === 'end' ? 0 : Math.tan(PI / 15) * .52 });
   W.sky.position.copy(eye); W.sun.target.position.copy(look).setY(r.y); W.sun.position.copy(W.sun.target.position).addScaledVector(W.SUN, 210);
   if (state === 'ride') { const t = fmt(b.t); if ($('time').textContent !== t) $('time').textContent = t; }
   if (show) G.render(W.S, cam);
 }
 function frame(now) { const dt = min(.05, (now - last) / 1000 || .016); last = now; /* drop detail on a phone that cannot keep up */ slow = slow * .97 + dt * .03; if (state === 'ride' && b.t > 3 && slow > .024 && ratio > 1.25) { ratio = max(1.25, ratio - .35); slow = .016; size(); } step(dt); draw(dt); requestAnimationFrame(frame); }
-function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('angle', view); angle(); e.currentTarget.blur(); };
+function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view').onclick = e => { view = (view + 1) % 3; store('lens', view); angle(); e.currentTarget.blur(); };
+{ const d = new Date(2026, 11, 28 + R.day); $('day').textContent = daily ? d.toLocaleDateString('en', { month: 'long', day: 'numeric' }) : 'Practice'; }
+$('back').hidden = daily; $('back').onclick = () => { location.search = ''; };
+$('other').onclick = () => { location.search = '?day=' + (1e5 + (Math.random() * 9e5 | 0)); };
 size(); reset(); if (Q.has('go')) go(); if (Q.has('film')) window.STEP = (dt, show, h) => { if (h !== undefined) hold = h; step(dt); draw(dt, show); }; else requestAnimationFrame(frame);
 if (Q.has('auto') || Q.has('s') || Q.has('film')) window.PEEK = () => ({ state, s: b.s, t: b.t, v: b.v, air: b.air, calls: G.info.render.calls, tris: G.info.render.triangles });
 })();

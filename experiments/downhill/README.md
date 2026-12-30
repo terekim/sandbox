@@ -1,22 +1,28 @@
 # Downhill
 
-Second prototype, December 29, 2026. One fixed route, six hills, three sharp turns the bike takes by itself. The brief is in [ideas/casual-games.md](../../ideas/casual-games.md).
+Third prototype, December 30, 2026. A new course every day, the same for everyone who rides on that date: six hills and three corners. The brief is in [ideas/casual-games.md](../../ideas/casual-games.md).
 
-The first version sat behind the bike and rode realistically. Terence asked for a high angled view and absurd physics, so this one has both.
+**What it tests:** are there real choices on each hill, and would you come back tomorrow?
 
-**What it tests:** is it fun to fly off every hill, do the turns feel thrilling or unfair, and which camera is right? Terence picked Side as the default (December 30), on a computer. The white button still switches to 45° or Mix, which is side on the hills and 45° on the corners. Side on an upright phone is untested and shows less road ahead.
+**How it rides**
+- **Hold** to go heavy and fast down a hill. **Let go** before the crest to spring off it.
+- **Spin** is your speed times how late you let go. Early keeps speed and turns slowly. Right at the crest costs speed and whips round.
+- **Hold in the air** stops the spin where it is and dives. Press when the wheels point at the road; the ring turns green.
+- **Landing.** Perfect fills 1.2 seconds of boost per flip, decent fills about half. A bit off lands on one wheel, wobbles and loses speed. Far off throws you over the bars and takes the boost with it. The front wheel forgives less than the back. Flat or uphill bounces.
+- **Boost** burns only on the road. It is worth most on a climb, and it can throw you past the next good landing.
+- **Corners.** Hold to carve and gain a little, let go and you skid, or jump the whole thing.
 
-**How it rides.** Hold to go heavy and fast down a hill. Let go before the crest and it springs off the top. Thumb up in the air and it backflips; hold to swing upright and dive. Land clean on a downslope and every flip gives you speed. Land flat, uphill or on your head and it bounces.
+**Is it balanced?** Bots rode the first 180 daily courses and 60 practice ones, and all were rideable. On a sample of 8, the best run mixed no flip, one flip and two flips, and never flipping cost 2 to 4 seconds. Holding all the way takes about 47 seconds against about 27. Stars are set for each course from the bot's time: three at 1.22 times, two at 1.48 times.
 
-**The street reacts.** Cars and trees near a hard landing hop.
+**Cameras.** The white button switches between Mix (default: side on the hills, 45° on the corners), Side and 45°.
 
-**What skill is worth** (bots, seconds): never touching 50, holding all the way 38, good timing with slow thumbs about 30, very good 21. Three stars at 26, two at 31.
+**Not here yet.** Your place among everyone who rode today. That needs a server, so nothing pretends to show it.
 
 **Stand ins.** The city, bike and rider are gray blocks until a look is picked.
 
 ## Files
 
-- `ride.js` the route and the physics. Hills, turns and the silly numbers are short lists at the top; the city lays itself out along them
+- `ride.js` the route and the physics. The silly numbers are at the top; `draft` makes a course from a seed and the city lays itself out along it
 - `world.js` streets, buildings, water, mountains, the bike
 - `game.js` thumb, cameras, clock
 - `sound.js` every sound, synthesised
@@ -24,4 +30,4 @@ The first version sat behind the bike and rode realistically. Terence asked for 
 
 ## Test switches
 
-`?auto` rides itself, `?go` skips the title, `?s=440` starts that far along, `?film` waits for `STEP(seconds)`, `?view=0` to `2` picks a camera.
+`?day=12` rides the twelfth daily course, `?auto` rides itself, `?go` skips the title, `?s=440` starts that far along, `?film` waits for `STEP(seconds)`, `?view=0` to `2` picks a camera.

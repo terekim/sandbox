@@ -71,8 +71,8 @@ for (const k of [-1, 1]) for (let s = -36; s < R.END - 6;) {
   s += ds + (!bent && rnd() < .12 ? 2.5 : 0);
 }
 /* the rest of the city, falling away to the water */
-const end = R.plan(R.END), SHORE = end.x - 9;
-for (let x = SHORE + 14; x < 300; x += 24) for (let z = 110; z > -560; z -= 24) {
+const end = R.plan(R.END), SHORE = end.x - 9, far = pts.reduce((b, [x, z]) => [max(b[0], x), Math.min(b[1], z), max(b[2], z)], [0, 0, 0]), EAST = far[0] + 180, NORTH = far[1] - 170, SOUTH = far[2] + 110;
+for (let x = SHORE + 14; x < EAST; x += 24) for (let z = SOUTH; z > NORTH; z -= 24) {
   const w = rnd(13, 19), d = rnd(13, 19); if (!clear(x, z, 0, w, d, 24)) continue;
   let near = 1e9, y = 0, side = 0; for (const [px, pz, py, pa] of pts) { const q = (px - x) ** 2 + (pz - z) ** 2; if (q < near) { near = q; y = py; side = (x - px) * cos(pa) + (z - pz) * sin(pa); } }
   const t = max(5, y * max(.2, 1 - Math.sqrt(near) / 300) + (side > 0 ? rnd(-16, -5) : rnd(1, 13))); block(x, z, 0, w, d, -4, t, WALL[rnd(0, 6) | 0]); roof(x, z, 0, w, d, t);
@@ -82,7 +82,7 @@ for (let x = SHORE + 14; x < 300; x += 24) for (let z = 110; z > -560; z -= 24) 
   add(g, m, true); }
 
 /* ---------- land, water, mountains, sky ---------- */
-{ const g = add(new T.BoxGeometry(420, 4, 740), mat('#a9adb1'), false); g.position.set(SHORE + 210, -1.2, -200); }
+{ const g = add(new T.BoxGeometry(EAST - SHORE + 20, 4, SOUTH - NORTH + 60), mat('#a9adb1'), false); g.position.set((EAST + SHORE + 20) / 2, -1.2, (SOUTH + NORTH) / 2); }
 const sea = add(new T.CircleGeometry(2600, 48), new T.MeshStandardMaterial({ color: '#2c7f9e', roughness: .34, metalness: .1, fog: false }), false, false); sea.rotation.x = -PI / 2;
 { const rail = []; for (let z = -26; z <= 26; z += 2) rail.push({ m: new T.Matrix4().compose(V(end.x - 1, 3.6, end.z + z), new T.Quaternion(), V(.12, 1.1, .12)) }); rail.push({ m: new T.Matrix4().compose(V(end.x - 1, 4.1, end.z), new T.Quaternion(), V(.14, .12, 52)) }); many(box, mat('#e9ebec'), rail, true); }
 { const peaks = [], g = new T.ConeGeometry(1, 1, 7, 6), p = g.attributes.position, col = [];
@@ -108,7 +108,7 @@ const legs = new T.Group(), kick = new T.Group(), rider = new T.Group(); body.ad
 rod([0, 0, 0], [0, .48, -.24], .17, RED, rider); part(new T.SphereGeometry(.17, 16, 12), RED, 0, .5, -.25, rider); part(new T.SphereGeometry(.17, 16, 12), SKIN, 0, .74, -.36, rider); const hat = part(new T.SphereGeometry(.2, 16, 10, 0, PI * 2, 0, PI / 2), mat('#ffffff', { roughness: .4 }), 0, .77, -.35, rider); hat.scale.z = 1.25;
 for (const k of [-1, 1]) { rod([k * .17, .46, -.24], [k * .24, .07, -.64], .05, SKIN, rider); rod([k * .1, .98, .2], [k * .13, .72, -.2], .075, DARK, legs); rod([k * .13, .72, -.2], [k * .1, .3, .02 - k * .1], .055, DARK, legs); rod([k * .1, 0, 0], [k * .2, -.72, .46], .07, DARK, kick); }
 
-const dust = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ color: '#ffffff' }), 60); dust.frustumCulled = false; S.add(dust);
+const dust = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), new T.MeshBasicMaterial({ color: '#ffffff' }), 90); dust.frustumCulled = false; S.add(dust);
 const blob = new T.Mesh(new T.RingGeometry(.55, .75, 28), new T.MeshBasicMaterial({ color: '#e8452c', transparent: true, depthWrite: false })); blob.renderOrder = 2; S.add(blob);
 
 /* land hard and the street jumps. cars and trees nearby hop, the near ones first */

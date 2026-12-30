@@ -26,6 +26,9 @@ return {
   land(clean, hit, run) { if (!ok()) return; tone(130, 48, .16, Math.min(.5, .12 + hit * .02)); hiss(500, .7, .12, Math.min(.35, .08 + hit * .015)); if (clean) { const f = 440 * 2 ** ([0, 2, 4, 7, 9, 12, 14][Math.min(run, 6)] / 12); tone(f, f, .22, .16, 'triangle'); tone(f * 1.5, f * 1.5, .3, .1, 'triangle', .07); } },
   boing(hit) { if (!ok()) return; const p = 1 + Math.random() * .2; tone(150 * p, 420 * p, .13, .3, 'triangle'); tone(420 * p, 170 * p, .28, .22, 'triangle', .12); hiss(300, .7, .15, .3); },
   flip(n) { if (!ok()) return; const f = 520 * 2 ** ([0, 3, 7, 10, 12][Math.min(n - 1, 4)] / 12); hiss(1200 + n * 300, 1.2, .16, .2); tone(f, f * 1.5, .16, .14, 'triangle'); },
+  crash() { if (!ok()) return; [0, .12, .27, .4].forEach((a, i) => { tone(240 - i * 30, 90, .12, .26, 'square', a); }); hiss(900, .6, .5, .3); },
+  wobble() { if (!ok()) return; for (let i = 0; i < 4; i++) tone(300 + (i % 2) * 90, 260 + (i % 2) * 90, .09, .13, 'triangle', i * .09); },
+  boost(n) { if (!ok()) return; tone(180, 180 * 2 ** (1 + n * .3), .45, .16, 'sawtooth'); },
   end(n) { if (ok()) [0, 4, 7, 12, 16].slice(0, n + 2).forEach((s, i) => tone(330 * 2 ** (s / 12), 330 * 2 ** (s / 12), .36, .2, 'triangle', i * .11)); }
 };
 })();

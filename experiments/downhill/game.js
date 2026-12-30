@@ -22,7 +22,7 @@ const fmt = t => t.toFixed(1);
 /* ---------- the run recorder ----------
    every thumb press by physics step, so a run can be ridden again exactly by runs.js, and how each landing went. it stays on this device until Copy my runs */
 const KEEP = 60; let rec = null;
-const runs = () => { try { return JSON.parse(store('runs5')) || []; } catch (e) { return []; } };
+const runs = () => { try { return JSON.parse(store('runs6')) || []; } catch (e) { return []; } };
 function record() { rec = AUTO || Q.has('s') ? null : { n: 0, was: false, at: 0, press: [], lands: [], dials: '', tuned: [] }; }
 function jot() {
   if (!rec) return; const d = dials('-'); if (d !== rec.dials) { rec.dials = d; rec.tuned.push(rec.n + '@' + d); }
@@ -30,7 +30,7 @@ function jot() {
 }
 function note(l) { if (rec && l && l.up > .2) rec.lands.push(l.how + ' ' + l.flips + ' ' + Math.round(l.e * 57.3) + ' ' + b.t.toFixed(1)); }
 function file(end) {
-  if (rec && rec.n > 120) store('runs5', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys'), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
+  if (rec && rec.n > 120) store('runs6', JSON.stringify([...runs(), ['v' + COURSE.VERSION, 'day ' + R.day, rec.tuned.join(' '), VIEWS[view].name, innerWidth + 'x' + innerHeight + (matchMedia('(pointer: coarse)').matches ? ' touch' : ' keys'), end, b.t.toFixed(2), Math.round(b.s), rec.lands.join(','), rec.press.join('.')].join('|')].slice(-KEEP)));
   rec = null; count();
 }
 function count() { const n = runs().length; $('runs').textContent = n ? `Copy my runs (${n})` : 'No runs yet'; $('runs').disabled = !n; }
@@ -79,9 +79,9 @@ function step(dt) {
       const l = b.land; note(l); if (l && l.up > .2) {
         squash = min(1, .35 + l.hit * .025); W.thump(b.s, min(17, 5 + l.hit * .28 + l.up * 2.5)); const ok = l.how === 'perfect' || l.how === 'good'; run = ok ? run + 1 : 0; puff(ok ? 22 : 14, ok ? 11 : 9);
         if (l.how === 'crash') { SOUND.crash(); shout('Ouch'); W.thump(b.s, 15); }
-        else if (l.how === 'front' || l.how === 'back') { wob = 1; SOUND.wobble(); shout(l.how === 'front' ? 'Front wheel' : 'Back wheel'); }
+        else if (l.how === 'front' || l.how === 'back') { wob = 1; SOUND.wobble(); if (!l.boost) shout(l.how === 'front' ? 'Front wheel' : 'Back wheel'); }
         else if (b.air) SOUND.boing(l.hit); else SOUND.land(ok, l.hit, run - 1);
-        if (l.boost) { if (l.how === 'perfect') perfect += l.flips; SOUND.boost(l.flips); shout((l.how === 'perfect' ? 'Perfect ' : '') + (l.how === 'perfect' ? '' : 'Flip ') + (l.flips > 1 ? 'x' + l.flips : '')); }
+        if (l.boost) { if (l.how === 'perfect') perfect += l.flips; SOUND.boost(l.flips); shout((l.how === 'perfect' ? 'Perfect ' : l.how === 'front' || l.how === 'back' ? 'Wobbly ' : '') + (l.how === 'perfect' ? '' : 'Flip ') + (l.flips > 1 ? 'x' + l.flips : '')); }
       }
       if (b.pop) { SOUND.boing(4); puff(6 + b.pop * 10, 6 + b.pop * 5); W.thump(b.s, 6); b.pop = 0; }
       const f = b.air ? (b.rot + .4) / (PI * 2) | 0 : 0; if (f > flipped) SOUND.flip(f); flipped = f;
@@ -107,7 +107,7 @@ function draw(dt, show = true) {
   /* thumb up in the air and the rider lets go of everything but the handlebars */
   const fly = float > .5; W.legs.visible = !fly; W.kick.visible = fly; W.rider.rotation.x = -.62 * tuck - 1.05 * float; W.rider.position.set(0, .98 + float * .5, .24 + float * .12); spin -= v * dt / 1.4; for (const w of W.wheels) w.rotation.x = spin;
   /* a ring on the road under a jump, so you can read where you will land */
-  const high = b.y - r.y; W.blob.visible = b.air && high > .5; W.blob.position.set(p.x, r.y + .4, p.z); W.blob.quaternion.copy(W.face(b.s)).multiply(q4.setFromAxisAngle(s3.set(1, 0, 0), -PI / 2)); W.blob.scale.setScalar(3.6 + high * .06); W.blob.material.color.set(R.upright(b) ? '#12a566' : '#e8452c'); W.blob.material.opacity = min(.9, high * .4);
+  const high = b.y - r.y; W.blob.visible = b.air && high > .5; W.blob.position.set(p.x, r.y + .4, p.z); W.blob.quaternion.copy(W.face(b.s)).multiply(q4.setFromAxisAngle(s3.set(1, 0, 0), -PI / 2)); W.blob.scale.setScalar(3.6 + high * .06); W.blob.material.color.set(!b.air || R.safe(b) ? '#12a566' : '#e8452c'); W.blob.material.opacity = min(.9, high * .4);
   bits.forEach((d, i) => { d.t += dt * 1.9; d.v.y -= 16 * dt; d.p.addScaledVector(d.v, dt); const k = d.t < 1 ? .5 * (1 - d.t) : 0; W.dust.setMatrixAt(i, m4.makeScale(k, k, k).setPosition(d.p)); W.dust.setColorAt(i, d.hot ? ORANGE : WHITE); }); W.dust.instanceColor.needsUpdate = true; W.dust.instanceMatrix.needsUpdate = true;
   W.shake(dt); aim(dt); cam.position.copy(eye); if (!calm) cam.position.y -= rubber * .5; cam.lookAt(look); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   s3.set(p.x, b.y + 3, p.z).applyMatrix4(m4.copy(cam.matrixWorld).invert()); Object.assign(W.hole.value, { x: s3.x, y: s3.y, z: -s3.z, w: state === 'end' ? 0 : Math.tan(PI / 15) * .52 });
@@ -122,7 +122,7 @@ function angle() { $('view').textContent = VIEWS[view].name; } angle(); $('view'
 const { KNOBS, PRESETS } = COURSE, same = (a, b) => Object.keys(KNOBS).every(k => a[k] === b[k]);
 const dials = by => Object.values(COURSE.knobs).join(by);
 function paused() { return !$('tune').hidden && innerWidth < 700; }
-function bestKey() { return 'best5.' + R.day + '.' + dials('.'); }
+function bestKey() { return 'best6.' + R.day + '.' + dials('.'); }
 let from = 'Default', rating = 0;
 function paint() {
   const k = COURSE.knobs, exact = Object.keys(PRESETS).find(n => same(PRESETS[n], k)); if (exact) from = exact;

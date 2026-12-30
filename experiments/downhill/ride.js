@@ -18,13 +18,13 @@ const PRESETS = {
   Pro: { top: 125, pull: 105, jump: 120, hang: 110, spin: 130, boost: 170, help: 65, crash: 140 }
 };
 const PEDAL = 16, BOUNCE = .42, MUD = .2; /* holding uphill is slow going, so holding all the way never wins */ let K, knobs;
-const FULL = 1.8, HALF = 1.3, TANK = 4; // seconds of boost per flip, perfect or not. it burns only while your wheels are on the road
+const REACH = 1.8, FULL = 1.8, HALF = 1.3, WHEEL = .9, TANK = 4; // seconds of boost per flip, perfect or not. it burns only while your wheels are on the road
 function tune(v) {
   knobs = { ...PRESETS.Balanced, ...v }; const p = {}; for (const k in KNOBS) p[k] = knobs[k] / 100;
   K = {
     FLOAT: 22 / p.hang, DIVE: 46 * p.pull, DRAG: .0066 / p.top ** 2, SPRING: 12 * p.jump, LAUNCH: 27 * (.4 + .6 * p.jump), SPIN: p.spin, // gravity thumb up, thumb down. air drag. the kick off a crest and its cap
     PUSH: 26 * p.boost, CAP: 45.5 * p.top, // how hard boost pushes, and the speed where it runs out of breath
-    PERFECT: .2 * p.help, GOOD: .55 * p.help, FRONT: min(2.4, 1.05 * p.help), BACK: min(2.8, 1.4 * p.help), LEVEL: 2.4 * p.help, DOWN: 1.15 * p.crash // how far off upright you can land, in radians. the front wheel forgives less
+    PERFECT: .2 * p.help, GOOD: .55 * p.help, FRONT: min(2.4, 1.3 * p.help), BACK: min(2.8, 1.7 * p.help), LEVEL: 5 * p.help, DOWN: 1.15 * p.crash // how far off upright you can land, in radians. the front wheel forgives less
   };
 }
 tune(PRESETS.Default);
@@ -80,7 +80,7 @@ function build(seed) {
     if (b.down > 0) { b.down -= DT; b.v *= exp(-3.2 * DT); b.s += b.v / hypot(1, road(b.s).m) * DT; b.y = road(b.s).y; b.vs = b.v; b.vy = 0; if (b.down <= 0) b.v = max(b.v, 9); }
     else if (b.air) {
       const g = hold ? K.DIVE : K.FLOAT; b.up += DT; b.vy -= g * DT; b.vs -= K.DRAG * .7 * b.vs * b.vs * DT; b.s += b.vs * DT; b.y += b.vy * DT;
-      if (!hold) { if (b.up > .1) b.rot += b.spin * DT; } else { const e = b.rot - round(b.rot / TAU) * TAU; if (abs(e) < 1) b.rot -= max(-K.LEVEL * DT, min(K.LEVEL * DT, e)); }
+      if (!hold) { if (b.up > .1) b.rot += b.spin * DT; } else { const e = b.rot - round(b.rot / TAU) * TAU; if (abs(e) < REACH) b.rot -= max(-K.LEVEL * DT, min(K.LEVEL * DT, e)); }
       const r = road(b.s); if (b.y <= r.y) touch(b, r);
     } else {
       const g = hold ? K.DIVE : K.FLOAT, r = road(b.s), n = hypot(1, r.m); b.rel = hold ? 0 : b.rel + DT;
@@ -100,7 +100,8 @@ function build(seed) {
     const n = hypot(1, r.m), was = hypot(b.vs, b.vy), along = (b.vs + b.vy * r.m) / n, off = abs(atan2(b.vy, b.vs) - atan2(r.m, 1)), hit = was * sin(off), smooth = off < .5 && r.m < -.08;
     const flips = round(b.rot / TAU), e = b.rot - flips * TAU, tilt = abs(e), l = { up: b.up, hit, flips, e, boost: 0 }; b.y = r.y; b.land = l;
     if (tilt > (e < 0 ? K.FRONT : K.BACK)) { l.how = 'crash'; b.down = b.fall = K.DOWN; b.boost = 0; b.v = min(was * .55, 24); }
-    else if (tilt > K.GOOD) { l.how = e < 0 ? 'front' : 'back'; b.v = max(along, was * .6, 6) * .7; }
+    else if (tilt > K.GOOD) { l.how = e < 0 ? 'front' : 'back'; b.v = max(along, was * .6, 6) * .9; // one wheel: a wobble. with a flip you keep nearly all your speed and still get some boost
+      if (flips) { b.v = max(b.v, was * .9); l.boost = flips * WHEEL; b.boost = min(TANK, b.boost + l.boost); b.flips += flips; } }
     else if (!smooth) {
       l.how = 'flat'; l.boost = flips * HALF; b.boost = min(TANK, b.boost + l.boost); b.flips += flips; b.v = flips ? was : max(along, was * .62, 6); // a clean flip sticks and keeps its speed. without one, flat ground costs you and bounces
       if (!flips && hit > 15 && b.hops < 1) { b.hops++; b.vs = b.v / n; b.vy = b.vs * r.m + max(9, hit * BOUNCE); b.y += .02; b.up = b.rot = 0; b.spin *= .5; return; } // boing
@@ -137,8 +138,9 @@ function build(seed) {
     return best || { t: 60, flips: 0 };
   }
   function race(pick) { const b = start(), log = []; while (!b.done && b.t < 90) { tick(b, pick(b)); if (b.land) log.push(b.land); } return { t: b.t, flips: b.flips, log }; }
-  const upright = b => { const e = b.rot - round(b.rot / TAU) * TAU; return abs(e) < K.GOOD; };
-  return { upright, HILLS, TURNS, FINISH, END, DT, STEP, N, PX, PZ, PA, road, plan, corner, fits, start, tick, rider, race, solve };
+  /* would holding from this very moment put both wheels down? the ring under the bike shows it */
+  const safe = b => { const c = { ...b }; for (let i = 0; i < 900 && !c.done; i++) { tick(c, true); if (c.land) return !['crash', 'front', 'back'].includes(c.land.how); } return true; };
+  return { safe, HILLS, TURNS, FINISH, END, DT, STEP, N, PX, PZ, PA, road, plan, corner, fits, start, tick, rider, race, solve };
 }
 /* walk on from the day's number until a course fits together and flipping is worth it there. always judged on Default, so the knobs never change the course */
 function make(day) {
@@ -153,7 +155,7 @@ function rate(R) {
 }
 /* the day where you are, counted from the first course */
 const today = (d = new Date()) => round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 29)) / 864e5) + 1;
-return { VERSION: 5, /* bump when the physics change, so old recorded runs are read with the right rules */ make, today, tune, KNOBS, PRESETS, get knobs() { return knobs; }, TANK };
+return { VERSION: 6, /* bump when the physics change, so old recorded runs are read with the right rules */ make, today, tune, KNOBS, PRESETS, get knobs() { return knobs; }, TANK };
 })();
 if (typeof module !== 'undefined') module.exports = COURSE;
 else { // ?day=12 is the twelfth daily course. numbers from 100000 up are practice
